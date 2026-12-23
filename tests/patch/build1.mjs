@@ -39,5 +39,6 @@ rep("  onTruck() {", "  relV() { const c = this.com, g = this.w.groundAt(c[0], c
 rep("if (h.skipProp === p && h.isHand(b.part)) continue;", "if ((h.skipProp === p && h.isHand(b.part)) || (b.noTruck && p.tag === 'truck')) continue;");
 s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of this.b) b.noStatic = b.noTruck = false;");
 (await import('./gait.mjs')).default(rep);
+(await import('./climb.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
