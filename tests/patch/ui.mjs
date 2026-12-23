@@ -1,0 +1,56 @@
+import fs from 'node:fs'; let s = fs.readFileSync('index.html', 'utf8'); const R = f => fs.readFileSync('tests/patch/' + f, 'utf8');
+const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(n + ' збігів: ' + a.slice(0, 100)); s = s.replace(a, () => b); };
+const cut = (a, b, n) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('немає: ' + a); s = s.slice(0, i) + n + s.slice(j); };
+cut("// ============================================================================\n//  6. СЦЕНА", "// ---- пікап: профіль кузова", R('scene.js'));
+cut("const NOISE = `", "\nfunction bodyMaterial(col)", '');
+// --- метадані, стилі
+rep("<title>Стікман: активний регдол</title>", "<title>Стікман: полігон Euphoria</title>");
+s = s.replace(/<meta name="claude:search"[^>]*>\n/, '');
+s = s.replaceAll('<h1>Стікман: активний регдол</h1>', '<h1>Стікман: полігон Euphoria</h1>').replaceAll('<b>Стікман: активний регдол</b>', '<b>Стікман: полігон Euphoria</b>');
+rep("--sand:#e3cdb2}", "--sand:#dde4e6}");
+rep("#c[data-tool=ball],#c[data-tool=shot]{", "#c[data-tool=ball],#c[data-tool=shot],#c[data-tool=shotgun],#c[data-tool=taser],#c[data-tool=boom]{");
+rep('</div><small>самовладання</small></div>', '</div><small>самовладання</small><div id="hpw" hidden><div id="hpbar"><div id="hp"></div></div><small>здоров’я</small></div></div>\n\n' + `<style>
+#hpw{margin-top:7px}#hpbar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#hp{height:100%;background:var(--rust);transform-origin:0 0}
+#left{left:16px;top:150px;bottom:86px;width:270px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}#left>*{pointer-events:auto}
+#lab{background:var(--paper);border-radius:6px;padding:12px 14px 14px;width:100%;overflow-y:auto}#lab[hidden]{display:none}#lab h2{font-size:18px;font-weight:800;margin:14px 0 6px;line-height:1.1}#lab h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.grid button,#all{background:#eef1f0;min-height:36px;padding:4px 9px;font-size:16px;line-height:1.1;text-align:left}.grid button:hover,#all:hover{background:#dfe6e5}.grid button.run{background:var(--rust);color:#fff}.grid button[aria-pressed=true]{background:var(--ink);color:#fff}#all{width:100%;text-align:center;margin-top:8px;font-weight:700}
+#res{margin:0;font-size:16px;min-height:2.7em;padding:8px 10px;background:var(--ink);color:#fff;border-radius:4px}
+@media(max-width:560px){#left{top:106px;width:min(250px,calc(100vw - 32px))}}@media(max-height:640px){#left{top:126px}}@media(pointer:coarse){#left{bottom:240px}}
+</style>
+<div id="left" class="hud"><button id="labt" aria-expanded="true" aria-controls="lab">Випробування</button><div id="lab"><p id="res" role="status">Обери станцію: персонаж перенесеться туди й пройде її сам.</p></div></div>`);
+rep(`<button data-t="shot" aria-pressed="false">Постріл</button>`, `<button data-t="shot" aria-pressed="false">Постріл</button><button data-t="shotgun" aria-pressed="false">Дробовик</button><button data-t="taser" aria-pressed="false">Тейзер</button><button data-t="boom" aria-pressed="false">Вибух</button>`);
+rep(`<dt>1 2 3</dt><dd>рука, м'яч, постріл (утримуй — черга)</dd>`, `<dt>1 2 3</dt><dd>рука, м'яч, постріл (утримуй: черга)</dd><dt>4 5 6</dt><dd>дробовик, тейзер, вибух</dd><dt>K</dt><dd>впасти на коліна</dd>`);
+// --- гра
+rep('[2.2, 2.4, -2.6]', '[0.4, 4.2, -2.6]');
+rep("const near = p =>", "const fx = new Effects(scene);\n  const near = p =>");
+rep("Digit3: () => setTool('shot') }", "Digit3: () => setTool('shot'), Digit4: () => setTool('shotgun'), Digit5: () => setTool('taser'), Digit6: () => setTool('boom'), KeyK: () => me.nm.send('shotFallToKnees') }");
+rep("  function act({ hit, R }) {", `  const blast = p => { explode(world, p); fx.boom(p); thud(1, 48); noise(220, 0.5, 0.7, 0.9, 'lowpass'); };
+  const shotgun = R => { fire = null; const u = norm(cross(R.d, V(0, 1, 0))), v = cross(u, R.d).slice(), U = u.slice(); noise(900, 0.5, 0.2, 0.7); thud(0.7, 70); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i ? 0.028 * (0.6 + 0.4 * Math.random()) : 0, d = norm(add(R.d, add(mul(U, Math.cos(a) * r), mul(v, Math.sin(a) * r)))).slice(), hit = world.ray(R.o, d, 60); if (!hit) continue; spark(hit.p); const h = hit.body.human, k = clamp(1.25 - hit.t / 22, 0.35, 1); if (h) { h.hit(hit.body.part, hit.p, mul(d, 40 * k)); if (h !== me) h.onShoved?.(me); } else if (hit.body.im) hit.body.impulse(mul(d, 36 * k), hit.p); } };
+  const taser = R => { const hit = world.ray(R.o, R.d, 40); noise(3200, 3, 0.25, 0.3); if (hit) spark(hit.p); const h = hit && hit.body.human; if (h) { h.nm.send('electrocute'); fx.arc(h, add(R.o, V(0, -0.35, 0))); if (h !== me) h.onShoved?.(me); } };
+  function act({ hit, R }) { if (tool === 'shotgun') return shotgun(R); if (tool === 'taser') return taser(R); if (tool === 'boom') { if (hit) blast(mad(hit.p, hit.n, 0.12).slice()); return; }`);
+rep("humans.forEach((h, i) => h.teleport(SP[i][0], 0, SP[i][1], SP[i][2])); dropDrag(); }", "stopTest(); resetLevel(); humans.forEach((h, i) => { h.nm.drunk = 0; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); }); syncLab(); dropDrag(); }");
+rep("  // ---- спалах влучання, лінія «руки»\n", `  // ---- випробування: кнопки, прогін, підсумок
+  let test = null, queue = [], score = null; const say = t => $('res').textContent = t, TB = {}, ctx = { w: world, truck, ball: addBall, boom: blast };
+  const lab = $('lab'), sect = t => { const h = document.createElement('h2'), g = document.createElement('div'); h.textContent = t; g.className = 'grid'; lab.append(h, g); return g; }, btn = (g, t, f, tip) => { const b = document.createElement('button'); b.textContent = t; if (tip) b.title = tip; b.addEventListener('click', e => { audio(); f(b); if (e.detail) b.blur(); }); g.append(b); return b; };
+  for (const g of [...new Set(TESTS.map(t => t.g))]) { const G = sect(g); for (const T of TESTS) if (T.g === g) TB[T.id] = btn(G, T.t, () => { queue = []; score = null; startTest(T); }); }
+  const all = document.createElement('button'); all.id = 'all'; all.textContent = 'Усі поспіль'; all.addEventListener('click', () => { audio(); if (queue.length) { stopTest(); say('Прогін зупинено.'); return; } queue = TESTS.slice(); score = { n: 0, stood: 0, up: 0, bad: [] }; nextTest(); all.blur(); }); $('res').after(all);
+  { const G = sect('Стан персонажа'); TB.drunk_ = btn(G, "П'яний", () => { me.nm.send('leanRandom', { amount: me.nm.drunk ? 0 : 1 }); syncLab(); }); TB.mortal = btn(G, 'Смертність', () => { TUNE.mortal = TUNE.mortal ? 0 : 1; if (!TUNE.mortal) for (const h of humans) h.nm.send('setCharacterHealth', { health: 1 }); syncLab(); }, 'Влучання й удари віднімають здоров’я'); btn(G, 'Знепритомніти', () => me.nm.send('bodyRelax')); btn(G, 'Вилікувати', () => me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours') && syncLab()); }
+  const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); $('hpw').hidden = !TUNE.mortal; $('left').style.marginTop = TUNE.mortal ? '34px' : ''; }; syncLab();
+  function startTest(T) { stopTest(1); resetLevel(); dropDrag(); me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); syncLab(); let [x, y, z, a] = T.at; if (T.ride) { const b = LEVEL[T.ride]; x = b.p[0]; z = b.p[2]; } me.want = [0, 0]; me.teleport(x, y, z, a); cy = a + 0.55; cp = 0.2; idle = 0; cd = cdNow = 5; foc.set(x, y + 1.2, z); test = { T, t: 0, i: 0, fell: 0, up: 0, s0: me.steps, best: 0 }; TB[T.id].classList.add('run'); say(T.t + ': триває…'); }
+  function stopTest(keep) { if (test) { TB[test.T.id].classList.remove('run'); test.T.end?.(me); test = null; me.want = [0, 0]; } if (!keep) { queue = []; score = null; all.textContent = 'Усі поспіль'; } }
+  function nextTest() { const T = queue.shift(); if (T) { startTest(T); all.textContent = 'Зупинити прогін, ще ' + queue.length; } else if (score) { say(\`Прогін: \${score.n} станцій. Встояв на \${score.stood}, впав і встав на \${score.up}\` + (score.bad.length ? ', не встиг підвестися: ' + score.bad.join(', ') : '') + '.'); score = null; all.textContent = 'Усі поспіль'; } }
+  function tickTest() {
+    const q = test; q.T.f(me, q.t, q.i++, ctx); q.t += DT; const down = me.state !== 'stand'; if (down && !q.fell) { q.fell = q.t; } if (q.fell && !down && !q.up) q.up = q.t; if (down) q.up = 0;
+    if (q.t < q.T.T) return; const n = me.steps - q.s0, r = !q.fell ? \`встояв, кроків: \${n}\` : q.up ? \`впав, знову на ногах через \${(q.up - q.fell).toFixed(1)} с\` : 'впав і ще не підвівся'; if (score) { score.n++; if (!q.fell) score.stood++; else if (q.up) score.up++; else score.bad.push(q.T.t); } stopTest(1); say(q.T.t + ': ' + r + '.'); if (score) nextTest();
+  }
+  on('labt', () => { const o = lab.hidden; lab.hidden = !o; $('labt').setAttribute('aria-expanded', o); }); if (innerWidth < 900) { lab.hidden = true; $('labt').setAttribute('aria-expanded', false); }
+
+  // ---- спалах влучання, лінія «руки»
+`);
+rep("me.grab = !!key.KeyE || tb.grab;", "me.grab = !!key.KeyE || tb.grab; if (test && sp > 0) { stopTest(); say('Випробування перервано: керуєш ти.'); } if (test) tickTest(); updateLevel(world, DT);");
+rep("for (const { b, m } of S.crates) { lerpBody(b, a, m.position, m.quaternion); }", "for (const { b, m, u } of S.viz) { lerpBody(b, a, m.position, m.quaternion); if (u) u.value -= b.v[2] * sdt; } fx.update(sdt, humans, renderer.domElement.height * 1.0);");
+rep("addEventListener('resize', size); size();", "addEventListener('resize', () => { size(); renderer.render(scene, cam); }); size(); // без чорного кадру");
+rep("$('calm').style.transform =", "if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; $('calm').style.transform =");
+rep("if (b.human) b.human.teleport(0, 0, 0, 0); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); }", "if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); }");
+rep("Object.assign(window.game, { frame,", "Object.assign(window.game, { TESTS, startTest, blast, frame,");
+fs.writeFileSync('index.html', s); console.log('ok', s.length);

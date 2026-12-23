@@ -1,0 +1,3 @@
+.claude/settings.local.json
+node_modules/
+tests/o_*.txt

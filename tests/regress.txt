@@ -1,0 +1,62 @@
+сценарій     впав%  встав%  час   кроків  зсув  розрив(мм) vmax  тремт   кінець
+idle            0       -    0.0     0.0   0.00        1      1   0.000   {"stand":12} {} stand:11.0
+walk           17      50    1.6    22.5   3.37       21      9   0.390   {"stand":10,"getup":2} {"edge":2} stand:10.4 fall:0.2 down:0.1 getup:0.3
+run             0       -    0.0    17.6  15.58       11     12   0.299   {"stand":12} {} stand:7.0
+push60          0       -    0.0     2.7   0.40        3      3   0.000   {"stand":12} {} stand:11.0
+push120         0       -    0.0     6.7   1.71        8      8   0.000   {"stand":12} {} stand:11.0
+push180        17     100    3.2     6.8   2.47       12     10   0.000   {"stand":12} {"tilt":1,"tiltP":1} stand:10.5 fall:0.1 down:0.1 getup:0.3
+push260        25     100    3.2     6.8   2.23        8      9   0.000   {"stand":12} {"low":3} stand:10.2 fall:0.2 down:0.2 getup:0.4
+push400       100     100    2.7     5.5   2.76       21     12   0.000   {"stand":12} {"calm":7,"stun":5} stand:8.2 fall:0.8 down:0.9 getup:1.2
+head           25     100    2.8     4.6   1.03        7      9   0.000   {"stand":12} {"stun":3} stand:10.3 fall:0.2 down:0.3 getup:0.2
+chest           0       -    0.0     5.6   1.27        6      6   0.000   {"stand":12} {} stand:10.8 kneel:0.1 getup:0.1
+gut             0       -    0.0     3.6   1.17        8      8   0.000   {"stand":12} {} stand:10.8 kneel:0.1 getup:0.0
+arm             0       -    0.0     3.3   0.76       11     11   0.000   {"stand":12} {} stand:11.0
+thigh          17     100    4.4     5.3   1.24       12      8   0.011   {"stand":12} {"knees":2} stand:9.4 kneel:0.7 getup:0.4 fall:0.3 down:0.2
+shin           33     100    3.3     5.3   1.45       10      9   0.000   {"stand":12} {"tilt":1,"knees":3} stand:9.6 fall:0.3 down:0.2 getup:0.6 kneel:0.3
+burst         100     100    4.4     5.4   1.82       13      9   0.005   {"stand":12} {"calm":11,"knees":1} stand:6.6 fall:0.9 down:2.3 getup:1.2 kneel:0.0
+burstBig      100      92    5.5     4.3   3.22       16     10   0.177   {"stand":11,"getup":1} {"calm":12} stand:4.9 fall:1.8 down:2.8 getup:1.5
+stairs         92     100    3.3     7.9   4.72       17     13   0.000   {"stand":12} {"calm":10,"tilt":1} stand:10.0 fall:1.0 down:0.7 getup:1.3
+drop          100     100    1.1     3.5   1.34       12     13   0.000   {"stand":12} {"edge":12} stand:9.1 fall:1.7 down:0.9 getup:1.2
+truck         100      58    6.9     3.1   5.85       69     19   0.193   {"down":4,"stand":6,"getup":2} {"calm":10,"knees":2} stand:4.9 fall:2.4 down:6.3 getup:1.4 kneel:0.1
+ball            0       -    0.0     2.3   0.52       16     13   0.000   {"stand":12} {} stand:11.0
+knees           8     100    2.4     2.7   0.61        8      6   0.000   {"stand":12} {"knees":1} stand:10.9 kneel:1.4 getup:0.6 fall:0.1 down:0.1
+     на колінах, с: 1.2 0.6 1.0 0.6 1.0 0.3 1.0 0.5 0.5 0.6 0.9 0.9
+gutBig        100     100    5.7     7.1   3.41       15     10   0.000   {"stand":12} {"calm":11,"tilt":1} stand:9.3 fall:1.3 down:2.8 getup:1.6
+zap           100     100    3.9     4.3   1.24       14      7   0.000   {"stand":12} {"calm":12} stand:7.1 fall:1.6 down:1.4 getup:0.9
+fire          100     100    4.6    13.1   7.39       15     11   0.000   {"stand":12} {"over":2,"undefined":10} stand:11.5 fall:1.5 down:2.5 getup:1.5
+drunk           0       -    0.0    30.1   2.29        7      7   0.295   {"stand":12} {} stand:15.0
+boom          100     100    3.8     2.7   3.28       17      9   0.000   {"stand":12} {"undefined":12} stand:11.2 fall:1.4 down:1.3 getup:1.1
+dead          100       0    0.0     0.0   0.44        8      6   0.001   {"down":12} {"undefined":4,"knees":8} stand:1.0 fall:0.8 down:7.4 kneel:0.7
+T:push         75      89    3.1    17.9   4.18       14     15   0.073   {"stand":11,"getup":1} {"low":6,"tilt":2,"over":1} stand:10.2 fall:0.9 down:0.8 getup:1.0
+T:platform      0       -    0.0     1.3  16.94        3      5   0.160   {"stand":12} {} stand:11.0
+T:belt          0       -    0.0    19.2  16.27        4      9   0.407   {"stand":12} {} stand:11.0
+T:seesaw        0       -    0.0    14.7  35.90        2      5   0.004   {"stand":12} {} stand:11.0
+T:beam          0       -    0.0    18.2  31.91        3      4   0.010   {"stand":12} {} stand:12.0
+T:ice         100     100    3.7    13.4  32.40       11     11   0.805   {"stand":4,"fall":2,"getup":5,"down":1} {"tilt":12} stand:5.8 fall:2.4 down:0.9 getup:2.9
+T:drunk         0       -    0.0    28.4   6.37        3      5   0.224   {"stand":12} {} stand:15.0
+T:slope10       0       -    0.0    15.1  32.66        3      7   0.011   {"stand":12} {} stand:10.0
+T:slope20       0       -    0.0    13.0  29.33        3      9   0.000   {"stand":12} {} stand:10.0
+T:slope30       0       -    0.0    14.8  25.99        4      8   0.000   {"stand":12} {} stand:10.0
+T:slope40       0       -    0.0    16.9  23.03        7      8   0.040   {"stand":12} {} stand:10.0
+T:rough         0       -    0.0    15.1  33.98        4      7   0.008   {"stand":12} {} stand:11.0
+T:stairsUp      0       -    0.0    22.3  23.00        4      8   0.000   {"stand":12} {} stand:14.0
+T:stairsFall  100     100    4.1     4.5  16.33       16     11   0.000   {"stand":12} {"air":12} stand:8.9 fall:1.8 down:0.8 getup:1.5
+T:bridge        0       -    0.0    17.7  33.04        3      7   0.022   {"stand":12} {} stand:12.0
+T:mill         42     100    2.6    14.3  22.22       20     12   0.111   {"stand":12} {"low":4,"tilt":1} stand:9.5 fall:0.4 down:0.4 getup:0.6
+T:bags          0       -    0.0    18.4  35.21       10      7   0.058   {"stand":12} {} stand:12.0
+T:crates       17     100    1.3     8.4  28.68       10     10   0.003   {"stand":12} {"rest":2} stand:9.8 fall:0.2
+T:cannon       17     100    3.5    10.9   1.52       20     13   0.000   {"stand":12} {"tilt":1,"stun":1} stand:11.4 fall:0.2 down:0.2 getup:0.2
+T:fall3       100     100    2.0     5.7  17.24       17     14   0.000   {"stand":12} {"edge":12} stand:7.8 fall:1.2 down:1.0 getup:1.0
+T:fall6       100     100    2.6     5.2  16.42       21     17   0.000   {"stand":12} {"edge":12} stand:7.7 fall:1.6 down:1.5 getup:1.2
+T:fall10      100     100    3.3     5.6  15.19       23     18   0.000   {"stand":12} {"edge":12} stand:9.5 fall:1.9 down:1.4 getup:1.2
+T:truck       100     100    6.6     2.8   4.66       20     15   0.000   {"stand":12} {"calm":9,"knees":3} stand:9.3 fall:1.6 down:2.1 getup:3.0 kneel:0.1
+T:boom        100     100    4.2     3.3   3.14       21     10   0.000   {"stand":12} {"undefined":12} stand:8.8 fall:1.4 down:1.4 getup:1.5
+T:gut           0       -    0.0     5.6   3.40        4      5   0.000   {"stand":12} {} stand:9.8 kneel:0.1 getup:0.0
+T:leg           0       -    0.0    14.0   1.83        3      6   0.000   {"stand":12} {} stand:11.0
+T:burst       100     100    5.7     4.3   3.88       14      9   0.000   {"stand":12} {"calm":9,"knees":3} stand:8.1 fall:1.2 down:3.0 getup:1.6 kneel:0.2
+T:shotgun     100     100    5.7     2.6   3.57       14     13   0.007   {"stand":12} {"calm":5,"knees":7} stand:7.1 fall:1.4 down:2.7 getup:1.7 kneel:0.2
+T:knees         0       -    0.0     2.3   1.49        4      3   0.000   {"stand":12} {} stand:7.6 kneel:2.0 getup:0.4
+T:zap         100     100    4.2     4.8   1.24       14      7   0.016   {"stand":12} {"calm":12} stand:6.8 fall:1.7 down:1.5 getup:1.1
+T:fire        100     100    6.4    13.4   6.96       16     10   0.088   {"stand":12} {"undefined":12} stand:9.6 fall:1.7 down:2.9 getup:1.8
+T:writhe      100     100    5.5     3.5   1.51       13      8   0.000   {"stand":12} {"undefined":12} stand:7.5 fall:1.7 getup:0.7 down:3.0
+NaN/вибухів: 0

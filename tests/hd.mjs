@@ -1,0 +1,3 @@
+import { load } from './load.mjs'; const M = await load('index.html'); const w = new M.World(); M.buildLevel(w); const h = new M.Human(w, 20, -9, 0, {}); w.humans.push(h); const v = +process.argv[2]; const o = [];
+for (let i = 0; i < 480; i++) { h.want = [0, v]; h.update(1 / 120); w.step(1 / 120); if (i > 360 && i % 4 === 0) o.push([h.b[0].p[1], h.arc, h.b[0].p[1] - h.gy + h.sag, h.feet[0].swing ? 'S' + h.feet[0].t.toFixed(2) : '-', h.feet[1].swing ? 'S' + h.feet[1].t.toFixed(2) : '-', h.b[0].v[1], (h.b[0].p[2] - (h.feet[0].swing ? h.feet[1] : h.feet[0]).plant[2])].map(x => typeof x === 'number' ? x.toFixed(3) : x).join(' ')); }
+console.log('h arc hd F0 F1 vy d\n' + o.join('\n'));

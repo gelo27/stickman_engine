@@ -1,0 +1,2 @@
+import { load } from './load.mjs'; const M = await load('index.html');
+for (let s = 1; s < 14; s++) { M.reseed(s * 7919 + 13); const w = new M.World(); M.buildLevel(w); const h = new M.Human(w, 0, -2, 0, {}); w.humans.push(h); let p = '', o = []; for (let i = 0; i < 900; i++) { if (i === 60) h.nm.send('shotFallToKnees', { hold: 2 }); h.update(1 / 120); w.step(1 / 120); if (h.state !== p) { o.push((i / 120).toFixed(2) + ':' + h.state + (h.state === 'fall' && p === 'getup' ? '(' + h.whyUp + ')' : '')); p = h.state; } } console.log(s, o.join(' ')); }
