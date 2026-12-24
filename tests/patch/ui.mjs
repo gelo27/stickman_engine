@@ -92,4 +92,46 @@ rep("ctx.o = (T.with || []).map(", "if (lite) cast(1 + (T.with || []).length); c
 rep("ctx.o = []; me.gun = tool === 'gun';", "ctx.o = []; if (lite) cast(2); me.gun = tool === 'gun';");
 rep("if (!force) { slowF = slowF * 0.96 + (now - (frame.p || now)) * 0.04; frame.p = now; if (frames === 150 && slowF > 26 && PR > 1) { PR = 1; renderer.setPixelRatio(1); S.sun.shadow.mapSize.set(1024, 1024); S.sun.shadow.map?.dispose(); S.sun.shadow.map = null; size(); } }", "if (!force) { slowF = slowF * 0.98 + Math.min(100, now - (frame.p || now)) * 0.02; frame.p = now; if (!lite && !liteSet && frames > 200 && slowF > 22) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } }");
 rep("Object.assign(window.game, { TESTS,", "Object.assign(window.game, { TESTS, setLite, humans, world,");
+// ---- аркадність: повзунок
+rep(`<label class="sl">Сила м'язів<output id="o-muscle">`, `<label class="sl">Реалізм ↔ Аркада<output id="o-arcade">70%</output><input id="t-arcade" type="range" min="0" max="100" value="70"></label>\n<label class="sl">Сила м'язів<output id="o-muscle">`);
+s = s.replaceAll("of ['muscle', 'assist', 'reflex', 'recover']) {", "of ['arcade', 'muscle', 'assist', 'reflex', 'recover']) {");
+rep("i.value = 100; i.dispatchEvent", "i.value = k === 'arcade' ? 70 : 100; i.dispatchEvent"); rep("Повернути 100%", "Повернути початкові");
+rep("i.value = TUNE[k] * 100; f();", "i.value = Math.round(TUNE[k] * 100); f();");
+rep("  if (saved && saved.tune) Object.assign(TUNE", "  me.player = true; if (saved && saved.tune) Object.assign(TUNE");
+// ---- телефон: без згладжування й тіней; роздільність сама підлаштовується під швидкість
+rep("renderer = new THREE.WebGLRenderer({ canvas, antialias: true,", "phone = matchMedia('(pointer:coarse)').matches, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone,");
+rep("let PR = Math.min(devicePixelRatio || 1, 1.75);", "const prMax = () => Math.min(devicePixelRatio || 1, lite ? 1 : phone ? 1.5 : 1.75); let lite = false, res = 1, PR = prMax();");
+rep("  let lite = false, liteSet = false;", `  let liteSet = false, shadows = true; const setShadows = v => { shadows = v; S.sun.castShadow = v; $('shd').setAttribute('aria-pressed', v); }; on('shd', () => setShadows(!shadows)); if (phone) setShadows(false);
+  const setRes = v => { res = v; PR = prMax() * res; renderer.setPixelRatio(PR); size(); };
+  // люди, яких не видно й поруч немає, завмирають; повертаються в розрахунок, щойно знадобляться
+  const syncHumans = () => { world.humans.length = 0; for (const h of humans) if (!h.off && !h.fz) world.humans.push(h); }, seen = new THREE.Vector3(), cdir = new THREE.Vector3();
+  const wakeAll = () => { for (const h of humans) if (h.fz) { h.fz = 0; h.sleep(false); } syncHumans(); lodHold = 90; }; let lodHold = 0, lodOn = true;
+  const lod = () => { let ch = false; if (lodHold > 0) lodHold--; cam.getWorldDirection(cdir); const half = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3);
+    humans.forEach((h, i) => { if (!i || h.off) return; seen.set(h.com[0], h.com[1], h.com[2]).sub(cam.position); const d = hyp(h.com[0] - me.com[0], h.com[2] - me.com[2]), L = seen.length(), vis = L < 3 || seen.dot(cdir) / L > Math.cos(half); puppets[i].mesh.visible = !puppets[i].skin && (vis || d < 6);
+      const calm = h.state === 'stand' && h.calm > 0.9 && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.holding && !h.carry && !h.agent && !h.foe && !h.saving && !h.airT, fz = lodOn && !lodHold && !(test && i <= ctx.o.length) && (h.fz || calm) && d > (h.fz ? 6 : 7) && (d > (h.fz ? 28 : 31) || !vis) && hyp(h.com[0] - truck.b.p[0], h.com[2] - truck.b.p[2]) > 8 && !(drag && drag.b.human === h) ? 1 : 0;
+      if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } }); if (ch) syncHumans(); };
+  // лічильник і автопідбір роздільності
+  const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, last: 1e9, fails: 0, good: 0, lock: false }, showPerf = v => { $('perf').hidden = !v; $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
+  const perf = now => {
+    if (!pf.t0 || now - pf.t0 > 3000) { Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 }); return; } if (++pf.n < 45) return; const f = (now - pf.t0) / pf.n, ph = pf.phys / pf.n, dr = pf.draw / pf.n, busy = ph + dr;
+    if (!$('perf').hidden) $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · роздільність ' + Math.round(res * 100) + '% · людей ' + world.humans.length + ' · підкроків ' + world.subN;
+    if (frames > 120) {
+      if (pf.down) { pf.down = false; if (f > pf.last * 0.96) { if (++pf.fails >= 2) { pf.lock = true; setRes(1); } } else pf.fails = 0; } // роздільність не допомагає: справа не у відеочипі
+      if (f > 18.8 && busy < 13 && !pf.lock && res > 0.56) { pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(0.55, res * 0.86)); }
+      else if (f < 17.4 && res < (pf.cap || 1)) { if (++pf.good > 6) { pf.good = 0; pf.up = true; setRes(Math.min(pf.cap || 1, res * 1.1)); } } else { pf.good = 0; if (f < 17.4) pf.up = false; }
+      if (!lite && !liteSet && f > 22 && (busy > 13 || res <= 0.56) && ++pf.slow > 3) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } else if (f <= 22) pf.slow = 0;
+    } Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 });
+  }; pf.slow = 0;`);
+{ const a = s.indexOf("PR = v ? 1 : Math.min(devicePixelRatio || 1, 1.75); renderer.setPixelRatio(PR);"); if (a < 0) throw new Error('setLite'); s = s.replace("PR = v ? 1 : Math.min(devicePixelRatio || 1, 1.75); renderer.setPixelRatio(PR);", "setRes(1); pf.lock = false; pf.cap = 1; pf.fails = 0;"); }
+rep("world.humans.length = 0; world.humans.push(...humans.filter(h => !h.off)); };", "for (const h of humans) { if (h.off || h.fz) h.sleep(!!h.off); h.fz = 0; if (!h.off) h.sleep(false); } syncHumans(); };");
+{ const k = "if (!force) { slowF = slowF * 0.98", a = s.indexOf(k), b = s.indexOf('\n', a); if (a < 0) throw new Error('slowF'); s = s.slice(0, a) + "if (!force) perf(now);" + s.slice(b); }
+rep("tick(); acc -= DT; }", "tick(); acc -= DT; } pf.phys += performance.now() - tk0;"); rep("let n = 0; while (acc >= DT && n++ < 7)", "let n = 0; const tk0 = performance.now(); while (acc >= DT && n++ < 7)");
+rep("    renderer.render(scene, cam); frames++;", "    lod(); const rd0 = performance.now(); renderer.render(scene, cam); pf.draw += performance.now() - rd0; frames++;");
+rep("    world.step(DT); impacts();", "    world.step(DT, world.subN = drag ? 4 : world.autoSub()); impacts();");
+rep("if (!n.h.off) n.update(DT", "if (!n.h.off && !n.h.fz) n.update(DT"); rep("if (!p.h.off) p.update(a, sdt)", "if (!p.h.off && !p.h.fz) p.update(a, sdt)");
+rep("  const blast = p => { explode(", "  const blast = p => { wakeAll(); explode(");
+rep(`<button id="lite" aria-pressed="false">`, `<button id="shd" aria-pressed="true">Тіні</button><button id="fpsb" aria-pressed="false">Лічильник</button><button id="lite" aria-pressed="false">`);
+rep(`<div id="top" class="hud">`, `<div id="perf" hidden></div><div id="top" class="hud">`);
+rep("#hpw{margin-top:7px}", "#perf{position:fixed;z-index:5;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:rgba(20,30,34,.86);color:#fff;font-size:14px;line-height:1.3;padding:4px 10px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}@media(pointer:fine){#perf{bottom:auto;top:10px}}@media(pointer:coarse){#perf{left:16px;transform:none;max-width:290px}}@media(pointer:coarse) and (min-height:521px){#perf{bottom:auto;top:158px;max-width:calc(100vw - 32px)}}#hpw{margin-top:7px}");
+rep("TESTS, setLite, humans, world,", "TESTS, setLite, setRes, setShadows, showPerf, wakeAll, cast, humans, world,");
 fs.writeFileSync('index.html', s); console.log('ok', s.length);

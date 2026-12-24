@@ -27,10 +27,10 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #bar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#calm{height:100%;background:var(--teal);transform-origin:0 0}
 #top small{font-size:15px;display:block;margin-top:4px}
 </style>
-<div id="top" class="hud"><h1>Стікман: полігон Euphoria</h1><div id="state">Стоїть</div><div id="bar"><div id="calm"></div></div><small>самовладання</small><div id="hpw" hidden><div id="hpbar"><div id="hp"></div></div><small>здоров’я</small></div></div>
+<div id="perf" hidden></div><div id="top" class="hud"><h1>Стікман: полігон Euphoria</h1><div id="state">Стоїть</div><div id="bar"><div id="calm"></div></div><small>самовладання</small><div id="hpw" hidden><div id="hpbar"><div id="hp"></div></div><small>здоров’я</small></div></div>
 
 <style>
-#hpw{margin-top:7px}#hpbar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#hp{height:100%;background:var(--rust);transform-origin:0 0}
+#perf{position:fixed;z-index:5;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:rgba(20,30,34,.86);color:#fff;font-size:14px;line-height:1.3;padding:4px 10px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}@media(pointer:fine){#perf{bottom:auto;top:10px}}@media(pointer:coarse){#perf{left:16px;transform:none;max-width:290px}}@media(pointer:coarse) and (min-height:521px){#perf{bottom:auto;top:158px;max-width:calc(100vw - 32px)}}#hpw{margin-top:7px}#hpbar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#hp{height:100%;background:var(--rust);transform-origin:0 0}
 #left{left:16px;top:150px;bottom:86px;width:270px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}#left>*{pointer-events:auto}
 #lab{background:var(--paper);border-radius:6px;padding:12px 14px 14px;width:100%;overflow-y:auto}#lab[hidden]{display:none}#lab h2{font-size:18px;font-weight:800;margin:14px 0 6px;line-height:1.1}#lab h2:first-child{margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.grid button,#all{background:#eef1f0;min-height:36px;padding:4px 9px;font-size:16px;line-height:1.1;text-align:left}.grid button:hover,#all:hover{background:#dfe6e5}.grid button.run{background:var(--rust);color:#fff}.grid button[aria-pressed=true]{background:var(--ink);color:#fff}#all{width:100%;text-align:center;margin-top:8px;font-weight:700}
@@ -57,11 +57,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:1
 <h2>Рівновага, вид зверху</h2><canvas id="plot"></canvas>
 <div class="key"><span><i style="background:#1b2a30"></i>центр мас</span><span><i style="background:#c8412d"></i>capture point</span><span><i style="background:#e0a126"></i>опора</span></div>
 <h2>Тіло</h2>
+<label class="sl">Реалізм ↔ Аркада<output id="o-arcade">70%</output><input id="t-arcade" type="range" min="0" max="100" value="70"></label>
 <label class="sl">Сила м'язів<output id="o-muscle">100%</output><input id="t-muscle" type="range" min="20" max="160" value="100"></label>
 <label class="sl">Допомога балансу<output id="o-assist">100%</output><input id="t-assist" type="range" min="0" max="160" value="100"></label>
 <label class="sl">Реакція<output id="o-reflex">100%</output><input id="t-reflex" type="range" min="40" max="180" value="100"></label>
 <label class="sl">Відновлення самовладання<output id="o-recover">100%</output><input id="t-recover" type="range" min="20" max="300" value="100"></label>
-<button id="defs">Повернути 100%</button>
+<button id="defs">Повернути початкові</button>
 <h2>Керування</h2>
 <dl><dt>WASD</dt><dd>рух, Shift — біг</dd><dt>Пробіл</dt><dd>стрибок</dd><dt>E</dt><dd>утримуй: взяти ящик, людину, борт пікапа, перекладину</dd><dt>F</dt><dd>штовхнути або кинути ящик</dd><dt>C</dt><dd>ударити</dd><dt>7</dt><dd>пістолет у руці</dd><dt>Q</dt><dd>впасти</dd><dt>1 2 3</dt><dd>рука, м'яч, постріл (утримуй: черга)</dd><dt>4 5 6</dt><dd>дробовик, тейзер, вибух</dd><dt>K</dt><dd>впасти на коліна</dd><dt>X V B</dt><dd>поштовх, пікап, м'яч у мене</dd><dt>T G R</dt><dd>сповільнення, скелет, спочатку</dd></dl>
 <h2>Свій скін</h2>
@@ -79,7 +80,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:1
 </style>
 <div id="bot" class="hud">
 <div id="tools" role="group" aria-label="Що робить клік"><button data-t="hand" aria-pressed="true">Рука</button><button data-t="ball" aria-pressed="false">М'яч</button><button data-t="shot" aria-pressed="false">Постріл</button><button data-t="shotgun" aria-pressed="false">Дробовик</button><button data-t="gun" aria-pressed="false">Пістолет</button><button data-t="taser" aria-pressed="false">Тейзер</button><button data-t="boom" aria-pressed="false">Вибух</button></div>
-<button id="push">Штовхнути мене</button><button id="ram">Пікап на мене</button><button id="ball">М'яч у мене</button><button id="slow" aria-pressed="false">Сповільнення</button><button id="dbg" aria-pressed="false">Скелет</button><button id="lite" aria-pressed="false">Легкий режим</button><button id="snd" aria-pressed="true">Звук</button><button id="reset">Спочатку</button>
+<button id="push">Штовхнути мене</button><button id="ram">Пікап на мене</button><button id="ball">М'яч у мене</button><button id="slow" aria-pressed="false">Сповільнення</button><button id="dbg" aria-pressed="false">Скелет</button><button id="shd" aria-pressed="true">Тіні</button><button id="fpsb" aria-pressed="false">Лічильник</button><button id="lite" aria-pressed="false">Легкий режим</button><button id="snd" aria-pressed="true">Звук</button><button id="reset">Спочатку</button>
 </div>
 <div id="touch" class="hud"><button id="b-grab">Тримати</button><button id="b-jump">Стрибок</button><button id="b-shove">Поштовх</button><button id="b-punch">Удар</button><button id="b-run" aria-pressed="false">Біг</button></div>
 <div id="stick"><div id="knob"></div></div>
@@ -496,8 +497,16 @@ class World {
       this.applyC(c, n[0] * d + u[0] * du + t[0] * dt, n[1] * d + u[1] * du + t[1] * dt, n[2] * d + u[2] * du + t[2] * dt);
     }
   }
+  autoSub() {
+    let calm = true; for (const h of this.humans) if (h.state !== 'stand' || h.calm < 0.75 || h.nm.stag || h.nm.zap || h.nm.fire || h.holding || h.carry || h.towing || h.saving || h.unstable > 0.6 || h.airT > 0.05) { calm = false; break; }
+    if (calm) for (const b of this.props) if (b.im && !b.asleep && b.im < 1 && len(b.v) > 2.5 && this.humans.some(h => hyp(b.p[0] - h.com[0], b.p[2] - h.com[2]) < 6)) { calm = false; break; }
+    this.quietT = calm ? (this.quietT || 0) + 1 : 0; return this.quietT > 30 ? 2 : 4;
+  }
   step(dt, sub = 4) {
-    const h = dt / sub, B = this.bodies, J = this.joints; this.h = h; this.time += dt;
+    const h = dt / sub, B = this.bodies, J = this.joints, hr = h / this.h; this.time += dt;
+    if (Math.abs(hr - 1) > 1e-6) { // інший крок: накопичені імпульси «теплого старту» масштабуються, щоб перемикання не смикало
+      const k = Math.min(hr, 4); for (const j of J) { for (let i = 0; i < 3; i++) { j.pi[i] *= k; j.mi[i] *= k; j.rows[i].acc *= k; } } for (const c of this.cache.values()) { c.in *= k; c.iu *= k; c.it *= k; }
+    } this.h = h;
     const sj = soft(Math.min(90, 0.22 / h), 2, h), sc = soft(Math.min(50, 0.12 / h), 6, h);
     for (const b of B) { set3(b.p0, b.p); set4(b.q0, b.q); }
     this.collide(dt);
@@ -576,7 +585,10 @@ class World {
       if (s.type !== BOX || !s.walk || s.lo[0] > x || s.hi[0] < x || s.lo[2] > z || s.hi[2] < z || s.lo[1] > y) return;
       const r = this.rayBox(s, o, d, 60); if (r && r.n[1] > 0.6 && y - r.t > out.y) { out.y = y - r.t; out.body = s.body; out.mu = s.mu; set3(out.n, r.n); }
     };
-    for (const s of this.statics) test(s);
+    if (this.gridN !== this.statics.length) { // клітинки 4×4 м: під ногами шукаємо лише серед найближчих боксів
+      this.gridN = this.statics.length; const G = this.grid = new Map(); this.gridBig = []; for (const s of this.statics) { const a = Math.floor(s.lo[0] / 4), b = Math.floor(s.hi[0] / 4), c = Math.floor(s.lo[2] / 4), e = Math.floor(s.hi[2] / 4); if ((b - a + 1) * (e - c + 1) > 60) { this.gridBig.push(s); continue; } for (let i = a; i <= b; i++) for (let k = c; k <= e; k++) { const q = i * 4096 + k, L = G.get(q); L ? L.push(s) : G.set(q, [s]); } }
+    }
+    for (const s of this.gridBig) test(s); const cell = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (cell) for (const s of cell) test(s);
     for (const b of this.props) for (const s of b.shapes) test(s);
     return out;
   }
@@ -598,6 +610,7 @@ const TUNE = {
   assist: 1,    // зовнішній допоміжний момент (частка від ASSIST). 0 = жодних зовнішніх сил, крім землі й тяжіння
   reflex: 1,    // швидкість реакції та крок відновлення
   recover: 1,   // швидкість повернення самовладання
+  arcade: 0.7,  // 0 = чиста фізика, 1 = слухається миттєво; діє лише на персонажа гравця
   mortal: 0,    // 1 = влучання й удари віднімають здоров'я, персонаж може померти
 };
 // 12 тіл: таз, живіт, груди, голова, плече+передпліччя x2, стегно+гомілка x2. Кистей і стоп немає:
@@ -706,19 +719,19 @@ class Human {
   }
   sense(dt) {
     // різка зміна швидкості центра мас = удар; він з'їдає «самовладання» (calm)
-    const pv = this.pvel, dv = hyp(this.vel[0] - pv[0], this.vel[1] - pv[1], this.vel[2] - pv[2]) - 0.24; let d = Math.max(0, dv) * (this.state === 'stand' ? 0.17 : this.state === 'kneel' ? 0.05 : 0.3); if (dv > 1.15 && this.jumpT <= 0) this.nm.pushed(this.vel[0] - pv[0], this.vel[2] - pv[2], dv); if (TUNE.mortal && dv > 3.4) { this.nm.health -= (dv - 3.4) * 0.16; if (this.nm.health <= 0) this.nm.die(); } set3(pv, this.vel);
+    const pv = this.pvel, dv = hyp(this.vel[0] - pv[0], this.vel[1] - pv[1], this.vel[2] - pv[2]) - 0.24; const E = this.ez || 0, soft = 1 - 0.8 * E * smooth(5.5, 3.2, dv); let d = soft * Math.max(0, dv) * (this.state === 'stand' ? 0.17 : this.state === 'kneel' ? 0.05 : 0.3); if (dv > 1.15 + 1.7 * E && this.jumpT <= 0) this.nm.pushed(this.vel[0] - pv[0], this.vel[2] - pv[2], dv); if (TUNE.mortal && dv > 3.4) { this.nm.health -= (dv - 3.4) * 0.16; if (this.nm.health <= 0) this.nm.die(); } set3(pv, this.vel);
     const H = this.b[HEAD].v, hv = this.pv[HEAD], hj = hyp(H[0] - hv[0], H[1] - hv[1], H[2] - hv[2]); set3(hv, H);
-    if (hj > 2.2) { d += (hj - 2.2) * 0.12; if (hj > 6.5) this.stun = Math.max(this.stun, Math.min(2.2, (hj - 5) * 0.35)); }
-    if (dv > 0.06 && this.state === 'stand' && this.jumpT <= 0) this.react = Math.max(this.react || 0, (0.07 + 0.05 * Math.random()) / TUNE.reflex); // мозок ще не знає про удар
-    if (dv > 0.3 && this.state === 'stand') { this.stagT = 0; this.stagD = Math.max(this.stagD || 0, 0.6 + Math.random() * 1.2); } // хитання: тіло щосили бореться, але сил вистачає ненадовго
+    if (hj > 2.2 + 2 * E) { d += (hj - 2.2 - 2 * E) * 0.12; if (hj > 6.5 + 4 * E) this.stun = Math.max(this.stun, Math.min(2.2, (hj - 5 - 4 * E) * 0.35) * (1 - 0.5 * E)); }
+    if (dv > 0.06 && this.state === 'stand' && this.jumpT <= 0) this.react = Math.max(this.react || 0, (0.07 + 0.05 * Math.random()) * (1 - 0.7 * E) / TUNE.reflex); // мозок ще не знає про удар
+    if (dv > 0.3 + 1.4 * E && this.state === 'stand') { this.stagT = 0; this.stagD = Math.max(this.stagD || 0, (0.6 + Math.random() * 1.2) * (1 - 0.6 * E)); } // хитання: тіло щосили бореться, але сил вистачає ненадовго
     this.stagT = (this.stagT ?? 9) + dt; if (this.stagT > this.stagD) this.stagD = 0;
     this.jolt = d; if (d > 0) this.calm = Math.max(0, this.calm - d);
-    this.stun = Math.max(0, this.stun - dt);
-    if (!this.stun) this.calm = Math.min(1, this.calm + dt * (this.state === 'stand' ? 0.42 : 0.4) * TUNE.recover);
+    this.stun = Math.max(0, this.stun - dt * (1 + 1.2 * E));
+    if (!this.stun) this.calm = Math.min(1, this.calm + dt * (this.state === 'stand' ? 0.42 : 0.4) * (1 + 2.6 * E) * TUNE.recover);
     this.woundT = Math.max(0, this.woundT - dt);
     for (const j of this.j) j.weak = Math.max(0, j.weak - dt * 1.6);
-    for (let i = 0; i < 2; i++) { this.legWeak[i] = Math.max(0, this.legWeak[i] - dt * 1.1); this.armOff[i] = Math.max(0, this.armOff[i] - dt); this.limp[i] = Math.max(0, this.limp[i] - dt * 0.09 * TUNE.recover); }
-    this.pain = Math.max(0, this.pain - dt * 0.11 * TUNE.recover); if (this.rx && (this.rx.t += dt) > this.rx.d) this.rx = null;
+    for (let i = 0; i < 2; i++) { this.legWeak[i] = Math.max(0, this.legWeak[i] - dt * 1.1); this.armOff[i] = Math.max(0, this.armOff[i] - dt); this.limp[i] = Math.max(0, this.limp[i] - dt * 0.09 * (1 + 2.5 * E) * TUNE.recover); }
+    this.pain = Math.max(0, this.pain - dt * 0.11 * (1 + 2.5 * E) * TUNE.recover); if (this.rx && (this.rx.t += dt) > this.rx.d) this.rx = null;
     // сприйнята швидкість: під час затримки лишається старою, потім швидко наздоганяє
     this.react = Math.max(0, (this.react || 0) - dt); const vp = this.vp || (this.vp = this.vel.slice()), pr = this.react > 0 ? 0 : damp((this.calm > 0.9 ? 90 : 32) * (1 - 0.75 * this.nm.drunk), dt); for (let i = 0; i < 3; i++) vp[i] += (this.vel[i] - vp[i]) * pr;
     // капчер-поінт: де треба поставити ногу, щоб зупинитись
@@ -740,8 +753,8 @@ class Human {
     if (zone === 'таз') { r.d = 0.9; r.pit = 0.35; r.roll = Math.sign(side || 1) * 0.25; r.dip = 0.1; }
     if (arm >= 0) { r.d = 0.9; r.tw = (arm ? -1 : 1) * -ff * 0.5; this.armOff[arm] = Math.min(2.2, this.armOff[arm] + 1.1 * k); if (this.hold[arm]) this.drop(arm); }
     if (leg >= 0) { const th = zone === 'стегно'; this.legWeak[leg] = Math.min(1, this.legWeak[leg] + (th ? 0.85 : 0.65) * k); this.limp[leg] = Math.min(1, this.limp[leg] + (th ? 0.7 : 0.5) * k); r.d = 0.7; r.dip = th ? 0.2 : 0.1; r.pit = 0.3; r.roll = (leg ? -1 : 1) * -0.22; if (!th && this.feet[leg].swing) this.legWeak[leg] = 1; }
-    this.calm = Math.max(0, this.calm - 0.24 * k - 0.05 * n); this.stagT = 0; this.stagD = Math.max(this.stagD || 0, 0.6 + Math.random() * 0.9);
-    if (this.pain > 1 && Math.random() < 0.5) this.calm = Math.min(this.calm, 0.04); // назбиралося
+    this.calm = Math.max(0, this.calm - (0.24 * k + 0.05 * n) * (1 - 0.55 * (this.ez || 0))); this.stagT = 0; this.stagD = Math.max(this.stagD || 0, 0.6 + Math.random() * 0.9);
+    if (this.pain > 1 + 0.4 * (this.ez || 0) && Math.random() < 0.5) this.calm = Math.min(this.calm, 0.04); // назбиралося
     this.wound = { b, l: qirot(b.q, sub(at, b.p)).slice(), part, both: r.both }; this.woundT = 2.4 + 1.6 * Math.random();
     this.nm.shot({ part, zone, at, dir, k, n, ff });
   }
@@ -816,8 +829,10 @@ class Human {
   }
 
   // ---------------------------------------------------------------- головний тік
+  sleep(v) { for (const b of this.b) { b.asleep = v; b.still = 0; } }
   update(dt) {
-    this.t += dt; this.st += dt; this.measure(); this.sense(dt); this.reflexes(dt); this.nm.update(dt); const want0 = this.want; this.assist(dt); if (this.nm.want && !this.towing) this.want = this.nm.want; this.trySwim(dt);
+    this.ez = this.player && !this.nm.drunk ? TUNE.arcade : 0;
+    this.t += dt; this.st += dt; this.measure(); this.sense(dt); this.reflexes(dt); this.nm.update(dt); const want0 = this.want; this.assist(dt); if (this.nm.want && !this.towing) { const q = this.nm.want, e = this.nm.stag ? 0.6 * this.ez : 0; this.want = e && hyp(want0[0], want0[1]) > 0.1 ? [lerp(q[0], want0[0], e), lerp(q[1], want0[1], e)] : q; } this.trySwim(dt);
     for (const b of this.b) b.gdrag = 0;
     this.rootSet(this.root, this.root.qt, 0, 0, 0); this.rootSet(this.rootC, this.rootC.qt, 0, 0, 0);
     for (const b of this.b) b.noStatic = b.noTruck = false; for (const f of this.feet) f.b.shapes[0].ghost = this.b[THIGH + f.i * 2].shapes[0].ghost = this.state === 'stand' && this.calm > 0.55 && !f.wall; // поки баланс під контролем, гомілка не чіпляє ребра сходинок, стоїть лише кінчик
@@ -853,7 +868,7 @@ class Human {
   stand(dt) {
     const w = this.w, P = this.b[PELVIS], C = this.b[CHEST], m = this.mass, F = this.feet;
     // --- бажана швидкість з інерцією
-    const wl = hyp(this.want[0], this.want[1]), S = lerp(0.12, 1, smooth(0.05, 0.8, this.calm)), ctrl = smooth(0.25, 0.85, this.calm);
+    const wl = hyp(this.want[0], this.want[1]), E = this.ez, S = lerp(0.12, 1, smooth(0.05, 0.8 - 0.35 * E, this.calm)), ctrl = smooth(0.25 - 0.1 * E, 0.85 - 0.4 * E, this.calm);
     // сходи й схили попереду: заздалегідь скидаємо швидкість до «сходинка за крок»
     if (!(this.stk = ((this.stk || 0) + 1) & 7)) {
       let sl = 0, dn = 0; if (wl > 0.1 || hyp(this.vel[0], this.vel[2]) > 0.4) { const L = wl > 0.1 ? wl : 1, ux = wl > 0.1 ? this.want[0] / L : this.fwd[0], uz = wl > 0.1 ? this.want[1] / L : this.fwd[2], H = d => w.groundAt(this.com[0] + ux * d, this.com[2] + uz * d, this.gy + 0.75, GRD).y, h0 = H(0); const sv = hyp(this.vel[0], this.vel[2]); for (const d of [0.3, 0.62, 0.62 + 0.32 * sv, -0.25]) { const q = H(d) - h0, e = Math.abs(q); if (e < (d > 0.7 ? 1.4 : 0.55) && !(d > 0.7 && sv < 2) && e / Math.abs(d) > sl) { sl = e / Math.abs(d); dn = q * d < 0 ? 1 : 0; } } }
@@ -861,19 +876,19 @@ class Human {
       { const sv = hyp(this.vel[0], this.vel[2]); if (wl > 0.8 && sv > 0.6) { const ux = this.vel[0] / sv, uz = this.vel[2] / sv, H = d => w.groundAt(this.com[0] + ux * d, this.com[2] + uz * d, this.gy + 1.6, GRD).y; let p = H(0.1); for (let d = 0.4; d < 0.8 + sv * 0.6; d += 0.3) { const y = H(d), y2 = H(d + 0.3), e = Math.abs(y - p); if (e > 0.12 && e < 0.45 && Math.abs(y2 - y) > 0.1 && Math.abs(y2 - y) < 0.5) { if (y > p && wl < 2.6) break; const c = y < p ? (wl > 2.6 ? 1.1 : 0.8) : GAIN.runCap; this.brk = Math.sqrt(c * c + (y < p ? 5 : 13) * Math.max(0, d - (y < p ? 0.9 : 0.45))); break; } p = y; } } }
     } this.slope = lerp(this.slope || 0, this.slopeT || 0, damp(this.slopeT > this.slope ? 14 : 3.5, dt));
     this.dn = lerp(this.dn || 0, this.dnT || 0, damp(8, dt)); const steep = smooth(0.12, 0.62, this.slope), down = this.dn * steep, cap = (1 - (wl > 2.6 ? 0.46 : GAIN.capDn) * down) * (wl > 2.6 ? lerp(lerp(9, 4.2, smooth(0.1, 0.24, this.slope)), GAIN.runCap, steep) : lerp(9, GAIN.capUp, steep) + 9 * (1 - smooth(0.1, 0.25, this.slope))), hurt = Math.max(this.limp[0], this.limp[1]), cw = this.nm.stag || this.nm.fire ? 1 : ctrl * Math.min(1, Math.min(cap, this.brk ?? 99, lerp(9, 1.7, smooth(0.1, 0.5, hurt))) / Math.max(wl, 0.1)) * (1 - 0.25 * hurt) * (1 - 0.35 * Math.min(1, this.pain)), v0_ = hyp(this.vt[0], this.vt[1]), dA = wl > 0.1 && v0_ > 0.4 ? wrapPi(Math.atan2(this.want[0], this.want[1]) - Math.atan2(this.vt[0], this.vt[1])) : 0, sharp = smooth(0.35, 2.4, Math.abs(dA)) * (this.nm.stag || this.nm.fire ? 0 : 1), fast = smooth(2, 4, v0_);
-    const cen = 4.7 / Math.max(0.3, Math.abs(this.yawS = lerp(this.yawS || 0, wl > 0.1 ? this.yawV || 0 : 0, damp(5, dt)))), cc = this.nm.stag || this.nm.fire ? 1 : Math.min(1, Math.max(cen, 1.5) / Math.max(wl * cw, 0.1)); let tx_ = this.want[0] * cw * cc, tz_ = this.want[1] * cw * cc; if (sharp > 0) { const k = 1 - lerp(0.45, 0.8, fast) * sharp, rot = clamp(dA, -lerp(1.5, 0.75, fast), lerp(1.5, 0.75, fast)), h0 = Math.atan2(this.vt[0], this.vt[1]) + rot, q = hyp(tx_, tz_) * k; tx_ = Math.sin(h0) * q; tz_ = Math.cos(h0) * q; } // ціль іде дугою, а не стрибком
-    this.turnA = lerp(this.turnA || 0, dA, damp(8, dt)); const ax = tx_ - this.vt[0], az = tz_ - this.vt[1], al = hyp(ax, az), am = lerp(wl > 0.1 ? 5 : 6, 8.5, fast) * dt, ak = al > am ? am / al : 1;
+    const cen = 4.7 / Math.max(0.3, Math.abs(this.yawS = lerp(this.yawS || 0, wl > 0.1 ? this.yawV || 0 : 0, damp(5, dt)))), cc = this.nm.stag || this.nm.fire ? 1 : Math.min(1, Math.max(cen, 1.5) * (1 + 2 * E) / Math.max(wl * cw, 0.1)); let tx_ = this.want[0] * cw * cc, tz_ = this.want[1] * cw * cc; if (sharp > 0) { const k = 1 - lerp(0.45, 0.8, fast) * sharp * (1 - 0.45 * E), rq_ = lerp(1.5, 0.75, fast) + 1.6 * E, rot = clamp(dA, -rq_, rq_), h0 = Math.atan2(this.vt[0], this.vt[1]) + rot, q = hyp(tx_, tz_) * k; tx_ = Math.sin(h0) * q; tz_ = Math.cos(h0) * q; } // ціль іде дугою, а не стрибком
+    this.turnA = lerp(this.turnA || 0, dA, damp(8, dt)); const ax = tx_ - this.vt[0], az = tz_ - this.vt[1], al = hyp(ax, az), am = lerp(wl > 0.1 ? 5 : 6, 8.5, fast) * (1 + 1.3 * E) * dt, ak = al > am ? am / al : 1;
     const dvx = ax * ak, dvz = az * ak; this.vt[0] += dvx; this.vt[1] += dvz; let vtl = hyp(this.vt[0], this.vt[1]);
     this.man = lerp(this.man || 0, clamp((hyp(dvx, dvz) / dt - 1.5) / 5, 0, 1), damp(12, dt)); // власний маневр: розгін, гальмування, розворот
     // --- поворот корпусу
-    const y0 = this.yaw; if (wl > 0.1 && ctrl > 0.2 && !this.nm.noTurn) { let d = wrapPi(Math.atan2(this.want[0], this.want[1]) - this.yaw); if (vtl > 0.5) { const c = wrapPi(Math.atan2(this.vt[0], this.vt[1]) - this.yaw), g = smooth(0.5, 1.4, vtl); d = lerp(d, c + clamp(wrapPi(d - c), -0.5, 0.5), g); } const r = lerp(4.2, 4.8, clamp(vtl / 5, 0, 1)), wq = clamp(d * 7, -r, r) * ctrl; this.yawV = lerp(this.yawV || 0, wq, damp(14, dt)); this.yaw = wrapPi(this.yaw + this.yawV * dt); } else if (this.face != null && !this.nm.noTurn && !(this.yawV = 0)) this.yaw = wrapPi(this.yaw + clamp(wrapPi(this.face - this.yaw) * 5, -4, 4) * dt);
+    const y0 = this.yaw; if (wl > 0.1 && ctrl > 0.2 && !this.nm.noTurn) { let d = wrapPi(Math.atan2(this.want[0], this.want[1]) - this.yaw); if (vtl > 0.5) { const c = wrapPi(Math.atan2(this.vt[0], this.vt[1]) - this.yaw), g = smooth(0.5, 1.4, vtl); d = lerp(d, c + clamp(wrapPi(d - c), -0.5 - 0.9 * E, 0.5 + 0.9 * E), g); } const r = lerp(4.2, 4.8, clamp(vtl / 5, 0, 1)) * (1 + 1.2 * E), wq = clamp(d * (7 + 4 * E), -r, r) * ctrl; this.yawV = lerp(this.yawV || 0, wq, damp(14 + 14 * E, dt)); this.yaw = wrapPi(this.yaw + this.yawV * dt); } else if (this.face != null && !this.nm.noTurn && !(this.yawV = 0)) this.yaw = wrapPi(this.yaw + clamp(wrapPi(this.face - this.yaw) * 5, -4, 4) * dt);
     this.measure(); const fw = this.fwd, lf = this.left, yr = wrapPi(this.yaw - y0) / dt;
     // --- опора
     let sup = 0; this.vs.fill(0);
     for (const f of F) { f.on = !f.swing && (f.b.tipT < 0.05 || (f.b.tipT < 0.16 && this.sole(f)[1] - f.plant[1] < 0.03)); f.since += dt; if (f.on) { sup++; const v = f.gb.velAt(f.b.p); this.vs[0] += v[0]; this.vs[1] += v[1]; this.vs[2] += v[2]; } }
     if (sup) mulIn(this.vs, 1 / sup);
     const v = V(this.vp[0] - this.vs[0], this.vel[1] - this.vs[1], this.vp[2] - this.vs[2]), sp = hyp(v[0], v[2]), lead = hyp(this.vt[0] - v[0], this.vt[1] - v[2]);
-    if (sup && wl > 0.1 && lead > GAIN.rL) { const k = GAIN.rL / lead; this.vt[0] = v[0] + (this.vt[0] - v[0]) * k; this.vt[1] = v[2] + (this.vt[1] - v[2]) * k; } // ціль не тікає від реального тіла
+    if (sup && wl > 0.1 && lead > GAIN.rL * (1 + E)) { const k = GAIN.rL * (1 + E) / lead; this.vt[0] = v[0] + (this.vt[0] - v[0]) * k; this.vt[1] = v[2] + (this.vt[1] - v[2]) * k; } // ціль не тікає від реального тіла
     const evx = v[0] - this.vt[0], evz = v[2] - this.vt[1], lag = wl > 0.1 ? Math.min(0, (evx * this.want[0] + evz * this.want[1]) / wl) : 0; let bx = evx - (lag ? this.want[0] / wl * lag : 0), bz = evz - (lag ? this.want[1] / wl * lag : 0); const vr = this.vr || (this.vr = [0, 0]), k_ = damp(3.2, dt); vr[0] += (this.vt[0] - vr[0]) * k_; vr[1] += (this.vt[1] - vr[1]) * k_; const sx = vr[0] - this.vt[0], sz = vr[1] - this.vt[1], s2 = sx * sx + sz * sz, st_ = s2 > 1e-6 ? clamp((evx * sx + evz * sz) / s2, 0, 1) : 0, mx_ = evx - sx * st_, mz_ = evz - sz * st_; if (hyp(mx_, mz_) < hyp(bx, bz)) { bx = mx_; bz = mz_; }
     const ev = hyp(bx, bz) * (this.gath ? 0.35 : 1); // ev: збурення, а не власний розгін
     vtl = hyp(this.vt[0], this.vt[1]); const run = smooth(2.1, 3.5, Math.max(vtl, Math.min(sp, 4.5) * (vtl > 0.2 ? 1 : 0.8)));
@@ -1005,7 +1020,7 @@ class Human {
     if (this.jumpT > 0) { this.jumpT -= dt; hd -= 0.17; if (this.jumpT <= 0 && sup) this.leap(); }
     if (this.jump && sup && this.jumpT <= 0 && this.calm > 0.5) this.jumpT = 0.10; this.jump = false;
     hd -= this.crouch = (this.crouch || 0) * Math.exp(-3.5 * dt);
-    if (this.rise != null) { this.rise = Math.max(this.rise, Math.min(h, hd)) + dt * 0.8 * smooth(0, 0.5, this.calm) * smooth(-0.2, 0.55, this.upC[1]); if (this.rise >= hd) this.rise = null; else hd = Math.max(0.45, this.rise + 0.03); }
+    if (this.rise != null) { this.rise = Math.max(this.rise, Math.min(h, hd)) + dt * 0.8 * (1 + 1.6 * E) * smooth(0, 0.5, this.calm) * smooth(-0.2, 0.55, this.upC[1]); if (this.rise >= hd) this.rise = null; else hd = Math.max(0.45, this.rise + 0.03); }
     this.sag = hd - h; let gx = 0, gz = 0, gyf = 0;
     if (sup) {
       const str = S * load * Math.min(1.2, TUNE.muscle);
@@ -1021,6 +1036,9 @@ class Human {
     this.sup = sup;
 
     const trunk = (a, b) => { const T = this.trunkMoment(a, b, GAIN.kp, GAIN.kd), sw = F[0].swing ? 0 : F[1].swing ? 1 : -1; if (sw >= 0) { const q = this.j[J_HIP + sw * 2].mi, k = 0.7 / w.h; T[0] += q[0] * k; T[1] += q[1] * k; T[2] += q[2] * k; } return T; };
+    if (E > 0) { // сила розподілена за масою, тож не крутить тіло
+      const g = E * smooth(0.2, 0.55, this.calm) * (this.stun > 0 || this.nm.zap ? 0 : 1) * (this.nm.stag ? 0.5 : 1) * (air && !(this.rest > 0.03) ? 0.3 : 1) * (1 - 0.7 * (this.slick || 0)), k = 9, rs = E > 0.3 && this.rest > 0.03, mx = (air && !rs ? 6 : 13) * g; let hx = (this.vt[0] - (this.vel[0] - this.vs[0])) * k * g + dvx / dt * 0.5 * g, hz = (this.vt[1] - (this.vel[2] - this.vs[2])) * k * g + dvz / dt * 0.5 * g; const l = hyp(hx, hz); if (l > mx) { hx *= mx / l; hz *= mx / l; } let hy = 0; if (this.jumpT <= 0) { const hr = P.p[1] - w.groundAt(P.p[0], P.p[2], P.p[1], GRD).y, dn = hd - 0.04 - hr; if (dn > 0 && hr > 0.25) hy = clamp(dn * 90 - this.vel[1] * 9, 0, 16) * g; } if (rs) hy = Math.max(hy, 13 * g); this.hand2 = hyp(hx, hz); if (!this.carry && !this.towing && !this.holding) for (const b of this.b) b.force([hx * b.m, hy * b.m, hz * b.m]);
+    }
     // --- орієнтація корпусу ------------------------------------------------------
     const afx = dvx / dt, afz = dvz / dt, k = damp(9, dt); this.lean[0] += ((afx * fw[0] + afz * fw[2]) - this.lean[0]) * k; this.lean[1] += ((afx * lf[0] + afz * lf[2]) * 0.6 + yr * sp * 0.55 - this.lean[1]) * k;
     const te = this.teeter || 0, lp = -te * clamp(((this.icp[0] - this.com[0]) * fw[0] + (this.icp[2] - this.com[2]) * fw[2]) * 1.4, -0.35, 0.35) + clamp(this.lean[0] * 0.032, -0.22, 0.22) + 0.012 * sp + RUN.lean * run + (this.jumpT > 0 ? 0.3 : 0) + this.crouch * 1.2, lr = -clamp(this.lean[1] * lerp(0.05, 0.068, run), -0.42, 0.42) + te * clamp((this.icp[0] - this.com[0]) * lf[0] + (this.icp[2] - this.com[2]) * lf[2], -0.3, 0.3);
@@ -1030,10 +1048,10 @@ class Human {
     const hipRoll = (F[0].swing && !F[1].swing ? 1 : F[1].swing && !F[0].swing ? -1 : 0) * -0.035; this.hr = lerp(this.hr || 0, hipRoll, damp(12, dt));
     const swayT = this.t * 0.5 + this.noise, idle = 1 - clamp(sp * 2 + vtl, 0, 1);
     let qp = qmul(qY(this.yaw + tw), qmul(qZ(lr * 0.7 + this.hr + Math.sin(swayT) * 0.015 * idle), qX(lp * 0.55 + rPit * 0.4))), qc = qmul(qY(this.yaw - tw * 0.75 + rTw + clamp(wl > 0.1 ? wrapPi(Math.atan2(this.want[0], this.want[1]) - this.yaw) * 0.4 : 0, -0.32, 0.32)), qmul(qZ(lr + rRoll), qX(lp * 1.1 + rPit + Math.sin(this.t * 1.7) * 0.008)));
-    if (this.rt < 0.75) { this.rt += dt * (len(qlog(qmul(this.rq[2] || qc, qconj(C.q)))) > 0.5 ? 0.45 : 1); const e = smooth(-0.08, 0.75, this.rt); qp = qnlerp(this.rq[0], qp, e); qc = qnlerp(this.rq[1], qc, e); this.rq[2] = qc.slice(); } // щойно встав: розгинається поступово
+    if (this.rt < 0.75) { this.rt += dt * (len(qlog(qmul(this.rq[2] || qc, qconj(C.q)))) > 0.5 ? 0.45 : 1) * (1 + 1.2 * E); const e = smooth(-0.08, 0.75, this.rt); qp = qnlerp(this.rq[0], qp, e); qc = qnlerp(this.rq[1], qc, e); this.rq[2] = qc.slice(); } // щойно встав: розгинається поступово
     // спіткнувся сам, без удару: ловимо рівновагу міцніше, щоб не падати на рівному місці
     const trip = this.stagD ? 0 : smooth(0.85, 1, this.calm) * smooth(0.24, 0.6, Math.max(Math.acos(clamp(this.upC[1], -1, 1)), 0.85 * Math.acos(clamp(this.upP[1], -1, 1))) - Math.abs(lp) - Math.abs(lr) - Math.abs(rPit) - Math.abs(rRoll)) * (this.rt < 0.75 ? 0 : 1);
-    const bud = (air ? (v[1] > -5 ? 1.3 : 0.5) : 1) * (S * S * (1 + RUN.bud * run + Math.max(GAIN.terr * (this.terr || 0), GAIN.man * this.man) + GAIN.save * trip + (this.rt < 0.75 ? 1.6 : 0)) + GAIN.stag * (this.stagD ? 1 - smooth(0.45, 1, this.stagT / this.stagD) : 0)) * TUNE.assist * (1 - 0.85 * (this.slick || 0)) * (1 - 0.94 * (this.edge || 0)); this.bud0 = ASSIST * bud;
+    const bud = (air ? (v[1] > -5 ? 1.3 : 0.5) : 1) * (S * S * (1 + RUN.bud * run + Math.max(GAIN.terr * (this.terr || 0), GAIN.man * this.man) + GAIN.save * trip + (this.rt < 0.75 ? 1.6 : 0)) + GAIN.stag * (this.stagD ? 1 - smooth(0.45, 1, this.stagT / this.stagD) : 0)) * TUNE.assist * (1 + 2.2 * E * smooth(0.2, 0.55, this.calm)) * (1 - 0.85 * (1 - 0.6 * E) * (this.slick || 0)) * (1 - 0.94 * (1 - 0.7 * E) * (this.edge || 0)); this.bud0 = ASSIST * bud;
     if (sup) {
       const Td = trunk(qp, qc), cap = lerp(2400, 3300, run) * lerp(0.35, 1, S) * load; this.supBegin(); for (const f of F) if (f.on) this.supLeg(f, cap);
       if (this.hasLoad) { const L = this.Le, T = this.Lt; this.supSolve(V(gx * m - L[0], Math.max(0, gyf * m - L[1]), gz * m - L[2]), V(Td[0] - T[0], Td[1] - T[1], Td[2] - T[2]), this.bud0, GAIN.wa); } else this.supSolve(V(gx * m, gyf * m, gz * m), Td, this.bud0, GAIN.wa); this.supApply();
@@ -1061,18 +1079,18 @@ class Human {
     this.flush(dt, lerp(0.45, 1, S));
 
     // став на коліно чи сів: ноги не під собою, але тіло вже лежить на опорі — це не політ, а привід вставати
-    if (air) { let t = 9; for (let i = 0; i < NB; i++) if (this.b[i].touch < t && !(i >= THIGH && this.b[i].tipT < 0.05 && i % 2)) t = this.b[i].touch; this.rest = t < 0.05 && Math.abs(v[1]) < 0.8 ? (this.rest || 0) + dt : 0; if (this.rest > 0.14) { this.rest = 0; this.why = 'rest'; this.go('fall', 'падіння'); this.st = 0.1; return; } } else this.rest = 0;
+    if (air) { let t = 9; for (let i = 0; i < NB; i++) if (this.b[i].touch < t && !(i >= THIGH && this.b[i].tipT < 0.05 && i % 2)) t = this.b[i].touch; this.rest = t < 0.05 && Math.abs(v[1]) < 0.8 ? (this.rest || 0) + dt : 0; if (this.rest > 0.14 + 0.9 * E) { this.rest = 0; this.why = 'rest'; this.go('fall', 'падіння'); this.st = 0.1; return; } } else this.rest = 0;
     // перешкода по пояс на бігу: зупинитись уже не встигає — відштовхується й перевалюється через неї корпусом
     if (sp > 2.4 && sup && !(this.stk & 1)) {
       const d = norm(V(v[0], 0, v[2])), o = V(P.p[0], this.gy + 0.45, P.p[2]), r = w.ray(o, d, 0.24 + sp * 0.09, { noHuman: true });
-      if (r && r.n[1] < 0.5 && dot(r.n, d) < -0.55 && !(r.body && r.body.im > 0 && r.body.m < 60)) { const top = w.groundAt(r.p[0] + d[0] * 0.08, r.p[2] + d[2] * 0.08, this.gy + 1.6, GRD).y - this.gy; if (top > 0.5 && top < 1.12) { this.tumble(d, top); return; } }
+      if (r && r.n[1] < 0.5 && dot(r.n, d) < -0.55 && !(r.body && r.body.im > 0 && r.body.m < 60)) { const top = w.groundAt(r.p[0] + d[0] * 0.08, r.p[2] + d[2] * 0.08, this.gy + 1.6, GRD).y - this.gy; if (E > 0.3) { if (top > 0.15) { const q = this.vt[0] * r.n[0] + this.vt[1] * r.n[2]; if (q < 0) { this.vt[0] -= r.n[0] * q * 0.35; this.vt[1] -= r.n[2] * q * 0.35; } } } else if (top > 0.5 && top < 1.12) { this.tumble(d, top); return; } }
     }
-    if (this.edge > 0.6 && (this.ovh > 0.32 || tilt > 0.75)) { this.why = 'edge'; this.go('fall', 'падіння'); return; } // перехилився через край
-    if (air && this.airT > 0.16 && v[1] < -1.2 && this.jumpT <= 0) { const g = w.groundAt(P.p[0] + v[0] * 0.2, P.p[2] + v[2] * 0.2, P.p[1], GRD).y; if (P.p[1] - g > 2.0) { this.why = 'edge'; this.go('fall', 'падіння'); return; } } // летить з висоти: не «стоїть у повітрі»
+    if (this.edge > 0.6 && !(E > 0.3 && this.gap < 2.6) && (this.ovh > 0.32 || tilt > 0.75)) { this.why = 'edge'; this.go('fall', 'падіння'); return; } // перехилився через край
+    if (air && this.airT > 0.16 && v[1] < -1.2 && this.jumpT <= 0) { const g = w.groundAt(P.p[0] + v[0] * 0.2, P.p[2] + v[2] * 0.2, P.p[1], GRD).y; if (P.p[1] - g > 2.0 + 1.6 * E) { this.why = 'edge'; this.go('fall', 'падіння'); return; } } // летить з висоти: не «стоїть у повітрі»
     // --- чи ще можна втриматись? ----------------------------------------------------------
-    const tp = Math.acos(clamp(this.upP[1], -1, 1)), low = h < (this.rise != null ? 0.33 : 0.42) && this.jumpT <= 0, fight = this.stagD ? 1 - smooth(0.6, 1, this.stagT / this.stagD) : 0;
-    const rz = this.rt < 0.8 ? 0.9 * smooth(0.8, 0.3, this.rt) : 0; const back = smooth(0.1, -0.5, (this.upC[0] * fw[0] + this.upC[2] * fw[2]) / Math.max(0.2, Math.sin(tilt))), tl = lerp(GAIN.tl, 1.15, back); this.bad = (tilt > tl + rz + 0.22 * fight || tp > tl - 0.07 + rz + 0.25 * fight + 0.45 * smooth(0.8, 0.95, this.calm) * smooth(0.8, 0.5, tilt) || low) ? (this.bad || 0) + dt : 0;
-    if (this.bad > 0.07 + 0.08 * fight || this.calm < 0.05 || this.stun > 0 || (air && (v[1] < -6.2 || this.airT > (this.held ? 0.25 : 1.1)))) { if (this.calm < 0.05 && !(this.stun > 0) && !this.bad && !air && !this.nm.dead && !this.nm.zap && this.nm.kneeCd <= 0 && hyp(v[0], v[2]) < 1.3 && Math.random() < 0.6 && this.nm.kneel({ hold: 0 })) return; this.why = this.stun > 0 ? 'stun' : this.calm < 0.05 ? 'calm' : air ? 'air' : low ? 'low' : tilt > 1 ? 'tilt' : 'tiltP'; this.go('fall', 'падіння'); }
+    const tp = Math.acos(clamp(this.upP[1], -1, 1)), low = h < (this.rise != null ? 0.33 : 0.42) - 0.1 * E * smooth(0.2, 0.5, this.calm) && this.jumpT <= 0, fight = this.stagD ? 1 - smooth(0.6, 1, this.stagT / this.stagD) : 0;
+    const rz = 0.35 * E * smooth(0.2, 0.5, this.calm) + (this.rt < 0.8 ? 0.9 * smooth(0.8, 0.3, this.rt) : 0); const back = smooth(0.1, -0.5, (this.upC[0] * fw[0] + this.upC[2] * fw[2]) / Math.max(0.2, Math.sin(tilt))), tl = lerp(GAIN.tl, 1.15, back); this.bad = (tilt > tl + rz + 0.22 * fight || tp > tl - 0.07 + rz + 0.25 * fight + 0.45 * smooth(0.8, 0.95, this.calm) * smooth(0.8, 0.5, tilt) || low) ? (this.bad || 0) + dt : 0;
+    if (this.bad > 0.07 + 0.08 * fight + 0.16 * E * smooth(0.2, 0.5, this.calm) || this.calm < 0.05 || this.stun > 0 || (air && (v[1] < -6.2 - 1.6 * E || this.airT > (this.held ? 0.25 : 1.1)))) { if (this.calm < 0.05 && !(this.stun > 0) && !this.bad && !air && !this.nm.dead && !this.nm.zap && this.nm.kneeCd <= 0 && hyp(v[0], v[2]) < 1.3 && Math.random() < 0.6 && this.nm.kneel({ hold: 0 })) return; this.why = this.stun > 0 ? 'stun' : this.calm < 0.05 ? 'calm' : air ? 'air' : low ? 'low' : tilt > 1 ? 'tilt' : 'tiltP'; this.go('fall', 'падіння'); }
   }
   // Місце для стопи поруч з ідеальною точкою. Записує зсув f.nx/f.nz, висоту f.ny, тіло опори f.nb і прапорці f.wall, f.edge.
   foothold(f, id, y0, P, run, going) {
@@ -1115,7 +1133,7 @@ class Human {
     for (const b of this.b) { const r = sub(b.p, c), t = mul(cross(ax, r), 1.3); b.v[0] += t[0]; b.v[1] += vy - v[1] + t[1]; b.v[2] += t[2]; b.w[0] += ax[0] * 1.3; b.w[1] += ax[1] * 1.3; b.w[2] += ax[2] * 1.3; } set3(this.pv[HEAD], this.b[HEAD].v); this.pvel[1] = vy;
     this.over = 1; this.why = 'over'; this.calm = Math.min(this.calm, 0.55); this.go('fall', 'перевалюється'); this.onJump && this.onJump();
   }
-  land(f, v) { const s = -v[1]; this.crouch = clamp((s - 1) * 0.07, 0, 0.3); if (s > 4.6) this.calm = Math.max(0, this.calm - (s - 4.6) * 0.45); this.gy = f.plant[1]; this.onStep && this.onStep(f, 3 + s); }
+  land(f, v) { const s = -v[1]; this.crouch = clamp((s - 1) * 0.07, 0, 0.3); if (s > 4.6) this.calm = Math.max(0, this.calm - (s - 4.6 - 2.2 * (this.ez || 0)) * (s > 4.6 + 2.2 * (this.ez || 0) ? 0.45 : 0)); this.gy = f.plant[1]; this.onStep && this.onStep(f, 3 + s); }
 
   head(dt, k) {
     const C = this.b[CHEST]; let q = Q(0, 0, 0, 1), L = this.nm.look, t = this.threat ? this.threat.p : L ? (this.nm.lookT < 0.9 && L.b !== this.b[HEAD] ? add(L.b.p, qrot(L.b.q, L.l)) : L.far) : this.look;
@@ -1227,7 +1245,7 @@ class Human {
     this.flush(dt, tone);
     this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'горить' : this.stun > 0 ? 'приголомшений' : this.holding ? 'тримається' : ov ? 'перевалюється' : this.roll > 0.5 ? 'котиться схилом' : high ? 'летить' : Q1 > 0.4 ? 'групується' : lying ? 'гасить удар' : fr > 0.5 ? 'падає назад' : 'виставляє руки';
     this.lieH = this.holding && this.grounded > 0.05 && sp < 0.7 && this.com[1] - gy < 0.45 ? (this.lieH || 0) + dt : 0; if (this.lieH > 1.2) { this.lieH = 0; this.release(); this.noGrab = 2.5; }
-    this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05) ? this.slow + dt : 0; if ((this.slow > 0.28 || (this.st > 6 && sp < 2 && lying)) && !this.holding) this.go('down', 'лежить');
+    this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05) ? this.slow + dt : 0; if ((this.slow > 0.28 * (1 - 0.7 * this.ez) || (this.st > 6 && sp < 2 && lying)) && !this.holding) this.go('down', 'лежить');
     this.hung = sp < 0.45 && any < 0.1 && !this.holding && !lowc ? (this.hung || 0) + dt : 0; if (this.hung > 0.45 && this.stun <= 0 && this.calm > 0.3) { this.hung = 0; this.startUp(); return; } // повис на бар'єрі чи став на коліна — виходимо в підйом звідти, де є
     // якщо ноги знову під нами й тіло вертикальне — підхоплюємо баланс без підйому
     if (this.st > 0.25 && this.calm > 0.45 && this.upC[1] > 0.86 && P.p[1] - gy > 0.7 && !this.holding && this.b[SHIN].tipT < 0.05) this.stood();
@@ -1242,7 +1260,7 @@ class Human {
     for (const i of [0, 1, 2]) this.b[i].gdrag = 0.5;
     this.flush(dt, tone); const wantUp = hyp(this.want[0], this.want[1]) > 0.1; this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'збиває полум’я' : this.stun > 0 ? 'приголомшений' : this.pain > 0.45 ? 'корчиться від болю' : 'приходить до тями';
     let tc = 9; for (const b of this.b) tc = Math.min(tc, b.touch); if (len(this.relV()) > 1.6 || tc > 0.25) this.go('fall', 'падіння');
-    else if (this.stun <= 0 && !this.nm.dead && !this.nm.busy && this.calm > 0.35 && this.st > (wantUp ? 0.25 : this.opt.lazy ?? 0.7) + Math.min(1, this.pain || 0) * 1.6 + (this.tired || 0)) this.startUp();
+    else if (this.stun <= 0 && !this.nm.dead && !this.nm.busy && this.calm > 0.35 && this.st > ((wantUp ? 0.25 : this.opt.lazy ?? 0.7) + Math.min(1, this.pain || 0) * 1.6 + (this.tired || 0)) * (1 - 0.85 * this.ez)) this.startUp();
   }
 
   // ================================================================ НА КОЛІНАХ
@@ -1292,7 +1310,7 @@ class Human {
     const g = this.w.groundAt(P.p[0], P.p[2], P.p[1] + 0.1, GRD); let gy = g.y; const flat = Math.abs(this.w.groundAt(C.p[0], C.p[2], C.p[1] + 0.1, GRD).y - gy) < 0.2 && P.p[1] - gy < 0.35; if (!flat && (gy > low + 0.25 || gy < low - 0.5)) gy = this.w.groundAt((feet[0][0] + feet[1][0]) / 2, (feet[0][2] + feet[1][2]) / 2, P.p[1], GRD).y; this.gy = gy;
     const up = this.upC[1], ph = P.p[1] - gy; this.prone = cf[1] < 0.15; let dx = ax[0], dz = ax[2];
     // спосіб: сісти й підтягти ноги; відтиснутись і через коліно; з травмою живота чи навмання — спершу перекотитись на живіт
-    this.rollOver = !rolled && !this.prone && cf[1] > 0.3 && up < 0.5 && (this.wound?.both && this.woundT > 0 || (this.opt.roll ?? Math.random()) > (this.opt.roll != null ? 0.5 : 0.65)); if (!this.prone && !rolled && l > 0.12 && up < 0.75) { const D = this.w.groundAt(P.p[0] - ax[0] / l * 0.5, P.p[2] - ax[2] / l * 0.5, P.p[1] + 0.1, GRD).y; if (D < gy - 0.3) this.rollOver = true; } if (this.rollOver) this.prone = true;
+    this.rollOver = !rolled && !this.prone && cf[1] > 0.3 && up < 0.5 && (this.wound?.both && this.woundT > 0 || (this.opt.roll ?? Math.random()) > (this.opt.roll != null ? 0.5 : 0.65 + 0.5 * this.ez)); if (!this.prone && !rolled && l > 0.12 && up < 0.75) { const D = this.w.groundAt(P.p[0] - ax[0] / l * 0.5, P.p[2] - ax[2] / l * 0.5, P.p[1] + 0.1, GRD).y; if (D < gy - 0.3) this.rollOver = true; } if (this.rollOver) this.prone = true;
     if (l < 0.12 || up > 0.75) { dx = cf[0]; dz = cf[2]; this.prone = true; } else if (!this.prone) { dx = -dx; dz = -dz; }
     this.yaw = Math.atan2(dx, dz); this.measure(); this.up0 = [P.p[0], gy, P.p[2]]; this.upH = ph; this.uq0 = P.q.slice(); this.uqc = C.q.slice(); this.fail = 0; this.gateT = 0; this.al = 0; this.re = false; this.uf = feet; for (const f of this.feet) f.set = null;
     this.lead = this.limp[0] > this.limp[1] + 0.1 ? 1 : this.limp[1] > this.limp[0] + 0.1 ? 0 : Math.random() < 0.5 ? 0 : 1; // хворою ногою не впираємось
@@ -1320,7 +1338,7 @@ class Human {
       ? [[0, this.upH, 0, 1.45, 1.5, null, null, 0], [0.50, 0.46, -0.08, 1.05, 1.2, -0.52, -0.50, 1], [0.95, 0.55, -0.02, 0.72, 1.0, 0.12, -0.46, 1], [1.40, 0.66, 0.06, 0.55, 0.72, 0.12, -0.20, 0.35], [1.95, 0.90, 0.10, 0.12, 0.10, 0.14, 0.05, 0]]
       : [[0, this.upH, 0, -1.45, -1.4, null, null, 0], [0.50, 0.15, 0.02, -0.55, 0.15, 0.42, 0.36, 2], [0.95, 0.34, 0.24, 0.25, 0.75, 0.40, 0.28, 2], [1.40, 0.62, 0.34, 0.55, 0.70, 0.40, 0.28, 0.3], [1.95, 0.90, 0.35, 0.12, 0.10, 0.40, 0.30, 0]];
     const T = this.u; let i = 0; while (i < K.length - 2 && T > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], s = smooth(a[0], b[0], T), L = k => lerp(a[k], b[k], s);
-    const P = this.b[PELVIS], C = this.b[CHEST], fw = this.fwd, lf = this.left, m = this.mass, str = smooth(0.05, 0.4, this.calm) * (1 - 0.3 * Math.min(1, this.pain)) * Math.min(1.25, TUNE.muscle), ease = smooth(0, 0.3, this.st), w = this.w, Gh = (x, z) => clamp(w.groundAt(x, z, this.gy + 0.4, GRD).y, this.gy - 0.5, this.gy + 0.4);
+    const P = this.b[PELVIS], C = this.b[CHEST], fw = this.fwd, lf = this.left, m = this.mass, str = smooth(0.05, 0.4, this.calm) * (1 - 0.3 * Math.min(1, this.pain)) * Math.min(1.25, TUNE.muscle), ease = smooth(0, 0.3 - 0.15 * this.ez, this.st), w = this.w, Gh = (x, z) => clamp(w.groundAt(x, z, this.gy + 0.4, GRD).y, this.gy - 0.5, this.gy + 0.4);
     if (this.aid && T > 0.45 && T < 1.4) { const d = wrapPi(Math.atan2(this.aid.p[0] - P.p[0], this.aid.p[2] - P.p[2]) - this.yaw); if (Math.abs(d) < 2) { this.yaw = wrapPi(this.yaw + clamp(d, -1, 1) * 1.6 * dt); this.measure(); } } // розвертаємось до опори
     if (T >= 0.5 && !this.re) { // дійшли до опори на руки чи сіли: далі плануємо від того місця, де реально опинились
       this.re = true; const rel = (P.p[0] - this.up0[0]) * fw[0] + (P.p[2] - this.up0[2]) * fw[2], sh = clamp(rel - K[1][2], -0.4, 0.4), ql = this.away, sl = (P.p[0] + ql[0] * 0.5 - this.up0[0]) * lf[0] + (P.p[2] + ql[1] * 0.5 - this.up0[2]) * lf[2]; this.up0[0] += fw[0] * sh + lf[0] * sl; this.up0[2] += fw[2] * sh + lf[2] * sl; this.uf = this.feet.map(f => { const q = this.sole(f).slice(); q[1] = Gh(q[0], q[2]); return q; });
@@ -1345,10 +1363,10 @@ class Human {
     // фаза чекає на опору; якщо не дочекалась — спроба не вдалась
     const push = smooth(0.15, 0.6, this.gateT); // застряг у фазі — тисне сильніше й погоджується на гіршу опору
     const ok = stage === 0 ? (hands || seat) : stage === 1 ? (this.prone ? knees + tips > 0 && (hands || this.fromKnees || T > 0.7 || this.gateT > 0.25) : tips > 0) : tips > 0 && ey < 0.2 + 0.15 * push && off < 0.16 + 0.18 * push;
-    this.u += dt * (this.opt.spry || 1.05) * (ok ? 1 : 0.12) * lerp(0.75, 1.1, str) * (stage === 0 && this.rollOver ? 0.75 : 1); this.gateT = ok ? Math.max(0, this.gateT - dt) : this.gateT + dt;
+    this.u += dt * (this.opt.spry || 1.05) * (1 + 1.1 * this.ez) * (ok ? 1 : 0.12) * lerp(0.75, 1.1, str) * (stage === 0 && this.rollOver ? 0.75 : 1); this.gateT = ok ? Math.max(0, this.gateT - dt) : this.gateT + dt;
     const q1 = qmul(qY(this.yaw), qX(L(3))), q2 = qmul(qY(this.yaw), qX(L(4))), t0 = this.uStart ? smooth(this.uStart, this.uStart + 0.25, T) : T < 0.5 ? s : 1, qa = t0 < 1 ? qnlerp(this.uq0, q1, t0) : q1, qb = t0 < 1 ? qnlerp(this.uqc, q2, t0) : q2;
-    const ha = this.mass * 9.81 * smooth(0.12, 0.45, L(1)), vk = Math.min(4.5, 0.62 / Math.max(off, 1e-3)), f = V((cx * vk - this.vel[0]) * 11, 0, (cz * vk - this.vel[2]) * 11), fl = len(f), hm = stage ? 5.5 : 2.2; const Fd = mul(f, m * str * ease * (fl > hm ? hm / fl : 1)); Fd[1] = clamp(ha + (clamp(ey * 6, -0.8, 0.95) - this.vel[1]) * 16 * m, ha * 0.2, 16 * m) * str * ease;
-    const Tq = this.trunkMoment(qa, qb, 60, 11), tql = len(Tq), Td = mul(Tq, ease * Math.min(1, 220 / Math.max(tql, 1))), help = ASSIST * TUNE.assist * str * ease * (stage === 0 ? 2.1 : 1.6) * (1 + 0.35 * clamp(this.tries - 1, 0, 4) + 0.6 * push);
+    const ha = this.mass * 9.81 * smooth(0.12, 0.45, L(1)), vk = Math.min(4.5, 0.62 / Math.max(off, 1e-3)), f = V((cx * vk - this.vel[0]) * 11, 0, (cz * vk - this.vel[2]) * 11), fl = len(f), hm = (stage ? 5.5 : 2.2) * (1 + this.ez); const Fd = mul(f, m * str * ease * (fl > hm ? hm / fl : 1)); Fd[1] = clamp(ha + (clamp(ey * 6, -0.8, 0.95 + 0.9 * this.ez) - this.vel[1]) * 16 * m, ha * 0.2, 16 * m) * str * ease;
+    const Tq = this.trunkMoment(qa, qb, 60, 11), tql = len(Tq), Td = mul(Tq, ease * Math.min(1, 220 / Math.max(tql, 1))), help = ASSIST * TUNE.assist * (1 + 1.4 * this.ez) * str * ease * (stage === 0 ? 2.1 : 1.6) * (1 + 0.35 * clamp(this.tries - 1, 0, 4) + 0.6 * push);
     if (this.sn) { this.supSolve(Fd, Td, help, 2.5); this.supApply(); } else this.grf = [0, 0, 0];
     this.rootSet(this.root, qa, 900, 80, help * 0.55); this.rootSet(this.rootC, qb, 700, 65, help * 0.45);
     const rel = qlog(qmul(qconj(qa), qb)), hs = qmul(qY(rel[1] / 2), qmul(qZ(rel[2] / 2), qX(clamp(rel[0] / 2, -0.4, 0.45)))); this.set(J_SP1, hs, 0.8); this.set(J_SP2, hs, 0.8);
@@ -1439,7 +1457,7 @@ class Euphoria {
     this.look = { b, l: qirot(b.q, r).slice(), far: mad(at, dir, -8).slice() }; this.lookT = 0;
     if (TUNE.mortal && !this.dead) { this.health -= k * ({ голова: 1.1, груди: 0.36, живіт: 0.27, таз: 0.22, стегно: 0.14, гомілка: 0.1, рука: 0.08 })[zone]; if (this.health <= 0) { this.die(zone); return; } }
     if (h.state !== 'stand' || h.stun > 0) return;
-    const back = dot(h.vel, h.fwd) < -1.1, pk = c.kneesProb * k * (({ живіт: 0.34, таз: 0.26, стегно: 0.36, гомілка: 0.28, груди: 0.12 })[zone] || 0) * (0.7 + h.pain) * (back ? 0.2 : 1);
+    const back = dot(h.vel, h.fwd) < -1.1, pk = (1 - 0.8 * (h.ez || 0)) * c.kneesProb * k * (({ живіт: 0.34, таз: 0.26, стегно: 0.36, гомілка: 0.28, груди: 0.12 })[zone] || 0) * (0.7 + h.pain) * (back ? 0.2 : 1);
     if (this.kneeCd <= 0 && Math.random() < pk) this.send('shotFallToKnees'); else if (!this.K && !this.kp && (this.power > 1.1 || Math.random() < c.staggerProb * k) && zone !== 'рука') this.stagger({ ...this.cfg.staggerFall, dir, speed: Math.min(2.4, 0.85 + 0.45 * this.power + 0.1 * n) });
     void ff;
   }
@@ -1471,7 +1489,7 @@ class Euphoria {
     // хитання: ноги наздоганяють тіло, яке несе в бік удару; з кожним кроком вони слабші
     if (this.stag) {
       const s = this.stag, n = h.steps - s.n0, u = n / s.N; s.t += dt; s.v = s.s0 * Math.pow(Math.max(0, 1 - Math.max(u, s.t / 4.5)), 0.7);
-      if (!st || u >= 1 || s.v < 0.35 || (s.t > 1.2 && hyp(h.vel[0], h.vel[2]) < 0.25) || s.t > 4) this.stag = null; else { const a = s.w * dt, x = s.d[0], z = s.d[2]; s.d[0] = x * Math.cos(a) + z * Math.sin(a); s.d[2] = z * Math.cos(a) - x * Math.sin(a); const f = dot(s.d, h.fwd), l = dot(s.d, h.left), e = smooth(0, 0.25, s.t) * s.v; this.want = [s.d[0] * s.v, s.d[2] * s.v]; this.noTurn = true; pit += f * e * (f > 0 ? 0.17 : 0.09); roll -= l * e * 0.12; legs *= Math.max(0.55, 1 - s.red * n); dip += 0.012 * n; h.calm = Math.min(h.calm, 0.5 + 0.4 * u); }
+      if (!st || u >= 1 || s.v < 0.35 || (s.t > 1.2 && hyp(h.vel[0], h.vel[2]) < 0.25) || s.t > 4 - 4.4 * (h.ez || 0)) this.stag = null; else { const a = s.w * dt, x = s.d[0], z = s.d[2]; s.d[0] = x * Math.cos(a) + z * Math.sin(a); s.d[2] = z * Math.cos(a) - x * Math.sin(a); const f = dot(s.d, h.fwd), l = dot(s.d, h.left), e = smooth(0, 0.25, s.t) * s.v; this.want = [s.d[0] * s.v, s.d[2] * s.v]; this.noTurn = true; pit += f * e * (f > 0 ? 0.17 : 0.09); roll -= l * e * 0.12; legs *= Math.max(0.55, 1 - s.red * n); dip += 0.012 * n; h.calm = Math.min(h.calm, 0.5 + 0.4 * u); }
     }
     if (this.kp) { const q = this.kp; q.t += dt; legs *= 0.8; dip += 0.05; pit += 0.1; if (!st || q.t > 2.6) this.kp = null; else if (q.t > q.balanceTime && hyp(h.vel[0], h.vel[2]) < q.maxSpeed && h.feet[0].on && h.feet[1].on && !(h.react > 0)) { this.kp = null; this.kneel(q); } }
     // біль: людина згорблена, поки він не минув
@@ -2392,13 +2410,13 @@ function truckMesh(scene) {
 // ============================================================================
 const $ = id => document.getElementById(id), DT = 1 / 120;
 function start(saved) {
-  const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); let PR = Math.min(devicePixelRatio || 1, 1.75);
+  const canvas = $('c'), phone = matchMedia('(pointer:coarse)').matches, renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' }); const prMax = () => Math.min(devicePixelRatio || 1, lite ? 1 : phone ? 1.5 : 1.75); let lite = false, res = 1, PR = prMax();
   renderer.setPixelRatio(PR); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.08, 400), world = new World(); buildLevel(world);
   const S = buildScene(scene, renderer), kit = buildBody(), truck = new Truck(world), tm = truckMesh(scene);
   const SP = [[0, -1.5, 0.35], [0.4, 4.2, -2.6], [-3.6, 1.6, 2.2], [-6.5, -5.8, 0.6], [6.6, -3.4, -1.2]], humans = SP.map(([x, z, y], i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25, kind: i % 2, swimT: i ? 45 : 0 })); world.humans.push(...humans);
   const me = humans[0], npcs = humans.slice(1).map(h => new Walker(h)), puppets = humans.map((h, i) => new Puppet(scene, h, kit, LOOKS[i])); npcs.forEach((n, i) => n.t = 1.5 + i);
-  if (saved && saved.tune) Object.assign(TUNE, saved.tune); if (saved && saved.p) me.teleport(...saved.p);
+  me.player = true; if (saved && saved.tune) Object.assign(TUNE, saved.tune); if (saved && saved.p) me.teleport(...saved.p);
   window.claude?.hot?.snapshot?.(() => ({ tune: { ...TUNE }, p: [me.com[0], me.gy, me.com[2], me.yaw] }));
   Object.assign(window, { game: { world, me, humans, truck, TUNE, scene, cam, renderer, attachSkin: (root, map) => { const k = attachSkin(me, root, map); scene.add(root); puppets[0].use(k); return k; } } }); // для консолі
 
@@ -2440,7 +2458,7 @@ function start(saved) {
   const dropDrag = () => { if (drag && drag.b.human) drag.b.human.held = false; drag = null; canvas.classList.remove('grab'); };
   let fire = null; // затиснутий постріл: черга, поки кнопка внизу
   const shoot = (R, J) => { const hit = world.ray(R.o, R.d, 60); if (hit) spark(hit.p); if (fire && hit && hit.body.im) { fire.b = hit.body; fire.l = qirot(hit.body.q, sub(hit.p, hit.body.p)).slice(); } noise(1700, 0.7, 0.08, hit && hit.body.im ? 0.5 : 0.35); if (!hit || !hit.body.im) return; const j = mul(R.d, J), h = hit.body.human; thud(0.5, 120); if (h) { h.hit(hit.body.part, hit.p, j); if (h !== me) h.onShoved?.(me); } else hit.body.impulse(mul(j, 0.8), hit.p); };
-  const blast = p => { explode(world, p); fx.boom(p); thud(1, 48); noise(220, 0.5, 0.7, 0.9, 'lowpass'); };
+  const blast = p => { wakeAll(); explode(world, p); fx.boom(p); thud(1, 48); noise(220, 0.5, 0.7, 0.9, 'lowpass'); };
   const shotgun = R => { fire = null; const u = norm(cross(R.d, V(0, 1, 0))), v = cross(u, R.d).slice(), U = u.slice(); noise(900, 0.5, 0.2, 0.7); thud(0.7, 70); for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i ? 0.028 * (0.6 + 0.4 * Math.random()) : 0, d = norm(add(R.d, add(mul(U, Math.cos(a) * r), mul(v, Math.sin(a) * r)))).slice(), hit = world.ray(R.o, d, 60); if (!hit) continue; spark(hit.p); const h = hit.body.human, k = clamp(1.25 - hit.t / 22, 0.35, 1); if (h) { h.hit(hit.body.part, hit.p, mul(d, 40 * k)); if (h !== me) h.onShoved?.(me); } else if (hit.body.im) hit.body.impulse(mul(d, 36 * k), hit.p); } };
   const taser = R => { const hit = world.ray(R.o, R.d, 40); noise(3200, 3, 0.25, 0.3); if (hit) spark(hit.p); const h = hit && hit.body.human; if (h) { h.nm.send('electrocute'); fx.arc(h, add(R.o, V(0, -0.35, 0))); if (h !== me) h.onShoved?.(me); } };
   const aimAt = (hit, R, shot) => { if (!me.gun || test) return; const h = hit && hit.body.human, p = (hit ? hit.p : mad(R.o, R.d, 30)).slice(), n = me.aim ? me.aim.shots : 0; if (h === me) return; me.aim = h ? { h, part: hit.body.part, shots: n, hold: 3, t: 0 } : { p, shots: n, hold: 3, t: 0 }; if (shot) me.aim.shots = Math.min(3, n + 1); };
@@ -2454,8 +2472,8 @@ function start(saved) {
   const on = (id, f) => $(id).addEventListener('click', e => { audio(); f(e); if (e.detail) e.currentTarget.blur(); }); on('push', pushMe); on('ram', ram); on('ball', () => ballAt(me)); on('slow', () => setSlow(!slow)); on('dbg', () => setDebug(!debug)); on('reset', reset); on('snd', () => { mute = !mute; $('snd').setAttribute('aria-pressed', !mute); if (out) out.gain.value = mute ? 0 : 0.5; });
   for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', e => { audio(); setTool(b.dataset.t); if (e.detail) b.blur(); });
   on('more', () => { const p = $('panel'), o = p.hidden; p.hidden = !o; $('more').setAttribute('aria-expanded', o); }); if (innerWidth < 900) { $('panel').hidden = true; $('more').setAttribute('aria-expanded', false); }
-  for (const k of ['muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k), o = $('o-' + k), f = () => { TUNE[k] = i.value / 100; o.textContent = i.value + '%'; }; i.value = TUNE[k] * 100; f(); i.addEventListener('input', f); }
-  on('defs', () => { for (const k of ['muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k); i.value = 100; i.dispatchEvent(new Event('input')); } });
+  for (const k of ['arcade', 'muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k), o = $('o-' + k), f = () => { TUNE[k] = i.value / 100; o.textContent = i.value + '%'; }; i.value = Math.round(TUNE[k] * 100); f(); i.addEventListener('input', f); }
+  on('defs', () => { for (const k of ['arcade', 'muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k); i.value = k === 'arcade' ? 70 : 100; i.dispatchEvent(new Event('input')); } });
   const hold = (id, d, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); b.classList.add('on'); d(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { b.classList.remove('on'); u && u(); }); }; hold('b-jump', () => me.jump = true); hold('b-shove', () => me.shove()); hold('b-punch', () => me.punch()); hold('b-grab', () => tb.grab = true, () => tb.grab = false); on('b-run', () => { tb.run = !tb.run; $('b-run').setAttribute('aria-pressed', tb.run); });
   $('glb').addEventListener('change', async e => { const f = e.target.files[0], m = $('glbmsg'); if (!f) return; m.textContent = 'Читаю модель…'; try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), g = await new GLTFLoader().parseAsync(await f.arrayBuffer(), ''), k = window.game.attachSkin(g.scene); m.textContent = `Підключено, кісток знайдено: ${k.found.length} з 12`; } catch (x) { m.textContent = 'Не вдалося підключити: ' + (x.message || x); } e.target.value = ''; });
 
@@ -2466,9 +2484,29 @@ function start(saved) {
   const all = document.createElement('button'); all.id = 'all'; all.textContent = 'Усі поспіль'; all.addEventListener('click', () => { audio(); if (queue.length) { stopTest(); say('Прогін зупинено.'); return; } queue = TESTS.slice(); score = { n: 0, stood: 0, up: 0, bad: [] }; nextTest(); all.blur(); }); $('res').after(all);
   { const G = sect('Стан персонажа'); TB.drunk_ = btn(G, "П'яний", () => { me.nm.send('leanRandom', { amount: me.nm.drunk ? 0 : 1 }); syncLab(); }); TB.mortal = btn(G, 'Смертність', () => { TUNE.mortal = TUNE.mortal ? 0 : 1; if (!TUNE.mortal) for (const h of humans) h.nm.send('setCharacterHealth', { health: 1 }); syncLab(); }, 'Влучання й удари віднімають здоров’я'); btn(G, 'Знепритомніти', () => me.nm.send('bodyRelax')); btn(G, 'Вилікувати', () => me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours') && syncLab()); }
   const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); $('hpw').hidden = !TUNE.mortal; $('left').style.marginTop = TUNE.mortal ? '34px' : ''; }; syncLab();
-  let lite = false, liteSet = false;
-  const cast = n => { let out = false; humans.forEach((h, i) => { const off = i >= n; if (!!h.off === off) return; h.off = off; puppets[i].mesh.visible = !off; h.nm.send('stopAllBehaviours'); freeAgent(h); h.release(); h.gun = false; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); out = out || off; }); if (out) { for (const h of humans) if (!h.off) { h.release(); h.foe = h.saving = null; } if (drag && drag.b.human && drag.b.human.off) dropDrag(); } world.humans.length = 0; world.humans.push(...humans.filter(h => !h.off)); };
-  const setLite = v => { lite = v; $('lite').setAttribute('aria-pressed', v); PR = v ? 1 : Math.min(devicePixelRatio || 1, 1.75); renderer.setPixelRatio(PR); const k = v ? 1024 : 2048, sh = S.sun.shadow; if (sh.mapSize.x !== k) { sh.mapSize.set(k, k); sh.map?.dispose(); sh.map = null; } size(); cast(v ? (test ? 1 + ctx.o.length : 2) : humans.length); }; on('lite', () => { liteSet = true; setLite(!lite); });
+  let liteSet = false, shadows = true; const setShadows = v => { shadows = v; S.sun.castShadow = v; $('shd').setAttribute('aria-pressed', v); }; on('shd', () => setShadows(!shadows)); if (phone) setShadows(false);
+  const setRes = v => { res = v; PR = prMax() * res; renderer.setPixelRatio(PR); size(); };
+  // люди, яких не видно й поруч немає, завмирають; повертаються в розрахунок, щойно знадобляться
+  const syncHumans = () => { world.humans.length = 0; for (const h of humans) if (!h.off && !h.fz) world.humans.push(h); }, seen = new THREE.Vector3(), cdir = new THREE.Vector3();
+  const wakeAll = () => { for (const h of humans) if (h.fz) { h.fz = 0; h.sleep(false); } syncHumans(); lodHold = 90; }; let lodHold = 0, lodOn = true;
+  const lod = () => { let ch = false; if (lodHold > 0) lodHold--; cam.getWorldDirection(cdir); const half = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3);
+    humans.forEach((h, i) => { if (!i || h.off) return; seen.set(h.com[0], h.com[1], h.com[2]).sub(cam.position); const d = hyp(h.com[0] - me.com[0], h.com[2] - me.com[2]), L = seen.length(), vis = L < 3 || seen.dot(cdir) / L > Math.cos(half); puppets[i].mesh.visible = !puppets[i].skin && (vis || d < 6);
+      const calm = h.state === 'stand' && h.calm > 0.9 && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.holding && !h.carry && !h.agent && !h.foe && !h.saving && !h.airT, fz = lodOn && !lodHold && !(test && i <= ctx.o.length) && (h.fz || calm) && d > (h.fz ? 6 : 7) && (d > (h.fz ? 28 : 31) || !vis) && hyp(h.com[0] - truck.b.p[0], h.com[2] - truck.b.p[2]) > 8 && !(drag && drag.b.human === h) ? 1 : 0;
+      if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } }); if (ch) syncHumans(); };
+  // лічильник і автопідбір роздільності
+  const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, last: 1e9, fails: 0, good: 0, lock: false }, showPerf = v => { $('perf').hidden = !v; $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
+  const perf = now => {
+    if (!pf.t0 || now - pf.t0 > 3000) { Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 }); return; } if (++pf.n < 45) return; const f = (now - pf.t0) / pf.n, ph = pf.phys / pf.n, dr = pf.draw / pf.n, busy = ph + dr;
+    if (!$('perf').hidden) $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · роздільність ' + Math.round(res * 100) + '% · людей ' + world.humans.length + ' · підкроків ' + world.subN;
+    if (frames > 120) {
+      if (pf.down) { pf.down = false; if (f > pf.last * 0.96) { if (++pf.fails >= 2) { pf.lock = true; setRes(1); } } else pf.fails = 0; } // роздільність не допомагає: справа не у відеочипі
+      if (f > 18.8 && busy < 13 && !pf.lock && res > 0.56) { pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(0.55, res * 0.86)); }
+      else if (f < 17.4 && res < (pf.cap || 1)) { if (++pf.good > 6) { pf.good = 0; pf.up = true; setRes(Math.min(pf.cap || 1, res * 1.1)); } } else { pf.good = 0; if (f < 17.4) pf.up = false; }
+      if (!lite && !liteSet && f > 22 && (busy > 13 || res <= 0.56) && ++pf.slow > 3) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } else if (f <= 22) pf.slow = 0;
+    } Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 });
+  }; pf.slow = 0;
+  const cast = n => { let out = false; humans.forEach((h, i) => { const off = i >= n; if (!!h.off === off) return; h.off = off; puppets[i].mesh.visible = !off; h.nm.send('stopAllBehaviours'); freeAgent(h); h.release(); h.gun = false; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); out = out || off; }); if (out) { for (const h of humans) if (!h.off) { h.release(); h.foe = h.saving = null; } if (drag && drag.b.human && drag.b.human.off) dropDrag(); } for (const h of humans) { if (h.off || h.fz) h.sleep(!!h.off); h.fz = 0; if (!h.off) h.sleep(false); } syncHumans(); };
+  const setLite = v => { lite = v; $('lite').setAttribute('aria-pressed', v); setRes(1); pf.lock = false; pf.cap = 1; pf.fails = 0; const k = v ? 1024 : 2048, sh = S.sun.shadow; if (sh.mapSize.x !== k) { sh.mapSize.set(k, k); sh.map?.dispose(); sh.map = null; } size(); cast(v ? (test ? 1 + ctx.o.length : 2) : humans.length); }; on('lite', () => { liteSet = true; setLite(!lite); });
   function startTest(T) { stopTest(1); resetLevel(); dropDrag(); me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); syncLab(); let [x, y, z, a] = T.at; if (T.ride) { const b = LEVEL[T.ride]; x = b.p[0]; z = b.p[2]; } me.want = [0, 0]; me.teleport(x, y, z, a); if (lite) cast(1 + (T.with || []).length); ctx.o = (T.with || []).map((q, k) => { const o = humans[k + 1]; o.nm.send('stopAllBehaviours'); freeAgent(o); o.teleport(...q); o.helper = false; o.agent = { update() { } }; return o; }); me.gun = false; me.aim = null; cy = a + 0.55; cp = 0.2; idle = 0; cd = cdNow = 5; foc.set(x, y + 1.2, z); test = { T, t: 0, i: 0, fell: 0, up: 0, s0: me.steps, best: 0 }; TB[T.id].classList.add('run'); say(T.t + ': триває…'); }
   function stopTest(keep) { if (test) { TB[test.T.id].classList.remove('run'); test.T.end?.(me, ctx); const n = ctx.o.length; test = null; for (let k = 0; k <= n; k++) { const h = humans[k]; freeAgent(h); if (k) { h.nm.send('stopAllBehaviours'); h.nm.drunk = 0; h.teleport(SP[k][0], 0, SP[k][1], SP[k][2]); } } ctx.o = []; if (lite) cast(2); me.gun = tool === 'gun'; syncLab(); } if (!keep) { queue = []; score = null; all.textContent = 'Усі поспіль'; } }
   function nextTest() { const T = queue.shift(); if (T) { startTest(T); all.textContent = 'Зупинити прогін, ще ' + queue.length; } else if (score) { say(`Прогін: ${score.n} станцій. Встояв на ${score.stood}, впав і встав на ${score.up}` + (score.bad.length ? ', не встиг підвестися: ' + score.bad.join(', ') : '') + '.'); score = null; all.textContent = 'Усі поспіль'; } }
@@ -2504,19 +2542,19 @@ function start(saved) {
   function tick() {
     const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - stick.y, s = (key.KeyA || key.ArrowLeft ? 1 : 0) - (key.KeyD || key.ArrowRight ? 1 : 0) - stick.x; let m = hyp(f, s); const run = key.ShiftLeft || key.ShiftRight || tb.run, sp = m > 0.08 ? (run ? 6.4 : 1.6) * Math.min(1, m) : 0, sn = Math.sin(cy), cs = Math.cos(cy); if (m < 1e-3) m = 1;
     me.want[0] = (sn * f + cs * s) / m * sp; me.want[1] = (cs * f - sn * s) / m * sp; me.grab = !!key.KeyE || tb.grab; if (test && sp > 0) { stopTest(); say('Випробування перервано: керуєш ти.'); } if (test) tickTest(); updateLevel(world, DT);
-    truck.update(DT); for (const n of npcs) if (!n.h.off) n.update(DT, me, truck);
+    truck.update(DT); for (const n of npcs) if (!n.h.off && !n.h.fz) n.update(DT, me, truck);
     for (const h of world.humans) { h.update(DT); if (waterForces(h, DT) > 6) { h.teleport(h === me ? 0 : -6 + Math.random() * 12, 0, -9 + Math.random() * 3, 0); } } waterProps(world, DT);
     if (drag) { const b = drag.b, hm = b.human, a = add(b.p, qrot(b.q, drag.l)), v = b.velAt(a), t = mad(drag.R.o, drag.R.d, drag.depth); drag.a = a.slice(); drag.t = t.slice(); const M = hm ? 34 : Math.min(b.m, 60), e = sub(t, a); let F = V(e[0] * 70 * M - v[0] * 11 * M, e[1] * 70 * M - v[1] * 11 * M, e[2] * 70 * M - v[2] * 11 * M); const l = len(F), mx = hm ? 1500 : b.m * 70; if (l > mx) F = mul(F, mx / l); b.force(F, a); if (hm && hm.state === 'getup') hm.go('fall'); }
     if (fire && (fire.t -= DT) <= 0) { fire.t = 0.115; let R = fire.R; const h = world.ray(R.o, R.d, 60); if (!(h && h.body.im) && fire.b) { const o = cam.position.toArray(), t = add(fire.b.p, qrot(fire.b.q, fire.l)), k = 0.05; R = { o, d: norm(V(t[0] - o[0] + (Math.random() - 0.5) * k, t[1] - o[1] + (Math.random() - 0.5) * k, t[2] - o[2] + (Math.random() - 0.5) * k)).slice() }; } shoot(R, 30); } // ціль відійшла з-під курсора — черга йде за нею
-    world.step(DT); impacts();
+    world.step(DT, world.subN = drag ? 4 : world.autoSub()); impacts();
     for (const h of humans) if (h.com[1] < -25) h.teleport(0, 0, 0, 0); for (const b of LEVEL.viz) if (b.p[1] < -25 && b.home) resetProp(b);
     if (world.broken) { const b = world.broken; world.broken = null; if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); } } // запобіжник
   }
   // ---- кадр
   let acc = 0, last = performance.now(), slowF = 0, frames = 0, sub_ = '', subT = 0; const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 55; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { size(); renderer.render(scene, cam); }); size(); // без чорного кадру
   function frame(now, force) {
-    const dt = force || Math.min(0.05, (now - last) / 1000); last = now; ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); acc += dt * ts; let n = 0; while (acc >= DT && n++ < 7) { tick(); acc -= DT; } if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt = dt * ts; S.t.value += sdt;
-    for (const p of puppets) if (!p.h.off) p.update(a, sdt); guns.update(a); for (const { b, m, u } of S.viz) { lerpBody(b, a, m.position, m.quaternion); if (u) u.value -= b.v[2] * sdt; } fx.update(sdt, world.humans, renderer.domElement.height * 1.0); for (let i = balls.length - 1; i >= 0; i--) { const { b, m } = balls[i]; if (b.dead) { scene.remove(m); balls.splice(i, 1); } else lerpBody(b, a, m.position, m.quaternion); }
+    const dt = force || Math.min(0.05, (now - last) / 1000); last = now; ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); acc += dt * ts; let n = 0; const tk0 = performance.now(); while (acc >= DT && n++ < 7) { tick(); acc -= DT; } pf.phys += performance.now() - tk0; if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt = dt * ts; S.t.value += sdt;
+    for (const p of puppets) if (!p.h.off && !p.h.fz) p.update(a, sdt); guns.update(a); for (const { b, m, u } of S.viz) { lerpBody(b, a, m.position, m.quaternion); if (u) u.value -= b.v[2] * sdt; } fx.update(sdt, world.humans, renderer.domElement.height * 1.0); for (let i = balls.length - 1; i >= 0; i--) { const { b, m } = balls[i]; if (b.dead) { scene.remove(m); balls.splice(i, 1); } else lerpBody(b, a, m.position, m.quaternion); }
     { lerpBody(truck.b, a, tm.G.position, tm.G.quaternion); for (const w of tm.wheels) { w.p.position.set(w.x, 0.37, w.z).applyQuaternion(tm.G.quaternion).add(tm.G.position); w.p.quaternion.copy(tm.G.quaternion); if (w.z > 0) w.p.rotateY(truck.steer); w.w.rotation.x = truck.spin; } tm.G.rotateX(-truck.pitch); tm.G.rotateZ(truck.roll); tm.tl.emissiveIntensity = truck.braking ? 3 : 0.35; if (eng) { eng.o.frequency.value = 38 + truck.speed * 6; eng.gain.value += (near(truck.b.p) * (0.10 + truck.speed * 0.012) - eng.gain.value) * 0.1; } }
     // камера: м'яко їде за грудьми, не заходить у стіни
     const C = me.b[CHEST]; lerpBody(C, a, _v1, _q1); const lying = /fall|down|getup|kneel/.test(me.state), ty = lying ? Math.max(_v1.y, me.gy + 0.55) : _v1.y - 0.02, k = 1 - Math.exp(-dt * 9), ky = 1 - Math.exp(-dt * 5); foc.x += (_v1.x - foc.x) * k; foc.z += (_v1.z - foc.z) * k; foc.y += (ty - foc.y) * ky; idle += dt; const mv = hyp(me.want[0], me.want[1]); if (idle > 1.4 && mv > 0.5 && !drag) { const d = wrapPi(me.yaw - cy); if (Math.abs(d) < 2.5) cy += d * Math.min(1, dt * (stick.id >= 0 ? 1.5 : 0.7)); }
@@ -2526,10 +2564,10 @@ function start(saved) {
     rope.visible = dotM.visible = !!(drag && drag.a); if (rope.visible) { ropeG.attributes.position.array.set([...drag.a, ...drag.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...drag.a); }
     if (debug) drawDebug(); if (!$('panel').hidden && frames % 2 === 0) plot();
     if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; $('calm').style.transform = `scaleX(${me.calm.toFixed(3)})`; $('calm').style.background = me.calm < 0.35 ? '#c8412d' : me.calm < 0.75 ? '#e0a126' : '#1f6f78';
-    renderer.render(scene, cam); frames++;
-    if (!force) { slowF = slowF * 0.98 + Math.min(100, now - (frame.p || now)) * 0.02; frame.p = now; if (!lite && !liteSet && frames > 200 && slowF > 22) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } }
+    lod(); const rd0 = performance.now(); renderer.render(scene, cam); pf.draw += performance.now() - rd0; frames++;
+    if (!force) perf(now);
   }
-  Object.assign(window.game, { TESTS, setLite, humans, world, startTest, blast, frame, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
+  Object.assign(window.game, { TESTS, setLite, setRes, setShadows, showPerf, wakeAll, cast, humans, world, startTest, blast, frame, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
   setTool('hand'); $('load').remove(); document.body.classList.add('ready');
   if (!/[#&]test/.test(location.hash)) renderer.setAnimationLoop(t => frame(t));
 }
