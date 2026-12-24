@@ -54,6 +54,7 @@ function buildLevel(w) {
   const crate = (x, y, z, s, yaw = 0, col = COL.sand) => { const m = 260 * s * s * s * 0.55 + 6, I = m * s * s / 6, b = new Body(m, [I, I, I]); b.tag = 'crate'; b.size = s; b.rad = s * 0.75; b.angDamp = 0.6; b.add(BOX, { h: [s / 2, s / 2, s / 2], mu: 0.6 }); b.place([x, y + s / 2 + 0.005, z], qY(yaw)); prop(b, col); LEVEL.crates.push(b); return b; };
   crate(3.6, 0, 6.6, 0.8, 0.1); crate(4.5, 0, 6.5, 0.8, -0.05); crate(4.05, 0.8, 6.55, 0.7, 0.2); crate(-13.4, 0, -4.6, 0.75, 0.5); crate(6.4, 2.59, 3.0, 0.55, 0.3); crate(-10.6, 1.0, 1.7, 0.6, 0.15); crate(0.4, 0, -11.2, 0.7, 0.35);
   for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - j; i++) crate(-4.6 + (i + j * 0.5) * 0.52, j * 0.505, 29, 0.5, 0, [COL.sand, COL.teal, COL.rust][j]); label('СТІНА', -3.8, 25.6, 0.7);
+  buildYard(w, { box, top, prop, label, crate });
 }
 // рух платформи, млина; викликати щотіку перед world.step
 function updateLevel(w, dt) {

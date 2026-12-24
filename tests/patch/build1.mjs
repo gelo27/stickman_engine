@@ -1,6 +1,6 @@
 import fs from 'node:fs'; import * as A from './apply1.mjs'; let s = A.s;
 const cut = (a, b, n) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('немає: ' + a); s = s.slice(0, i) + n + s.slice(j); };
-cut("// ============================================================================\n//  4. ПОЛІГОН", "function makeBall(", A.R('level.js'));
+cut("// ============================================================================\n//  4. ПОЛІГОН", "function makeBall(", A.R('level.js') + '\n' + A.R('yard.js') + '\n');
 const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(n + ' збігів: ' + a.slice(0, 90)); s = s.replace(a, () => b); };
 rep("this.why = this.stun > 0 ? 'stun'", "if (this.calm < 0.05 && !(this.stun > 0) && !this.bad && !air && !this.nm.dead && !this.nm.zap && this.nm.kneeCd <= 0 && hyp(v[0], v[2]) < 1.3 && Math.random() < 0.6 && this.nm.kneel({ hold: 0 })) return; this.why = this.stun > 0 ? 'stun'");
 // підйом із колін: інша таблиця ключів, без упору руками в землю
@@ -40,5 +40,6 @@ rep("if (h.skipProp === p && h.isHand(b.part)) continue;", "if ((h.skipProp === 
 s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of this.b) b.noStatic = b.noTruck = false;");
 (await import('./gait.mjs')).default(rep);
 (await import('./climb.mjs')).default(rep);
+(await import('./hang.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
