@@ -55,7 +55,8 @@ rep("TUNE.mortal = TUNE.mortal ? 0 : 1; if (!TUNE.mortal) for (const h of humans
 rep("() => me.nm.send('bodyRelax')", "() => send('nm', 'bodyRelax')"); rep("() => me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours') && syncLab()", "() => { send('nm', 'setCharacterHealth', { health: 1 }); send('nm', 'stopAllBehaviours'); }");
 // далекі люди: видимість і груба сітка
 cut("  // люди, яких не видно й поруч немає, завмирають", "  // лічильник і автопідбір", `  // хто потрапляє в кадр, вирішує камера; решту (фізика, запис ходи чи сон) — симуляція
-  const cdir = new THREE.Vector3(), view = () => { cam.getWorldDirection(cdir); const half = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3); return { p: cam.position.toArray(), d: cdir.toArray(), c: Math.cos(half) }; };
+  const cdir = new THREE.Vector3(), cwas = new THREE.Vector3(); let turnT = 0; const view = () => { cam.getWorldDirection(cdir); const T = performance.now(), da = cwas.lengthSq() ? cwas.angleTo(cdir) : 0, w = da / clamp((T - turnT) / 1000, 0.004, 0.1); cwas.copy(cdir); turnT = T; const half = Math.min(2.2, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3 + Math.min(0.8, w * 0.12)); // що швидше крутиться камера, то ширше беремо: сусіди готові до того, як увійдуть у кадр
+    return { p: cam.position.toArray(), d: cdir.toArray(), c: Math.cos(half) }; };
   const looks = (a, sdt) => { cast_(); for (const p of puppets) { const h = p.h, m = p.mesh; if (h.off || h.fz || !(h === me || h.shown)) { if (m.visible) m.visible = false; continue; } p.update(a, sdt); if (p.skin) continue; m.visible = true; const d = cam.position.distanceTo(_v1.set(h.com[0], h.com[1], h.com[2])), lo = m.geometry === low.geo; if (d > (lo ? 8 : 9)) { if (!lo) m.geometry = low.geo; } else if (lo) m.geometry = kit.geo; m.castShadow = d < 18; } };
 `);
 rep(" · людей ' + world.humans.length + ' · підкроків ' + world.subN + (WK ? ' · WASM' : ' · JS');", " · людей ' + (info ? info.full + '+' + info.far : world.humans.length + '+' + world.far.length) + ' · підкроків ' + world.subN + ((remote ? wasmW : WK) ? ' · WASM' : ' · JS') + (remote ? ' · окремий потік' : '');");
@@ -80,7 +81,7 @@ cut("  // ---- фізичний тік\n", "  // ---- кадр\n", `  // ---- к
     if (remote) {
       waitT += dt; if (waitT > (remote.ready ? 3 : 8)) local('немає відповіді');
       else {
-        if (remote.ready) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const bufs = back.splice(0); remote.postMessage({ n, c: ts < 0.9 ? 1 : 2, in: input(), view: view(), cmds, bufs, dbg: debug }, bufs); cmds = []; } else acc = Math.min(acc, 7 * DT);
+        if (remote.ready) { let n = 0; while (acc >= DT / 2 && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const bufs = back.splice(0); remote.postMessage({ n, c: ts < 0.9 ? 1 : 2, in: input(), view: view(), cmds, bufs, dbg: debug }, bufs); cmds = []; } else acc = Math.min(acc, 7 * DT);
         if (!clock && got.length) { clock = new Clock(); clock.rt = tB = got[0].t - got[0].n; } // знімки чекають свого часу; події звучать разом із кадром, якому належать
         if (clock) { const o = clock.rt, st = dt * ts / DT, t = clock.frame(st, got.length ? got[got.length - 1].t : tB); if (t - o < st * 0.25) froze++; while (got.length && t > tB) { const m = got.shift(); sim.read(new Float32Array(m.buf), m.n * DT); tA = tB; tB = m.t; applyInfo(m.info); events(m.ev); back.push(m.buf); } alpha = tB > tA ? clamp((t - tA) / (tB - tA), 0, 1) : 1; }
         pf.phys += wms; wms = 0; return; }

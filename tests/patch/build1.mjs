@@ -51,8 +51,10 @@ s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of th
 (await import('./fast.mjs')).default(rep);
 (await import('./sim.mjs')).default(rep);
 if (!process.env.NOSHAPE) (await import('./shape.mjs')).default(rep, f => { s = f(s); });
+(await import('./cheap.mjs')).default(rep, f => { s = f(s); });
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
 await import('./worker.mjs');
 await import('./draw.mjs');
+await import('./gov.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));

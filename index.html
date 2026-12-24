@@ -202,7 +202,7 @@ class Body {
     this.p = Z3(); this.q = Z4(); this.v = Z3(); this.w = Z3();
     this.f = Z3(); this.t = Z3(); this.J = Z9();
     this.p0 = Z3(); this.q0 = Z4(); // стан попереднього тіку для інтерполяції
-    this.shapes = this.human = this.part = this.gdrag = this.angDamp = this.asleep = this.load = this.touch = this.tipT = this.noStatic = this.glide = this.gTop = this.tag = this.bind = this.moving = this.rad = this.col = this.calm = this.grp = this.home = this.scroll = this.drag = this.rope = this.size = this.nohit = this.hz = this.wait = this.go = this.y0 = this.vy = this.noTruck = this.wi = this.ws = this.still = this.sp = this.sq = this.F = this.r = this.mesh = this.post = undefined; this.shapes = []; this.human = null; this.part = -1; this.gdrag = 0; this.angDamp = 0.15; this.asleep = false;
+    this.shapes = this.human = this.part = this.gdrag = this.angDamp = this.asleep = this.load = this.touch = this.tipT = this.noStatic = this.glide = this.gTop = this.tag = this.bind = this.moving = this.rad = this.col = this.calm = this.grp = this.home = this.scroll = this.drag = this.rope = this.size = this.nohit = this.hz = this.wait = this.go = this.y0 = this.vy = this.noTruck = this.wi = this.ws = this.still = this.sp = this.sq = this.F = this.r = this.mesh = this.post = this.cand = this.cz = this.cs = undefined; this.shapes = []; this.human = null; this.part = -1; this.gdrag = 0; this.angDamp = 0.15; this.asleep = false;
     this.load = 0; this.touch = 0; this.tipT = 0; // імпульс контакту зі світом і час від останнього торкання
     this.noStatic = false; this.glide = 0; this.gTop = 0; this.tag = '';
   }
@@ -385,6 +385,7 @@ function wasmStep(w, sub, h, sj, sc) {
   return true;
 }
 
+const NOPT = {}, HOLDS = [2, 1, 4, 6, 5, 7]; // груди, живіт, руки
 class World {
   constructor() {
     this.g = 9.81; this.bodies = []; this.statics = []; this.joints = []; this.props = []; this.humans = [];
@@ -480,6 +481,19 @@ class World {
     if (la[0] - margin > hb[0] || lb[0] - margin > ha[0] || la[1] - margin > hb[1] || lb[1] - margin > ha[1] || la[2] - margin > hb[2] || lb[2] - margin > ha[2]) return;
     if (a.type === BOX) { if (b.type === BOX) this.boxBox(a, b, margin); else if (b.type === CAP) this.capsuleBox(a, b, margin); else this.sphereBox(a, b, b.a, b.r, 0, margin); } else if (b.type === BOX) this.pair(b, a, margin); else this.roundRound(a, b, margin);
   }
+  nearOf(b, m) { // стіни, до яких предмет може дістати, доки не вийде за межі зони Z
+    const S = b.shapes, Z = b.cz || (b.cz = new Float64Array(6).fill(9)); let a = 1e9, c = 1e9, e = 1e9, A = -1e9, C = -1e9, E = -1e9; for (let k = 0; k < S.length; k++) { const l = S[k].lo, h = S[k].hi; if (l[0] < a) a = l[0]; if (l[1] < c) c = l[1]; if (l[2] < e) e = l[2]; if (h[0] > A) A = h[0]; if (h[1] > C) C = h[1]; if (h[2] > E) E = h[2]; }
+    const L = b.cand || (b.cand = []), T = this.statics; if (b.cs === T.length && a - m >= Z[0] && c - m >= Z[1] && e - m >= Z[2] && A + m <= Z[3] && C + m <= Z[4] && E + m <= Z[5]) return L;
+    b.cs = T.length; L.length = 0; const g = 0.5 + m; Z[0] = a - g; Z[1] = c - g; Z[2] = e - g; Z[3] = A + g; Z[4] = C + g; Z[5] = E + g; const F = this.flat(); for (let k = 0, o = 0; k < T.length; k++, o += 6) if (F[o] <= Z[3] && F[o + 3] >= Z[0] && F[o + 1] <= Z[4] && F[o + 4] >= Z[1] && F[o + 2] <= Z[5] && F[o + 5] >= Z[2]) L.push(T[k]); return L;
+  }
+  flat() { // межі всіх стін одним масивом: стіни не рухаються
+    const T = this.statics; if (this.flN === T.length) return this.flA; this.flN = T.length; const F = this.flA = new Float64Array(T.length * 6); for (let k = 0, o = 0; k < T.length; k++, o += 6) for (let i = 0; i < 3; i++) { F[o + i] = T[k].lo[i]; F[o + i + 3] = T[k].hi[i]; } return F;
+  }
+  flN = -1; flA = null; pa = new Float64Array(0); ha = new Float64Array(0); wf = new Float64Array(0); hs = new Int32Array(0); hk = -1; rn = [0.1, 0.1, 0.1];
+  boxes(S, F, o, r, all) { // межі тіла з полем r
+    let a = 1e9, c = 1e9, e = 1e9, A = -1e9, C = -1e9, E = -1e9; for (let k = 0; k < S.length; k++) { if (!all && S[k].foot) continue; const l = S[k].lo, h = S[k].hi; if (l[0] < a) a = l[0]; if (l[1] < c) c = l[1]; if (l[2] < e) e = l[2]; if (h[0] > A) A = h[0]; if (h[1] > C) C = h[1]; if (h[2] > E) E = h[2]; }
+    F[o] = a - r; F[o + 1] = c - r; F[o + 2] = e - r; F[o + 3] = A + r; F[o + 4] = C + r; F[o + 5] = E + r;
+  }
   collide(dt) {
     this.nc = 0;
     const BD = this.bodies, ST = this.statics; for (let i = 0; i < BD.length; i++) { const b = BD[i]; if (b.asleep) continue; b.updJ(); const S = b.shapes; for (let k = 0; k < S.length; k++) S[k].update(); }
@@ -491,25 +505,27 @@ class World {
     }
     for (let q = 0; q < BD.length; q++) { const b = BD[q], S = b.shapes;
       if (!b.im || b.asleep) continue; if (b.noStatic && !b.glide) { for (let k = 0; k < S.length; k++) S[k].soft = true; continue; }
-      const m = 0.02 + len(b.v) * dt * 1.2, h = b.human, L = h ? h.near : this.statics, n = h ? h.nn : L.length;
+      const m = 0.02 + len(b.v) * dt * 1.2, h = b.human, L = h ? h.near : this.nearOf(b, m), n = h ? h.nn : L.length;
       for (let k = 0; k < S.length; k++) { const s = S[k]; if (s.ghost || b.noStatic) { s.soft = true; if (b.glide) { this.gl = b.glide; for (let i = 0; i < n; i++) if (L[i].hi[1] > b.gTop) this.pair(L[i], s, m); this.gl = 0; } continue; } s.softHit = false; for (let i = 0; i < n; i++) this.pair(L[i], s, m); if (s.soft && !s.softHit) s.soft = false; }
     }
     const LV = this.live || (this.live = []); let ln = 0, l0 = 0; for (let i = 0; i < P.length; i++) { const a = P[i]; if (!a.asleep && (a.im || a.moving)) LV[ln++] = i; } // ті, що рухаються
+    if (this.pa.length < P.length * 6) this.pa = new Float64Array(P.length * 6 + 60); const PA = this.pa; for (let i = 0; i < P.length; i++) this.boxes(P[i].shapes, PA, i * 6, 0.0101 + len(P[i].v) * dt * 1.2, true);
     for (let i = 0; i < P.length; i++) { while (l0 < ln && LV[l0] <= i) l0++; const a = P[i], full = !a.asleep && (a.im || a.moving); for (let u = full ? i + 1 : l0; u < (full ? P.length : ln); u++) {
-      const b = P[full ? u : LV[u]]; if ((!a.im && !b.im) || (a.grp && a.grp === b.grp)) continue; const qa = a.asleep || (!a.im && !a.moving), qb = b.asleep || (!b.im && !b.moving); if (qa && qb) continue; const m = 0.02 + len(sub(a.v, b.v)) * dt * 1.2, n0 = this.nc;
+      const j = full ? u : LV[u], x = i * 6, y = j * 6; if (PA[x] > PA[y + 3] || PA[y] > PA[x + 3] || PA[x + 2] > PA[y + 5] || PA[y + 2] > PA[x + 5] || PA[x + 1] > PA[y + 4] || PA[y + 1] > PA[x + 4]) continue; const b = P[j]; if ((!a.im && !b.im) || (a.grp && a.grp === b.grp)) continue; const qa = a.asleep || (!a.im && !a.moving), qb = b.asleep || (!b.im && !b.moving); if (qa && qb) continue; const m = 0.02 + len(sub(a.v, b.v)) * dt * 1.2, n0 = this.nc;
       const Sa = a.shapes, Sb = b.shapes; for (let k = 0; k < Sa.length; k++) for (let l = 0; l < Sb.length; l++) this.pair(Sa[k], Sb[l], m);
       if (this.nc > n0 && (a.asleep || b.asleep)) { const k = a.asleep ? b : a; if (!k.im || len(k.v) + len(k.w) * 0.3 > 0.12) { a.wake(); b.wake(); } }
     } }
     for (let i = 0; i < H.length; i++) {
       const h = H[i], lo = h.lo, hi = h.hi;
-      for (let q = 0; q < P.length; q++) { const p = P[q], PS = p.shapes; if (p.tag === 'rope' && (h.hg || h.gripCd > 0)) continue; for (let r = 0; r < PS.length; r++) { const s = PS[r];
+      for (let q = 0; q < P.length; q++) { const y = q * 6; if (PA[y] - 0.35 > hi[0] || lo[0] - 0.35 > PA[y + 3] || PA[y + 2] - 0.35 > hi[2] || lo[2] - 0.35 > PA[y + 5] || PA[y + 1] - 0.35 > hi[1] || lo[1] - 0.35 > PA[y + 4]) continue; const p = P[q], PS = p.shapes; if (p.tag === 'rope' && (h.hg || h.gripCd > 0)) continue; for (let r = 0; r < PS.length; r++) { const s = PS[r];
         const m0 = 0.35; if (s.lo[0] - m0 > hi[0] || lo[0] - m0 > s.hi[0] || s.lo[1] - m0 > hi[1] || lo[1] - m0 > s.hi[1] || s.lo[2] - m0 > hi[2] || lo[2] - m0 > s.hi[2]) continue;
         for (let u = 0; u < NB; u++) { const b = h.b[u], S = b.shapes; if ((h.skipProp === p && h.isHand(b.part)) || (b.noTruck && p.tag === 'truck')) continue; const m = 0.02 + len(sub(b.v, p.v)) * dt * 1.2; const n0 = this.nc; for (let k = 0; k < S.length; k++) this.pair(s, S[k], m); if (p.asleep && this.nc > n0) p.wake(); }
       } }
       for (let q = 0; q < this.posts.length; q++) { const p = this.posts[q], s = p.shapes[0]; if (s.lo[0] > hi[0] || lo[0] > s.hi[0] || s.lo[2] > hi[2] || lo[2] > s.hi[2] || s.lo[1] > hi[1] || lo[1] > s.hi[1]) continue; for (let u = 0; u < NB; u++) { const S = h.b[u].shapes; for (let k = 0; k < S.length; k++) if (!S[k].foot) this.pair(s, S[k], 0.02); } }
       for (let j = i + 1; j < H.length; j++) {
         const g = H[j]; if (g.lo[0] > hi[0] || lo[0] > g.hi[0] || g.lo[1] > hi[1] || lo[1] > g.hi[1] || g.lo[2] > hi[2] || lo[2] > g.hi[2]) continue;
-        for (let u = 0; u < NB; u++) { const a = h.b[u]; for (let x = 0; x < NB; x++) { const b = g.b[x], m = 0.02 + len(sub(a.v, b.v)) * dt, Sa = a.shapes, Sb = b.shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) if (!Sb[l].foot) this.pair(Sa[k], Sb[l], m); } }
+        if (this.ha.length < H.length * 72) { this.ha = new Float64Array(H.length * 72 + 288); this.hs = new Int32Array(H.length + 4); } const HA = this.ha, HS = this.hs; if (this.hk !== (this.hk = this.time)) HS.fill(0); for (const t of [i, j]) if (!HS[t]) { HS[t] = 1; const B = H[t].b; for (let u = 0; u < NB; u++) this.boxes(B[u].shapes, HA, (t * NB + u) * 6, 0.0101 + len(B[u].v) * dt, false); }
+        for (let u = 0; u < NB; u++) { const a = h.b[u], X = (i * NB + u) * 6; for (let x = 0; x < NB; x++) { const Y = (j * NB + x) * 6; if (HA[X] > HA[Y + 3] || HA[Y] > HA[X + 3] || HA[X + 2] > HA[Y + 5] || HA[Y + 2] > HA[X + 5] || HA[X + 1] > HA[Y + 4] || HA[Y + 1] > HA[X + 4]) continue; const b = g.b[x], m = 0.02 + len(sub(a.v, b.v)) * dt, Sa = a.shapes, Sb = b.shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) if (!Sb[l].foot) this.pair(Sa[k], Sb[l], m); } }
       }
       const SP = h.selfPairs; for (let q = 0; q < SP.length; q++) { const a = SP[q][0], Sa = a.shapes, Sb = SP[q][1].shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) { const t = Sb[l]; if (!t.foot && !(t.clav && (a.part === UARM || a.part === UARM + 2))) this.pair(Sa[k], t, 0.01); } }
     }
@@ -597,36 +613,49 @@ class World {
     }
     if (ax < 0) return null; const n = V(0, 0, 0); n[ax] = sg; return { t: t0, n: qrot(s.q, n).slice() };
   }
-  ray(o, d, max, opt = {}) { // d одиничний; повертає найближче влучання
-    let best = null;
-    const far = s => { const m = best ? best.t : max; let t0 = 0, t1 = m; for (let i = 0; i < 3; i++) { const lo = s.lo[i], hi = s.hi[i], q = d[i]; if (q < 1e-9 && q > -1e-9) { if (o[i] < lo || o[i] > hi) return true; continue; } let a = (lo - o[i]) / q, b = (hi - o[i]) / q; if (a > b) { const x = a; a = b; b = x; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return true; } return false; };
-    const test = (s) => {
-      if (far(s)) return;
-      if (s.type === BOX) { const r = this.rayBox(s, o, d, best ? best.t : max); if (r) best = { t: r.t, n: r.n, s, body: s.body }; return; }
-      // капсула/сфера: найближча точка між променем і віссю
-      const a = s.a, b = s.type === CAP ? s.b : s.a, u = sub(b, a), w = sub(o, a), B = dot(d, u), C = dot(u, u), D = dot(d, w), E = dot(u, w), den = C - B * B;
-      let tc = C < 1e-9 ? 0 : den > 1e-9 ? clamp((E - B * D) / den, 0, 1) : 0; const c = mad(a, u, tc), m = sub(o, c), bb = dot(m, d), disc = bb * bb - dot(m, m) + s.r * s.r;
-      if (disc < 0) return; const t = -bb - Math.sqrt(disc); if (t > 0 && t < (best ? best.t : max)) best = { t, n: norm(sub(mad(o, d, t), c)).slice(), s, body: s.body };
-    };
-    if (!opt.noStatic) for (const s of this.statics) test(s);
-    if (!opt.staticOnly) { for (const b of this.props) for (const s of b.shapes) test(s); if (!opt.noHuman) for (const h of this.humans) if (h !== opt.skip) for (const b of h.b) for (const s of b.shapes) test(s);
-      if (!opt.noHuman && this.far) for (const h of this.far) if (h !== opt.skip) { const c = h.com, x = c[0] - o[0], y = c[1] - 0.1 - o[1], z = c[2] - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < -1.1 || t > (best ? best.t : max) + 1.1 || x * x + y * y + z * z - t * t > 1.3) continue; h.shapesNow(); for (const b of h.b) for (const s of b.shapes) test(s); } }
-    if (best) best.p = mad(o, d, best.t).slice();
-    return best;
+  miss(ax, ay, az, bx, by, bz, o, d, m) { // промінь точно минає ці межі
+    let t0 = 0, t1 = m, q = d[0], a, b, x; if (q < 1e-9 && q > -1e-9) { if (o[0] < ax || o[0] > bx) return true; } else { a = (ax - o[0]) / q; b = (bx - o[0]) / q; if (a > b) { x = a; a = b; b = x; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return true; }
+    q = d[1]; if (q < 1e-9 && q > -1e-9) { if (o[1] < ay || o[1] > by) return true; } else { a = (ay - o[1]) / q; b = (by - o[1]) / q; if (a > b) { x = a; a = b; b = x; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return true; }
+    q = d[2]; if (q < 1e-9 && q > -1e-9) { if (o[2] < az || o[2] > bz) return true; } else { a = (az - o[2]) / q; b = (bz - o[2]) / q; if (a > b) { x = a; a = b; b = x; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return true; } return false;
+  }
+  rayB(s, o, d, max) { // як rayBox, але без сміття: повертає відстань або -1, а нормаль — у this.rn
+    const l = qirot(s.q, sub(o, s.a)), e = qirot(s.q, d), h = s.h; let t0 = 0, t1 = max, ax = -1, sg = 1;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(e[i]) < 1e-9) { if (Math.abs(l[i]) > h[i]) return -1; continue; }
+      let a = (-h[i] - l[i]) / e[i], b = (h[i] - l[i]) / e[i], g = -1; if (a > b) { const x = a; a = b; b = x; g = 1; }
+      if (a > t0) { t0 = a; ax = i; sg = g; } if (b < t1) t1 = b; if (t0 > t1) return -1;
+    }
+    if (ax < 0) return -1; const n = V(0, 0, 0); n[ax] = sg; set3(this.rn, qrot(s.q, n)); return t0;
+  }
+  rayS(s, o, d, T) { // одна форма: нова найближча відстань або -1
+    const L = s.lo, H = s.hi; if (this.miss(L[0], L[1], L[2], H[0], H[1], H[2], o, d, T)) return -1; if (s.type === BOX) return this.rayB(s, o, d, T);
+    // капсула/сфера: найближча точка між променем і віссю
+    const a = s.a, b = s.type === CAP ? s.b : s.a, u = sub(b, a), w = sub(o, a), B = dot(d, u), C = dot(u, u), D = dot(d, w), E = dot(u, w), den = C - B * B;
+    const tc = C < 1e-9 ? 0 : den > 1e-9 ? clamp((E - B * D) / den, 0, 1) : 0, c = mad(a, u, tc), m = sub(o, c), bb = dot(m, d), disc = bb * bb - dot(m, m) + s.r * s.r;
+    if (disc < 0) return -1; const t = -bb - Math.sqrt(disc); if (t > 0 && t < T) { set3(this.rn, norm(sub(mad(o, d, t), c))); return t; } return -1;
+  }
+  ray(o_, d_, max, opt = NOPT) { // d одиничний; повертає найближче влучання
+    const o = this.ro, d = this.rd; set3(o, o_); set3(d, d_); let T = max, bs = null, t = -1; const N = this.bn;
+    if (!opt.noStatic) { const F = this.flat(), S = this.statics, ex = o[0] + d[0] * max, ey = o[1] + d[1] * max, ez = o[2] + d[2] * max, x0 = Math.min(o[0], ex) - 1e-6, x1 = Math.max(o[0], ex) + 1e-6, y0 = Math.min(o[1], ey) - 1e-6, y1 = Math.max(o[1], ey) + 1e-6, z0 = Math.min(o[2], ez) - 1e-6, z1 = Math.max(o[2], ez) + 1e-6;
+      for (let k = 0, i = 0; k < S.length; k++, i += 6) { if (F[i] > x1 || F[i + 3] < x0 || F[i + 2] > z1 || F[i + 5] < z0 || F[i + 1] > y1 || F[i + 4] < y0) continue; t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } }
+    if (!opt.staticOnly) { const P = this.props; for (let i = 0; i < P.length; i++) { const S = P[i].shapes; for (let k = 0; k < S.length; k++) { t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } }
+      if (!opt.noHuman) for (let q = 0; q < 2; q++) { const H = q ? this.far : this.humans; if (H) for (let i = 0; i < H.length; i++) { const h = H[i]; if (h === opt.skip) continue; if (q) { const c = h.com, x = c[0] - o[0], y = c[1] - 0.1 - o[1], z = c[2] - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < -1.1 || t > T + 1.1 || x * x + y * y + z * z - t * t > 1.3) continue; h.shapesNow(); }
+        for (let u = 0; u < h.b.length; u++) { const S = h.b[u].shapes; for (let k = 0; k < S.length; k++) { t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } } } } }
+    return bs ? { t: T, n: N.slice(), s: bs, body: bs.body, p: mad(o, d, T).slice() } : null;
+  }
+  ro = [0.1, 0.1, 0.1]; rd = [0.1, 0.1, 0.1]; bn = [0.1, 0.1, 0.1]; go = [0.1, 0.1, 0.1]; gd = [0.1, 0.1, 0.1]; wn = 0;
+  static pack(L) { const F = new Float64Array(L.length * 6); for (let k = 0, o = 0; k < L.length; k++, o += 6) { const l = L[k].lo, h = L[k].hi; F[o] = l[0]; F[o + 1] = h[0]; F[o + 2] = l[2]; F[o + 3] = h[2]; F[o + 4] = l[1]; F[o + 5] = h[1]; } L.F = F; return L; }
+  under(L, F, n, x, z, y, out) { // найвища поверхня під точкою серед n боксів
+    for (let k = 0, i = 0; k < n; k++, i += 6) { if (F[i] > x || F[i + 1] < x || F[i + 2] > z || F[i + 3] < z || F[i + 4] > y || F[i + 5] < out.y - 0.01) continue; const s = L[k]; if (!s.walk || s.type !== BOX) continue; const t = this.rayB(s, this.go, this.gd, 60); if (t >= 0 && this.rn[1] > 0.6 && y - t > out.y) { out.y = y - t; out.body = s.body; out.mu = s.mu; set3(out.n, this.rn); } }
   }
   // висота опори під точкою; повертає й тіло, на якому стоїмо
   groundAt(x, z, y, out) {
-    out.y = -50; out.body = this.ground; out.n[0] = 0; out.n[1] = 1; out.n[2] = 0;
-    const o = V(x, y, z), d = V(0, -1, 0);
-    const test = s => {
-      const l = s.lo, h = s.hi; if (l[0] > x || h[0] < x || l[2] > z || h[2] < z || l[1] > y || h[1] < out.y - 0.01 || !s.walk || s.type !== BOX) return;
-      const r = this.rayBox(s, o, d, 60); if (r && r.n[1] > 0.6 && y - r.t > out.y) { out.y = y - r.t; out.body = s.body; out.mu = s.mu; set3(out.n, r.n); }
-    };
+    out.y = -50; out.body = this.ground; out.n[0] = 0; out.n[1] = 1; out.n[2] = 0; const o = this.go, d = this.gd; o[0] = x; o[1] = y; o[2] = z; d[0] = 0; d[1] = -1; d[2] = 0;
     if (this.gridN !== this.statics.length) { // клітинки 4×4 м: під ногами шукаємо лише серед найближчих боксів
-      this.gridN = this.statics.length; const G = this.grid = new Map(); this.gridBig = []; for (const s of this.statics) { const a = Math.floor(s.lo[0] / 4), b = Math.floor(s.hi[0] / 4), c = Math.floor(s.lo[2] / 4), e = Math.floor(s.hi[2] / 4); if ((b - a + 1) * (e - c + 1) > 60) { this.gridBig.push(s); continue; } for (let i = a; i <= b; i++) for (let k = c; k <= e; k++) { const q = i * 4096 + k, L = G.get(q); L ? L.push(s) : G.set(q, [s]); } }
+      this.gridN = this.statics.length; const G = this.grid = new Map(); this.gridBig = []; for (const s of this.statics) { const a = Math.floor(s.lo[0] / 4), b = Math.floor(s.hi[0] / 4), c = Math.floor(s.lo[2] / 4), e = Math.floor(s.hi[2] / 4); if ((b - a + 1) * (e - c + 1) > 60) { this.gridBig.push(s); continue; } for (let i = a; i <= b; i++) for (let k = c; k <= e; k++) { const q = i * 4096 + k, L = G.get(q); L ? L.push(s) : G.set(q, [s]); } } World.pack(this.gridBig); for (const L of G.values()) World.pack(L);
     }
-    for (const s of this.gridBig) test(s); const cell = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (cell) for (let i = 0; i < cell.length; i++) test(cell[i]);
-    const W = this.stepOn; if (this.stepT !== this.time || this.stepN !== this.props.length) { this.stepT = this.time; this.stepN = this.props.length; W.length = 0; for (const b of this.props) for (const s of b.shapes) if (s.type === BOX) W.push(s); } for (let i = 0; i < W.length; i++) test(W[i]);
+    this.under(this.gridBig, this.gridBig.F, this.gridBig.length, x, z, y, out); const cell = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (cell) this.under(cell, cell.F, cell.length, x, z, y, out);
+    const W = this.stepOn; if (this.stepT !== this.time || this.stepN !== this.props.length) { this.stepT = this.time; this.stepN = this.props.length; W.length = 0; for (const b of this.props) for (const s of b.shapes) if (s.type === BOX) W.push(s); if (this.wf.length < W.length * 6) this.wf = new Float64Array(W.length * 6 + 60); const F = this.wf; for (let k = 0, o = 0; k < W.length; k++, o += 6) { const l = W[k].lo, h = W[k].hi; F[o] = l[0]; F[o + 1] = h[0]; F[o + 2] = l[2]; F[o + 3] = h[2]; F[o + 4] = l[1]; F[o + 5] = h[1]; } } this.under(W, this.wf, W.length, x, z, y, out);
     return out;
   }
 }
@@ -1264,10 +1293,10 @@ class Human {
   findHold(sh, want, hand, auto) {
     let best = null, bd = auto ? 0.62 : 0.78; const w = this.w;
     const tryP = (p, body, bonus) => { const d = len(sub(p, sh)), e = len(sub(p, want)) + d * 0.4 - bonus; if (d < 0.72 && e < bd) { bd = e; best = { p: p.slice(), body }; } };
-    const box = (s, st) => { if (len(sub(s.a, sh)) > 1.2 + hyp(...s.h)) return; const l = qirot(s.q, sub(want, s.a)), h = s.h, c = V(clamp(l[0], -h[0], h[0]), clamp(l[1], -h[1], h[1]), clamp(l[2], -h[2], h[2])); if (st) { if (h[1] < 0.02) return; c[1] = h[1]; const top = add(s.a, qrot(s.q, c)); if (top[1] < this.gy + 0.55 && this.state === 'stand') return; } tryP(add(s.a, qrot(s.q, c)), s.body, st ? 0 : 0.12); };
-    for (const s of w.statics) box(s, true);
-    for (const b of w.props) for (const s of b.shapes) if (s.type === BOX) box(s, false); else { const d = sub(want, s.a), l = len(d); if (l > 1e-3) tryP(mad(s.a, d, Math.min(1, s.r / l)), b, 0.1); }
-    for (const h of w.humans) if (h !== this) for (const i of [CHEST, ABD, 4, 6, 5, 7]) { const s = h.b[i].shapes[0], u = sub(s.b, s.a), t = clamp(dot(sub(want, s.a), u) / dot(u, u), 0, 1), c = mad(s.a, u, t), d = sub(want, c), l = len(d); if (l > 1e-3) tryP(mad(c, d, Math.min(1, s.r / l)), h.b[i], 0.1); }
+    const X = sh[0], Y = sh[1], Z = sh[2], far = s => { const l = s.lo, h = s.hi; return l[0] > X + 0.73 || h[0] < X - 0.73 || l[2] > Z + 0.73 || h[2] < Z - 0.73 || l[1] > Y + 0.73 || h[1] < Y - 0.73; }, box = (s, st) => { if (len(sub(s.a, sh)) > 1.2 + hyp(s.h[0], s.h[1], s.h[2])) return; const l = qirot(s.q, sub(want, s.a)), h = s.h, c = V(clamp(l[0], -h[0], h[0]), clamp(l[1], -h[1], h[1]), clamp(l[2], -h[2], h[2])); if (st) { if (h[1] < 0.02) return; c[1] = h[1]; const top = add(s.a, qrot(s.q, c)); if (top[1] < this.gy + 0.55 && this.state === 'stand') return; } tryP(add(s.a, qrot(s.q, c)), s.body, st ? 0 : 0.12); };
+    { const F = w.flat(), S = w.statics; for (let k = 0, i = 0; k < S.length; k++, i += 6) if (F[i] <= X + 0.73 && F[i + 3] >= X - 0.73 && F[i + 2] <= Z + 0.73 && F[i + 5] >= Z - 0.73 && F[i + 1] <= Y + 0.73 && F[i + 4] >= Y - 0.73) box(S[k], true); }
+    for (const b of w.props) for (const s of b.shapes) if (far(s)) continue; else if (s.type === BOX) box(s, false); else { const d = sub(want, s.a), l = len(d); if (l > 1e-3) tryP(mad(s.a, d, Math.min(1, s.r / l)), b, 0.1); }
+    for (const h of w.humans) if (h !== this && Math.abs(h.com[0] - X) < 2.8 && Math.abs(h.com[2] - Z) < 2.8) for (const i of HOLDS) { const s = h.b[i].shapes[0], u = sub(s.b, s.a), t = clamp(dot(sub(want, s.a), u) / dot(u, u), 0, 1), c = mad(s.a, u, t), d = sub(want, c), l = len(d); if (l > 1e-3) tryP(mad(c, d, Math.min(1, s.r / l)), h.b[i], 0.1); }
     void hand; return best;
   }
   drop(i) { if (this.hold[i]) { this.w.removeJoint(this.hold[i]); this.hold[i] = null; } if (!this.hold[0] && !this.hold[1]) this.skipProp = null; }
@@ -2312,8 +2341,10 @@ Object.assign(Human.prototype, {
     const k = this.kin, l = hyp(this.want[0], this.want[1]), m = l > CLIP.v * 1.15 ? CLIP.v * 1.15 / l : 1, ax = this.want[0] * m - k.vx, az = this.want[1] * m - k.vz, a = hyp(ax, az), q = a > 2.6 * dt ? 2.6 * dt / a : 1; k.vx += ax * q; k.vz += az * q; const v = hyp(k.vx, k.vz), y0 = this.yaw;
     if (k.pu > 0) k.pu -= dt; const ty = v > 0.25 && !(k.pu > 0) ? Math.atan2(k.vx, k.vz) : this.face ?? null; this.yaw = ty === null ? this.yaw : wrapPi(this.yaw + clamp(wrapPi(ty - this.yaw) * 6, -3.2, 3.2) * dt); k.yv = wrapPi(this.yaw - y0) / dt; this.com[0] += k.vx * dt; this.com[2] += k.vz * dt; this.vel[0] = k.vx; this.vel[1] = 0; this.vel[2] = k.vz; this.t += dt;
     k.ph += (k.pu > 0 && k.vx * Math.sin(this.yaw) + k.vz * Math.cos(this.yaw) < 0 ? -v : v) * dt / CLIP.stride; k.w += (clamp(v / CLIP.v * 1.05, 0, 1) - k.w) * damp(7, dt); if (k.from && (k.e += dt / 0.35) >= 1) k.from = null; this.com[1] = k.gy + 0.97; this.steps = this.steps | 0;
-    if (!this.shown) { k.shown = false; return; }
-    kinPose(k, this.com[0], this.com[2], this.yaw, k.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; set3(b.p0, b.p); set4(b.q0, b.q); for (let j = 0; j < 3; j++) b.p[j] = _pa[o + j]; for (let j = 0; j < 4; j++) b.q[j] = _pa[o + 3 + j]; if (!k.shown) { set3(b.p0, b.p); set4(b.q0, b.q); } } k.shown = true; this.shp = -1;
+    if (w.lazy || !this.shown) k.shown = false; else this.posed();
+  },
+  posed() { // тіла стають туди, де людина є саме зараз; хто щойно ввійшов у кадр, не тягнеться зі старого місця
+    const k = this.kin, n = !k.shown; kinPose(k, this.com[0], this.com[2], this.yaw, k.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; if (!n) { set3(b.p0, b.p); set4(b.q0, b.q); } b.p[0] = _pa[o]; b.p[1] = _pa[o + 1]; b.p[2] = _pa[o + 2]; b.q[0] = _pa[o + 3]; b.q[1] = _pa[o + 4]; b.q[2] = _pa[o + 5]; b.q[3] = _pa[o + 6]; if (n) { set3(b.p0, b.p); set4(b.q0, b.q); } } k.shown = true; this.shp = -1;
   },
   shapesNow() { if (this.shp === this.w.time) return; this.shp = this.w.time; if (this.kin && !this.kin.shown) { kinPose(this.kin, this.com[0], this.com[2], this.yaw, this.kin.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; for (let j = 0; j < 3; j++) b.p[j] = _pa[o + j]; for (let j = 0; j < 4; j++) b.q[j] = _pa[o + 3 + j]; } } for (const b of this.b) for (const s of b.shapes) s.update(); },
 });
@@ -2321,7 +2352,7 @@ const FULL = 5, SPOTS = [[0, -1.5, 0.35], [0.4, 4.2, -2.6], [-3.6, 1.6, 2.2], [-
 class Sim {
   constructor(o = {}) {
     const w = this.w = new World(); buildLevel(w); w.far = []; w.sim = this; this.truck = new Truck(w); this.level = w.bodies.filter(b => !b.human); this.spots = SPOTS.map(p => p.slice());
-    this.humans = []; this.npcs = []; this.ev = []; this.lastHit = new WeakMap(); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.budget = o.budget || 6; this.auto = !!o.auto; this.lodOn = true; this.hold = 0; this.test = null; this.drag = this.fire = null; this.k = 0; this.gunOn = false; this.load = this.unit = 0; this.dirty = false; this.ctx = { w, truck: this.truck, ball: (p, v) => this.addBall(p, v), boom: p => this.blast(p), o: [] };
+    this.humans = []; this.npcs = []; this.ev = []; this.lastHit = new WeakMap(); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.budget = o.budget || 6; this.auto = !!o.auto; this.lodOn = true; this.hold = 0; this.test = null; this.drag = this.fire = null; this.k = 0; this.gunOn = false; this.load = this.unit = this.raw = this.late = this.calmAt = 0; this.over = false; this.full = FULL; this.dirty = false; this.ctx = { w, truck: this.truck, ball: (p, v) => this.addBall(p, v), boom: p => this.blast(p), o: [] };
     this.ensure(5); this.me = this.humans[0]; this.me.player = true; this.npcs.forEach((n, i) => n.t = 1.5 + i); this.sync();
   }
   emit(...a) { if (this.ev.length < 400) this.ev.push(a); }
@@ -2345,10 +2376,15 @@ class Sim {
   cast(n) { this.ensure(n); let out = false; this.humans.forEach((h, i) => { const off = i >= n; if (!!h.off === off) return; h.kin = null; h.off = off; h.nm.send('stopAllBehaviours'); freeAgent(h); h.release(); h.gun = false; this.home(h, i); out = out || off; }); if (out) { for (const h of this.humans) if (!h.off) { h.release(); h.foe = h.saving = null; } if (this.drag && this.drag.b.human && this.drag.b.human.off) this.drop(); } for (const h of this.humans) { if (h.kin) continue; if (h.off || h.fz) h.sleep(!!h.off); h.fz = 0; if (!h.off) h.sleep(false); } this.sync(); }
   crowd(n) { this.size = n; this.cast(this.test ? Math.max(n, 1 + this.ctx.o.length) : n); }
   home(h, i) { const s = this.spots[i]; if (h.kin || h.fz) { h.kin = null; h.fz = 0; h.sleep(false); } h.modeT = 0; h.teleport(s[0], 0, s[1], s[2]); this.sync(); }
+  sees(h) { const V_ = this.view; let s = true; if (V_ && h.d > 5) { const a = h.com[0] - V_.p[0], b = h.com[1] - V_.p[1], c = h.com[2] - V_.p[2], l = hyp(a, b, c); s = l < 3 || (a * V_.d[0] + b * V_.d[1] + c * V_.d[2]) / l > V_.c; } return h.shown = s; } // чи потрапляє людина в кадр
+  govern() { // диспетчер: чи рахувати ощадно. Вмикається із запасом — за прогнозом, а не коли кадр уже пропущено, — і не скаче: назад лише після 5 с спокою
+    const T = this.w.time, ask = Math.max(this.load, this.unit * (this.pile() + 3)); if (T < this.calmAt - 5) this.calmAt = T; if (this.over ? ask > 4.2 : ask > 7 || this.late > 2.4) { this.over = true; this.calmAt = T; } else if (this.over && T - this.calmAt > 5) { this.over = false; this.late = 0; }
+    this.full = this.over && this.raw > 7.5 ? 3 : FULL; return this.over; // зовсім повільний пристрій: менше людей із повною фізикою одночасно
+  }
   lod() { // хто рахується повністю, хто йде за записом
-    const me = this.me, V_ = this.view, T = this.truck, N = this.humans, L = this.rank || (this.rank = []), hot = this.load > 6, ask = this.unit * (this.pile() + 3), over = this.over = Math.max(this.load, ask) > (this.over ? 8 : 11), stay = over ? 0.6 : 0.8; this.w.tight = over && !this.test; if (this.hold > 0) this.hold -= 8; L.length = 0; let must = 1;
+    const me = this.me, T = this.truck, N = this.humans, L = this.rank || (this.rank = []), hot = this.load > 4.5, over = this.govern(), stay = over ? 0.6 : 0.8; this.w.tight = over && !this.test; if (this.hold > 0) this.hold -= 8; L.length = 0; let must = 1;
     for (const h of N) {
-      if (h === me || h.off) continue; h.modeT += 8 * DT; const x = h.com[0], y = h.com[1], z = h.com[2], d = h.d = hyp(x - me.com[0], z - me.com[2]); let s = true; if (V_ && d > 5) { const a = x - V_.p[0], b = y - V_.p[1], c = z - V_.p[2], l = hyp(a, b, c); s = l < 3 || (a * V_.d[0] + b * V_.d[1] + c * V_.d[2]) / l > V_.c; } h.shown = s; L.push(h);
+      if (h === me || h.off) continue; h.modeT += 8 * DT; const x = h.com[0], y = h.com[1], z = h.com[2], d = h.d = hyp(x - me.com[0], z - me.com[2]); this.sees(h); if (h.kin && h.shown && !h.kin.shown && !this.w.lazy) h.posed(); L.push(h);
       const busy = h.agent || h.foe || h.gun || h.saving || h.holding || h.carry || h.towing || h.hasLoad || (this.test && this.ctx.o.includes(h)) || (this.drag && this.drag.b.human === h) || h.npc.fear > 0;
       if (over && h.npc.fear > 0 && d > 3) h.npc.fear = 0; h.thrift = this.w.tight; h.easy = h.kin || (h.state === 'stand' && h.calm > (over ? 0.55 : 0.92) && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < (over ? 0.5 : 0.15) && h.woundT <= 0 && !h.airT && h.noSup === 0 && (over || !(h.threatW > 0)) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2); h.may = this.lodOn && this.hold <= 0 && !busy && h.easy; if (!h.may) must++;
     }
@@ -2357,7 +2393,7 @@ class Sim {
       let near = h.may && h.shown && room > 0 && h.d < (h.kin ? 9 : 11.5); if (near) room--;
       if (!h.kin) { h.brainN = !h.easy ? 2 : hot && !h.want[0] && !h.want[1] ? 4 : hot || h.d > 7 ? 3 : 2; }
       if (h.kin) { if (!h.may || (near && h.modeT > 0.8)) h.toBody(); continue; }
-      const extra = over && ++rank > FULL, idle = h.may && !near && h.modeT > (extra ? 0.25 : stay) && (!over || extra || h.calm > 0.85); if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && (over ? hyp(h.com[0] - T.x, h.com[2] - T.z) > 3.4 && !this.inWay(h.com, 1.2) : hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4)) && (extra || !this.threat(h, 1.35))) { h.toKin(); ch = true; continue; }
+      const extra = over && ++rank > this.full, idle = h.may && !near && h.modeT > (extra ? 0.25 : stay) && (!over || extra || h.calm > 0.85); if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && (over ? hyp(h.com[0] - T.x, h.com[2] - T.z) > 3.4 && !this.inWay(h.com, 1.2) : hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4)) && (extra || !this.threat(h, 1.35))) { h.toKin(); ch = true; continue; }
       const fz = idle && !h.shown && h.d > 7 ? 1 : 0; if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } // стоїть невидимо на сходах чи помості: завмирає
     } if (ch) this.sync();
   }
@@ -2422,7 +2458,7 @@ class Sim {
     const t0 = performance.now(), me = this.me, o = this.humans[1], p = this.humans[2], ok = () => performance.now() - t0 < max, go = (n, x = 0, z = 0) => { for (let i = 0; i < n && ok(); i++) { this.in.x = x; this.in.z = z; this.tick(); } }, put = (h, x, z, a) => { this.free(h); h.teleport(x, 0, z, a); if (h.npc) h.npc.t = 9; h.want[0] = h.want[1] = 0; }; let r = 0; this.auto = false; this.view = { p: [0, 1.8, -5], d: [0, 0, 1], c: 0.6 };
     const acts = [() => { put(o, 0, 0, 3.1); put(me, 0, -2.6, 0); go(110, 0, 6.4); go(30); }, () => { put(p, 0, 0.8, 3.1); put(me, 0, 0, 0); this.on_shove(); go(40, 0, 1.4); this.on_punch(); go(40); }, () => { me.go('fall', 'падіння'); go(150); }, () => { put(o, 1, 0, 0); this.on_shoot({ o: [1, 1.2, -3], d: [0, 0, 1] }); go(40, 1.5); }, () => { put(me, -1, -1, 1.5); go(60, 6.4); this.on_jump(); go(70, 6.4); }, () => { this.w.tight = true; DT = 1 / 60; go(60, 0, 1.6); DT = 1 / 120; this.w.tight = false; }];
     while (ok() && r < 12) acts[r++ % acts.length]();
-    DT = 1 / 120; this.on_reset(); for (const h of this.humans) { h.want[0] = h.want[1] = 0; h.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); h.foe = null; h.steps = 0; } this.npcs.forEach((n, i) => { n.fear = 0; n.t = 1.5 + i; n.goal = null; }); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.k = 0; this.over = false; this.load = this.unit = 0; this.budget = 6; this.auto = true; this.lastHit = new WeakMap(); this.sync(); const c = []; for (let i = 0; i < 10; i++) c.push(this.run(2)); c.sort((a, b) => a - b); this.load = c[5]; this.unit = c[5] / (this.w.humans.length + 3); this.k = 0; this.ev = []; return performance.now() - t0; // швидкість пристрою вже відома: економія діє з першого кадру
+    DT = 1 / 120; this.on_reset(); for (const h of this.humans) { h.want[0] = h.want[1] = 0; h.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); h.foe = null; h.steps = 0; } this.npcs.forEach((n, i) => { n.fear = 0; n.t = 1.5 + i; n.goal = null; }); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.k = 0; this.over = false; this.late = this.raw = 0; this.load = this.unit = 0; this.budget = 6; this.auto = true; this.lastHit = new WeakMap(); this.sync(); const c = []; for (let i = 0; i < 10; i++) c.push(this.run(2)); c.sort((a, b) => a - b); this.load = c[5]; this.raw = c[5]; this.unit = c[5] / (this.w.humans.length + 3); this.k = 0; this.ev = []; return performance.now() - t0; // швидкість пристрою вже відома: економія діє з першого кадру
   }
   // ---- один тік 1/120 с
   tick() {
@@ -2431,21 +2467,21 @@ class Sim {
     for (let i = 0; i < w.humans.length; i++) { const h = w.humans[i]; h.update(DT); if (waterForces(h, DT) > 6) h.teleport(h === me ? 0 : -6 + Math.random() * 12, 0, -9 + Math.random() * 3, 0); } waterProps(w, DT);
     const g = this.drag; if (g) { const b = g.b, hm = b.human, a = add(b.p, qrot(b.q, g.l)), v = b.velAt(a), t = mad(g.R.o, g.R.d, g.depth); g.a = a.slice(); g.t = t.slice(); const M = hm ? 34 : Math.min(b.m, 60), e = sub(t, a); let F = V(e[0] * 70 * M - v[0] * 11 * M, e[1] * 70 * M - v[1] * 11 * M, e[2] * 70 * M - v[2] * 11 * M); const l = len(F), mx = hm ? 1500 : b.m * 70; if (l > mx) F = mul(F, mx / l); b.force(F, a); if (hm && hm.state === 'getup') hm.go('fall'); }
     const f = this.fire; if (f && (f.t -= DT) <= 0) { f.t = 0.115; let R = f.R; const h = w.ray(R.o, R.d, 60); if (!(h && h.body.im) && f.b) { const o = R.o, t = add(f.b.p, qrot(f.b.q, f.l)), k = 0.05; R = { o, d: norm(V(t[0] - o[0] + (Math.random() - 0.5) * k, t[1] - o[1] + (Math.random() - 0.5) * k, t[2] - o[2] + (Math.random() - 0.5) * k)).slice() }; } this.shoot(R, 30); } // ціль відійшла з-під курсора — черга йде за нею
-    if (this.dirty) { this.dirty = false; this.park(); } this.posts(); w.step(DT, w.subN = g ? 4 : w.autoSub()); if (w.posts.length) this.pushed(); for (let i = 0; i < w.far.length; i++) w.far[i].kinStep(DT, w); this.impacts(); if (w.far.length && k % 4 === 0) this.alarms(); if (k % 8 === 0) this.lod();
+    if (this.dirty) { this.dirty = false; this.park(); } this.posts(); w.step(DT, w.subN = g ? 4 : w.autoSub()); if (w.posts.length) this.pushed(); for (let i = 0; i < w.far.length; i++) w.far[i].kinStep(DT, w); this.impacts(); if (w.far.length && k % 4 === 2) this.alarms(); if (k % 8 === 0) this.lod();
     for (const h of this.humans) if (h.com[1] < -25) { h.kin = null; h.teleport(0, 0, 0, 0); } for (const b of LEVEL.viz) if (b.p[1] < -25 && b.home) resetProp(b);
     if (w.broken) { const b = w.broken; w.broken = null; if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], Z4()); } } // запобіжник
   }
   impacts() { const w = this.w; for (const c of w.hits) { const v = -c.vn0; if (v < 1.6) continue; const b = c.A.im ? c.A : c.B, k = b.human || b; if (b.human && (c.sa.foot || c.sb.foot) && b.human.state === 'stand') continue; const t = this.lastHit.get(k) || -9; if (w.time - t < 0.09) continue; this.lastHit.set(k, w.time); this.emit('impact', b.p.slice(), v, b.tag, c.A.tag === 'truck' || c.B.tag === 'truck'); } }
   mix(a) { return this.wide ? (1 + a) / 2 : a; } // після подвійного кроку кадр лежить у другій його половині
   run(n) { // пристрій не встигає — один подвійний крок (1/60 с) замість двох
-     const t = performance.now(); let i = 0; this.dbl = false; if (this.half || (this.over && !this.test && !this.drag && !this.fire)) { DT = 1 / 60; try { for (; i + 1 < n; i += 2) this.tick(); } finally { DT = 1 / 120; } this.dbl = i > 0 && i === n; } for (; i < n; i++) this.tick(); if (n) this.wide = this.dbl; const ms = performance.now() - t; if (this.auto && n) { const c = ms / n * 2 * (this.dbl ? this.w.subN < 4 ? 2.1 : 1.8 : 1); this.load += (c - this.load) * 0.03; this.unit += (c / (this.w.humans.length + 3) - this.unit) * 0.01; // ціна кадру, якби крок був звичайний
-      if ((this.lt = (this.lt || 0) + n) > (this.load > 10 ? 60 : 180)) { this.lt = 0; if (this.load > 7 && this.budget > 2) this.budget = Math.max(2, this.budget - (this.load > 10 ? 3 : 1)); else if (this.load < 3.8 && this.budget < 9) this.budget++; } } return ms; } // повних людей стільки, скільки тягне пристрій
+     const t = performance.now(); let i = 0; this.dbl = false; if (this.half || (this.over && !this.test && !this.drag && !this.fire)) { DT = 1 / 60; try { for (; i + 1 < n; i += 2) this.tick(); } finally { DT = 1 / 120; } this.dbl = i > 0 && i === n; } for (; i < n; i++) this.tick(); if (n) this.wide = this.dbl; const ms = performance.now() - t; if (this.auto && n) { const c = ms / n * 2 * (this.dbl ? this.w.subN < 4 ? 2.1 : 1.8 : 1); this.load += (c - this.load) * 0.03; this.raw += (ms / n * 2 - this.raw) * 0.03; this.late = this.late * 0.994 + (ms / n * 2 > 12 ? 1 : 0); this.unit += (c / (this.w.humans.length + 3) - this.unit) * 0.01; // ціна кадру, якби крок був звичайний
+      if ((this.lt = (this.lt || 0) + n) > (this.load > 6 ? 60 : 180)) { this.lt = 0; if (this.load > 4.5 && this.budget > 2) this.budget = Math.max(2, this.budget - (this.load > 6 ? 3 : 1)); else if (this.load < 3 && this.budget < 9) this.budget++; } } return ms; } // повних людей стільки, скільки тягне пристрій
   // ---- знімок світу для малювання: плоский масив чисел
   static BF = 10; // чисел на тіло
   write(F) {
     let o = 0; const body = b => { const p = b.p, q = b.q, v = b.v; F[o] = p[0]; F[o + 1] = p[1]; F[o + 2] = p[2]; F[o + 3] = q[0]; F[o + 4] = q[1]; F[o + 5] = q[2]; F[o + 6] = q[3]; F[o + 7] = v[0]; F[o + 8] = v[1]; F[o + 9] = v[2]; o += 10; }, T = this.truck, BL = LEVEL.balls;
     F[o++] = this.humans.length; F[o++] = BL.length; F[o++] = LEVEL.ballN || 0; for (const x of [T.x, T.z, T.yaw, T.speed, T.steer, T.spin, T.pitch, T.roll, T.braking ? 1 : 0]) F[o++] = x; for (const b of this.level) body(b); for (const b of BL) body(b);
-    for (const h of this.humans) { const n = h.nm; F[o++] = (h.off ? 1 : 0) | (h.kin ? 2 : 0) | (h.fz ? 4 : 0) | (n.fire ? 8 : 0) | (n.zap ? 16 : 0) | (h.gun ? 32 : 0) | (h.shown ? 64 : 0) | (n.drunk ? 128 : 0); F[o++] = STATES.indexOf(h.state); F[o++] = h.com[0]; F[o++] = h.com[1]; F[o++] = h.com[2]; F[o++] = h.vel[0]; F[o++] = h.vel[1]; F[o++] = h.vel[2]; F[o++] = h.gy; F[o++] = h.yaw; F[o++] = h.calm; F[o++] = h.stun; F[o++] = n.health; F[o++] = h.steps; if (!h.off && !h.fz && (h.shown || !h.kin)) for (const b of h.b) body(b); }
+    for (const h of this.humans) { const n = h.nm; if (h.kin && !h.off && h !== this.me && this.sees(h) && !h.kin.shown) h.posed(); F[o++] = (h.off ? 1 : 0) | (h.kin ? 2 : 0) | (h.fz ? 4 : 0) | (n.fire ? 8 : 0) | (n.zap ? 16 : 0) | (h.gun ? 32 : 0) | (h.shown ? 64 : 0) | (n.drunk ? 128 : 0); F[o++] = STATES.indexOf(h.state); F[o++] = h.com[0]; F[o++] = h.com[1]; F[o++] = h.com[2]; F[o++] = h.vel[0]; F[o++] = h.vel[1]; F[o++] = h.vel[2]; F[o++] = h.gy; F[o++] = h.yaw; F[o++] = h.calm; F[o++] = h.stun; F[o++] = n.health; F[o++] = h.steps; if (!h.off && !h.fz && (h.shown || !h.kin)) for (const b of h.b) body(b); }
     return o;
   }
   read(F, dt = 1 / 60) { // те саме у зворотний бік: дзеркало в основному потоці; старе положення стає початком відрізка (p0), нове — кінцем (p); перенесеного на нове місце не тягнемо через весь полігон
@@ -2456,13 +2492,13 @@ class Sim {
   }
   shapes() { if (!this.stale) return; this.stale = false; for (const b of this.w.bodies) if (!(b.human && b.human.off)) for (const s of b.shapes) s.update(); } // форми дзеркала потрібні лише променям і скелету
   static size(n) { return 12 + 100 * Sim.BF + n * (14 + 12 * Sim.BF); }
-  info(dbg) { const m = this.me, g = this.drag, ft = h => h.feet.map(f => ({ swing: f.swing, to: Array.from(f.to), plant: Array.from(f.plant), F: f.F ? Array.from(f.F) : null })), o = { sub: m.sub, want: [m.want[0], m.want[1]], icp: Array.from(m.icp), feet: ft(m), fwd: Array.from(m.fwd), left: Array.from(m.left), drag: g && g.a ? { a: g.a, t: g.t } : null, subN: this.w.subN, full: this.w.humans.length, far: this.w.far.length, budget: this.budget, test: this.test ? 1 + this.ctx.o.length : 0 };
+  info(dbg) { const m = this.me, g = this.drag, ft = h => h.feet.map(f => ({ swing: f.swing, to: Array.from(f.to), plant: Array.from(f.plant), F: f.F ? Array.from(f.F) : null })), o = { sub: m.sub, want: [m.want[0], m.want[1]], icp: Array.from(m.icp), feet: ft(m), fwd: Array.from(m.fwd), left: Array.from(m.left), drag: g && g.a ? { a: g.a, t: g.t } : null, subN: this.w.subN, full: this.w.humans.length, far: this.w.far.length, budget: this.budget, over: this.over, test: this.test ? 1 + this.ctx.o.length : 0 };
     if (dbg) o.dbg = this.w.humans.map(h => ({ id: h.id, icp: Array.from(h.icp), grf: h.grf ? Array.from(h.grf) : null, feet: ft(h), hold: h.hold.map(j => j ? Array.from(add(j.A.p, qrot(j.A.q, j.la))) : null), sup: (h.sup_ || []).slice(0, h.sn).map(q => ({ part: q.b.part, f: Array.from(q.f), at: Array.from(q.at) })) })); return o; }
   adopt(info) { for (const h of this.humans) { h.kin = null; h.fz = 0; if (!h.off) { h.sleep(false); h.teleport(h.com[0], Math.max(h.gy, -0.2), h.com[2], h.yaw); } } this.sync(); void info; } // потік зник: дзеркало далі рахує саме
 }
 const STATES = ['stand', 'fall', 'down', 'getup', 'kneel', 'climb', 'hang', 'swim'];
 function simWorker() { // тіло окремого потоку: сам рахує короткими порціями (1/60 с) і після кожної віддає знімок; між порціями встигає почути свіже керування
-  const sim = new Sim({ auto: true }), pool = [], ch = new MessageChannel(); let owe = 0, on = false, t = 0, C = 2, dbg = false, err = null, last = 0; const bad = x => { err = String(x && x.stack || x); };
+  const sim = new Sim({ auto: true }); sim.w.lazy = true; const pool = [], ch = new MessageChannel(); let owe = 0, on = false, t = 0, C = 2, dbg = false, err = null, last = 0; const bad = x => { err = String(x && x.stack || x); };
   const go = () => {
     if (owe < C) { on = false; return; } owe -= C; t += C; last = 0; try { last = sim.run(C); } catch (x) { bad(x); }
     let b = pool.pop(); const need = Sim.size(sim.humans.length) * 4; if (!b || b.byteLength < need) b = new ArrayBuffer(need); sim.write(new Float32Array(b)); const ev = sim.ev; sim.ev = []; self.postMessage({ buf: b, t, n: C, ms: last, ev, info: sim.info(dbg), wasm: !!WK, err }, [b]); err = null;
@@ -2473,13 +2509,15 @@ function simWorker() { // тіло окремого потоку: сам рах�
     owe = Math.min(owe + m.n, 6); if (!on && owe >= C) { on = true; go(); } // не встигає — світ сповільнюється, а не копить борг
   }; try { sim.warm(); } catch (x) { bad(x); } self.postMessage({ ready: true, wasm: !!WK, err });
 }
-class Clock { // годинник показу: екран рівномірно йде між готовими знімками й тримається позаду останнього рівно настільки, наскільки потік запізнюється
-  constructor() { this.rt = 0; this.want = 0; this.r = 1; this.w = []; this.idle = 0; this.was = 0; }
+class Clock { // годинник показу: екран рівномірно йде між готовими знімками й тримається позаду останнього з запасом на довгі кроки
+  constructor() { this.rt = 0; this.want = 0; this.r = 1; this.w = []; this.idle = 0; this.was = 0; this.E = 1e9; this.v = 1; this.h = 0; this.g = 0; }
   frame(st, TL) { // st — скільки тіків мало минути за кадр, TL — час останнього готового знімка
-    const W = this.w; this.idle = TL === this.was ? this.idle + st : 0; this.was = TL; if (this.idle > 8) { W.length = 0; return this.rt = Math.min(TL, this.rt + st * this.r); } // разова затримка — ще не «світ повільніший»: міру швидкості не псуємо
-    if (TL - this.rt > 14 || TL < this.rt) { W.length = 0; this.rt = Math.max(TL - 4, TL < this.rt ? TL : 0); } this.want += st; W.push([this.want, TL]); if (W.length > 45) W.shift(); const n = this.want - W[0][0]; if (n > 12) this.r += (clamp((TL - W[0][1]) / n, 0.2, 1) - this.r) * 0.2;
-    let e = 1e9; for (const q of W) e = Math.min(e, q[1] - q[0] - (1 - this.r) * (this.want - q[0])); e -= this.rt + st * this.r - this.want + 0.2; // найменший запас за останні 0,7 с
-    return this.rt = Math.min(TL, this.rt + st * Math.min(1.25, this.r + clamp(e * 0.15, -0.35 * this.r, 0.5)));
+    // затримався сам екран (st велике) — потік тут ні до чого, запасу через це не додаємо
+    const W = this.w; this.idle = TL === this.was ? this.idle + st : 0; this.was = TL; if (this.idle > 8) { W.length = 0; this.E = 1e9; this.v = this.r; return this.rt = Math.min(TL, this.rt + st * this.r); } // разова зупинка — ще не «світ повільніший»: міру швидкості не псуємо
+    if (TL - this.rt > 18 || TL < this.rt) { W.length = 0; this.E = 1e9; this.rt = Math.max(TL - 4, TL < this.rt ? TL : 0); } this.want += st; if (st > 4.5) this.g = 4; if (this.g > 0) { this.g--; return this.rt = Math.min(TL, this.rt + st * this.v); } W.push([this.want, TL]); if (W.length > 45) W.shift(); const n = this.want - W[0][0]; if (n > 12) this.r += (clamp((TL - W[0][1]) / n, 0.2, 1) - this.r) * 0.2; const R = this.r > 0.96 ? 1 : this.r;
+    // E — найпізніше, на скільки знімок запізнювався останнім часом: запізнення запам'ятовується одразу, а забувається аж за 6 с спокою, тож наступний довгий крок уже не видно
+    let m = 1e9; for (const q of W) m = Math.min(m, q[1] - q[0] - (1 - R) * (this.want - q[0])); this.E -= (1 - R) * st; this.h += st; if (m < this.E + 0.4) this.h = 0; if (m < this.E) this.E = m; else if (this.h > 720) this.E += (m - this.E) * st / 240; this.E = Math.max(this.E, m - 5); const e = this.E - (this.rt + st * R - this.want + 0.2);
+    const v = R + clamp(e * 0.08, -0.25 * R, 0.35); this.v += clamp(v - this.v, -0.06 * st, 0.06 * st); return this.rt = Math.min(TL, this.rt + st * clamp(this.v, 0, 1.25)); // швидкість показу міняється плавно: наздоганяти стрибком не можна
   }
 }
 // ============================================================================
@@ -2638,7 +2676,7 @@ function buildScene(scene, renderer) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 s;
 void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(vec3(.72,.77,.79),vec3(.34,.50,.60),smoothstep(0.,.7,h));float a=max(dot(n,s),0.);c+=vec3(1.,.9,.7)*(pow(a,8.)*.10+pow(a,80.)*.35)+vec3(5.,4.6,4.)*smoothstep(.9992,.9997,a);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
-}` })); sky.renderOrder = -10; scene.add(sky); scene.fog = new THREE.Fog(HAZE, 45, 150);
+}` })); sky.renderOrder = 5; scene.add(sky); scene.fog = new THREE.Fog(HAZE, 45, 150);
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); const gr = new THREE.Mesh(new THREE.CircleGeometry(150, 24), new THREE.MeshBasicMaterial({ color: 0x8b9396 })); gr.rotation.x = -Math.PI / 2; gr.position.y = -3; es.add(gr); scene.environment = pm.fromScene(es, 0.03).texture; scene.environmentIntensity = 0.75;
   const sun = new THREE.DirectionalLight(0xfff0dc, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -13; sc.right = sc.top = 13; sc.near = 5; sc.far = 75; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; scene.add(sun, sun.target); scene.add(new THREE.HemisphereLight(0xdbe8ee, 0x9aa0a0, 0.5)); S.sun = sun;
   // --- земля, край, вода
@@ -2723,8 +2761,9 @@ function start(saved) {
   let ac = null, mute = false, out, nb; const audio = () => { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0.05; s.connect(f).connect(g).connect(out); s.start(); const o = ac.createOscillator(), of = ac.createBiquadFilter(); eng = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 45; of.type = 'lowpass'; of.frequency.value = 180; eng.gain.value = 0; o.connect(of).connect(eng).connect(out); o.start(); eng.o = o; } catch (e) { ac = null; } }; let eng = null;
   const fx = new Effects(scene);
   const near = p => clamp(1.25 - cam.position.distanceTo(_v1.set(p[0], p[1], p[2])) / 22, 0, 1);
-  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), n = ac.currentTime; s.buffer = nb; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + t); s.connect(b).connect(g).connect(out); s.start(n, Math.random() * 0.8, t + 0.02); };
-  const thud = (v, f = 85) => { if (!ac || mute || v < 0.01) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.frequency.setValueAtTime(f * 1.7, n); o.frequency.exponentialRampToValueAtTime(f * 0.5, n + 0.13); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + 0.2); o.connect(g).connect(out); o.start(n); o.stop(n + 0.22); };
+  let vT = 0, vN = 0; const voice = v => { if (last - vT > 80) { vT = last; vN = 0; } return ++vN <= (v > 0.35 ? 12 : 6); };
+  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004 || !voice(v)) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), n = ac.currentTime; s.buffer = nb; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + t); s.connect(b).connect(g).connect(out); s.start(n, Math.random() * 0.8, t + 0.02); };
+  const thud = (v, f = 85) => { if (!ac || mute || v < 0.01 || !voice(v)) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.frequency.setValueAtTime(f * 1.7, n); o.frequency.exponentialRampToValueAtTime(f * 0.5, n + 0.13); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + 0.2); o.connect(g).connect(out); o.start(n); o.stop(n + 0.22); };
   const EV = { // події симуляції: звук, спалахи, підсумки випробувань
     step(p, s) { const v = near(p) * clamp(0.05 + s * 0.035, 0, 0.3); noise(650 + Math.random() * 300, 1.1, 0.07, v); thud(v * 0.7, 70); }, shot(m, hit) { const v = near(m.p); noise(1500, 0.6, 0.12, 0.6 * v); thud(0.5 * v, 110); fx.shot(m, hit); if (hit) spark(hit.p); }, hit(p) { const v = p ? near(p) : 1; thud(0.5 * v, 95); noise(900, 0.7, 0.09, 0.3 * v); }, spark: p => spark(p),
     bang(b) { noise(1700, 0.7, 0.08, b ? 0.5 : 0.35); if (b) thud(0.5, 120); }, ball: () => noise(420, 0.6, 0.16, 0.2), boom(p) { fx.boom(p); thud(1, 48); noise(220, 0.5, 0.7, 0.9, 'lowpass'); }, shotgun() { noise(900, 0.5, 0.2, 0.7); thud(0.7, 70); }, taser: () => noise(3200, 3, 0.25, 0.3), arc: (id, o) => fx.arc(humans[id], o),
@@ -2784,19 +2823,24 @@ function start(saved) {
   let liteSet = false, shadows = true; const setShadows = v => { shadows = v; S.sun.castShadow = v; $('shd').setAttribute('aria-pressed', v); }; on('shd', () => setShadows(!shadows)); if (phone) setShadows(false);
   let resQ = false; const setRes = v => { res = v; PR = prMax() * res; resQ = true; }, applyRes = () => { resQ = false; renderer.setPixelRatio(PR); size(); };
   // хто потрапляє в кадр, вирішує камера; решту (фізика, запис ходи чи сон) — симуляція
-  const cdir = new THREE.Vector3(), view = () => { cam.getWorldDirection(cdir); const half = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3); return { p: cam.position.toArray(), d: cdir.toArray(), c: Math.cos(half) }; };
+  const cdir = new THREE.Vector3(), cwas = new THREE.Vector3(); let turnT = 0; const view = () => { cam.getWorldDirection(cdir); const T = performance.now(), da = cwas.lengthSq() ? cwas.angleTo(cdir) : 0, w = da / clamp((T - turnT) / 1000, 0.004, 0.1); cwas.copy(cdir); turnT = T; const half = Math.min(2.2, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3 + Math.min(0.8, w * 0.12)); // що швидше крутиться камера, то ширше беремо: сусіди готові до того, як увійдуть у кадр
+    return { p: cam.position.toArray(), d: cdir.toArray(), c: Math.cos(half) }; };
   const looks = (a, sdt) => { cast_(); crowd.begin(); for (const p of puppets) { const h = p.h; if (h.off || h.fz || !(h === me || h.shown)) { if (p.skin) p.skin.root.visible = false; continue; } if (p.skin) p.skin.root.visible = true; const d = cam.position.distanceTo(_v1.set(h.com[0], h.com[1], h.com[2])); p.low = d > (phone ? p.low ? 5.5 : 6.5 : p.low ? 8 : 9); p.update(a, sdt, crowd); } crowd.end(); };
   // лічильник і автопідбір роздільності
   const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, want: 0, last: 1e9, fails: 0, good: 0, lock: false }, perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = p.style.left = p.style.maxWidth = ''; if (!p.hidden && !phone) { const l = $('top').getBoundingClientRect().right + 12, g = $('more').getBoundingClientRect().left - 12 - l; if (g > 360) { p.style.maxWidth = g + 'px'; p.style.left = l + g / 2 + 'px'; } else p.style.top = Math.round(r.bottom + 8) + 'px'; } }, showPerf = v => { $('perf').hidden = !v; perfAt(); $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
   const gl = renderer.getContext(), TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let tq = null, tqOn = false, gpu = -1; const render = () => { if (TQ && tq && !tqOn && gl.getQueryParameter(tq, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(TQ.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(tq, gl.QUERY_RESULT) / 1e6; gpu = gpu < 0 ? v : gpu + (v - gpu) * 0.2; } gl.deleteQuery(tq); tq = null; } if (TQ && !tq && !$('perf').hidden && frames % 8 === 0) { tq = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, tq); tqOn = true; } renderer.render(scene, cam); if (tqOn) { gl.endQuery(TQ.TIME_ELAPSED_EXT); tqOn = false; } };
   const minR = () => clamp(0.8 / prMax(), 0.55, 0.8);
+  const HL = [], hs = { js: 0, rd: 0, rz: false, T: 16.7, G: [], gp: 0, al: 0 }, note = (why, ms) => { HL.push([last, why, ms]); if (HL.length > 200) HL.shift(); if (why !== 'фізика') hs.al++; if (why === 'відеочип') hs.gp++; };
+  const hitch = gap => { // чому попередній кадр затримався: свій код, зміна роздільності, інша робота браузера чи відеочип
+    if (gap < 2) return; const G = hs.G; G.push(gap); if (G.length > 50) { G.sort((a, b) => a - b); hs.T = clamp(G[25], 4, 17.5); G.length = 0; } const T = hs.T; if (gap < T * 1.6 || gap > 600 || frames < 90) return; note(hs.rz ? 'зміна роздільності' : hs.js > T * 0.65 ? hs.rd > hs.js / 2 ? 'малювання' : 'код кадру' : performance.now() - last > T * 0.6 ? 'браузер' : 'відеочип', gap);
+  }, journal = () => { while (HL.length && HL[0][0] < last - 30000) HL.shift(); if (!HL.length) return 'просадок за 30 с немає'; const g = {}; let m = 0; for (const [, w, ms] of HL) { g[w] = (g[w] || 0) + 1; m = Math.max(m, ms); } return 'просадок за 30 с: ' + HL.length + ' (' + Object.entries(g).sort((a, b) => b[1] - a[1]).map(([w, n]) => w + ' ' + n).join(', ') + '; найдовша ' + m.toFixed(0) + ' мс)'; };
   const JL = [], jolts = () => { JL.push([froze / pf.n * 100, peak]); froze = peak = 0; if (JL.length > 5) JL.shift(); return 'ривки ' + Math.max(...JL.map(q => q[0])).toFixed(0) + '% · найдовший крок ' + Math.max(...JL.map(q => q[1])).toFixed(0) + ' мс · '; }; // найгірше за останні ~4 с: щоб удар устиг потрапити на знімок
   const perf = now => {
     if (!pf.t0 || now - pf.t0 > 3000) { Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0, want: 0 }); return; } if (++pf.n < 45) return; const f = (now - pf.t0) / pf.n, ph = pf.phys / pf.n, dr = pf.draw / pf.n, busy = remote ? dr : ph + dr;
-    if (!$('perf').hidden) perfAt(), $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · світ ' + Math.min(100, Math.round(pf.ticks / Math.max(1, pf.want) * 100)) + '% · ' + (remote ? jolts() : '') + 'фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · відеочип ' + (gpu < 0 ? 'невідомо' : gpu.toFixed(1) + ' мс') + ' · роздільність ' + Math.round(res * 100) + '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info ? info.full + '+' + info.far : world.humans.length + '+' + world.far.length) + ' · підкроків ' + world.subN + ((remote ? wasmW : WK) ? ' · WASM' : ' · JS') + (remote ? ' · окремий потік' : '');
+    if (!$('perf').hidden) $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · ' + journal() + ' · світ ' + Math.min(100, Math.round(pf.ticks / Math.max(1, pf.want) * 100)) + '% · ' + (remote ? jolts() : '') + 'фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · відеочип ' + (gpu < 0 ? 'невідомо' : gpu.toFixed(1) + ' мс') + ' · роздільність ' + Math.round(res * 100) + '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info ? info.full + '+' + info.far : world.humans.length + '+' + world.far.length) + (info && info.over ? ' · ощадно' : '') + ' · підкроків ' + world.subN + ((remote ? wasmW : WK) ? ' · WASM' : ' · JS') + (remote ? ' · окремий потік' : '');
     if (frames > 120) {
       if (pf.down) { pf.down = false; if (f > pf.last * 0.96 ? ++pf.fails >= 2 : (pf.fails = 0, res <= minR() + 0.01 && f > pf.f0 * 0.88)) { pf.lock = true; setRes(1); } } // роздільність не допомагає: справа не у відеочипі
-      if (f > 18.8 && busy < 13 && !pf.lock && res > minR() + 0.01) { if (res > 0.99) pf.f0 = f; pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(minR(), res * 0.86)); }
+      pf.bad = f > 17.6 ? (pf.bad || 0) + 1 : 0; const chip = hs.gp * 2 >= hs.al; hs.gp = hs.al = 0; if ((f > 18.8 || pf.bad > 1) && chip && busy < 13 && !pf.lock && res > minR() + 0.01) { if (res > 0.99) pf.f0 = f; pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(minR(), res * 0.86)); }
       else if (f < 17.4 && res < (pf.cap || 1)) { if (++pf.good > 6) { pf.good = 0; pf.up = true; setRes(Math.min(pf.cap || 1, res * 1.1)); } } else { pf.good = 0; if (f < 17.4) pf.up = false; }
       if (!lite && !liteSet && f > 22 && (busy > 13 || res <= minR() + 0.01) && ++pf.slow > 3) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } else if (f <= 22) pf.slow = 0;
     } Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0, want: 0 });
@@ -2843,18 +2887,18 @@ function start(saved) {
     if (remote) {
       waitT += dt; if (waitT > (remote.ready ? 3 : 8)) local('немає відповіді');
       else {
-        if (remote.ready) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const bufs = back.splice(0); remote.postMessage({ n, c: ts < 0.9 ? 1 : 2, in: input(), view: view(), cmds, bufs, dbg: debug }, bufs); cmds = []; } else acc = Math.min(acc, 7 * DT);
+        if (remote.ready) { let n = 0; while (acc >= DT / 2 && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const bufs = back.splice(0); remote.postMessage({ n, c: ts < 0.9 ? 1 : 2, in: input(), view: view(), cmds, bufs, dbg: debug }, bufs); cmds = []; } else acc = Math.min(acc, 7 * DT);
         if (!clock && got.length) { clock = new Clock(); clock.rt = tB = got[0].t - got[0].n; } // знімки чекають свого часу; події звучать разом із кадром, якому належать
-        if (clock) { const o = clock.rt, st = dt * ts / DT, t = clock.frame(st, got.length ? got[got.length - 1].t : tB); if (t - o < st * 0.25) froze++; while (got.length && t > tB) { const m = got.shift(); sim.read(new Float32Array(m.buf), m.n * DT); tA = tB; tB = m.t; applyInfo(m.info); events(m.ev); back.push(m.buf); } alpha = tB > tA ? clamp((t - tA) / (tB - tA), 0, 1) : 1; }
+        if (clock) { const o = clock.rt, st = dt * ts / DT, t = clock.frame(st, got.length ? got[got.length - 1].t : tB); if (t - o < st * 0.25) { froze++; if (frames > 90) note('фізика', wms); } while (got.length && t > tB) { const m = got.shift(); sim.read(new Float32Array(m.buf), m.n * DT); tA = tB; tB = m.t; applyInfo(m.info); events(m.ev); back.push(m.buf); } alpha = tB > tA ? clamp((t - tA) / (tB - tA), 0, 1) : 1; }
         pf.phys += wms; wms = 0; return; }
     }
     sim.in = input(); sim.view = view(); let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; pf.ticks += n; pf.phys += sim.run(n); alpha = sim.mix(clamp(acc / DT, 0, 1)); const L = sim.ev; sim.ev = []; events(L);
   };
   // ---- кадр
   let calmQ = -1;
-  let acc = 0, last = performance.now(), slowF = 0, frames = 0, sub_ = '', subT = 0; const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 55; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { size(); renderer.render(scene, cam); }); size(); // без чорного кадру
+  let acc = 0, last = performance.now(), slowF = 0, frames = 0, sub_ = '', subT = 0; const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 55; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { size(); perfAt(); renderer.render(scene, cam); }); size(); // без чорного кадру
   function frame(now, force) {
-    const dt = force || Math.min(0.05, (now - last) / 1000); last = now; ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); acc += dt * ts; pf.want += (last - (pf.seen || last)) * 0.12 * ts; pf.seen = last; advance(dt); syncBalls(); const a = alpha, sdt = dt * ts; S.t.value += sdt;
+    const js0 = performance.now(), gap = now - last, dt = force || Math.min(0.05, gap / 1000); last = now; if (!force) hitch(gap); hs.rz = resQ; ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); acc += dt * ts; pf.want += (last - (pf.seen || last)) * 0.12 * ts; pf.seen = last; advance(dt); syncBalls(); const a = alpha, sdt = dt * ts; S.t.value += sdt;
     looks(a, sdt); guns.update(a); if (remote) for (const h of humans) if (h.nm.fire && !h.off) { sim.shapes(); break; } for (const o of S.viz) { const { b, m, u } = o; if (u) u.value -= b.v[2] * sdt; const p = b.p, q = b.q, c = b.p0, d = b.q0, k = o.k || (m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false, o.k = [NaN, 0, 0, 0, 0, 0, 0]); if (k[0] === p[0] && k[1] === p[1] && k[2] === p[2] && k[3] === q[0] && k[4] === q[1] && k[5] === q[2] && k[6] === q[3] && c[0] === p[0] && c[1] === p[1] && c[2] === p[2] && d[0] === q[0] && d[1] === q[1] && d[2] === q[2]) { if (o.done) continue; o.done = true; } else o.done = false; k[0] = p[0]; k[1] = p[1]; k[2] = p[2]; k[3] = q[0]; k[4] = q[1]; k[5] = q[2]; k[6] = q[3]; lerpBody(b, a, m.position, m.quaternion); m.updateMatrix(); m.matrixWorld.copy(m.matrix); for (const x of m.children) { if (x.matrixAutoUpdate) { x.updateMatrix(); x.matrixAutoUpdate = false; } x.updateMatrixWorld(true); } for (const x of o.box) S.dyn.setMatrixAt(x.di, x.matrixWorld); if (o.box.length) S.dyn.instanceMatrix.needsUpdate = true; } // нерухоме не перераховується fx.update(sdt, world.humans, renderer.domElement.height * 1.0); for (let i = balls.length - 1; i >= 0; i--) { const { b, m } = balls[i]; if (b.dead) { scene.remove(m); balls.splice(i, 1); } else lerpBody(b, a, m.position, m.quaternion); }
     { lerpBody(truck.b, a, tm.G.position, tm.G.quaternion); for (const w of tm.wheels) { w.p.position.set(w.x, 0.37, w.z).applyQuaternion(tm.G.quaternion).add(tm.G.position); w.p.quaternion.copy(tm.G.quaternion); if (w.z > 0) w.p.rotateY(truck.steer); w.w.rotation.x = truck.spin; } tm.G.rotateX(-truck.pitch); tm.G.rotateZ(truck.roll); tm.tl.emissiveIntensity = truck.braking ? 3 : 0.35; if (eng) { eng.o.frequency.value = 38 + truck.speed * 6; eng.gain.value += (near(truck.b.p) * (0.10 + truck.speed * 0.012) - eng.gain.value) * 0.1; } }
     // камера: м'яко їде за грудьми, не заходить у стіни
@@ -2864,14 +2908,14 @@ function start(saved) {
     for (let i = sp.length - 1; i >= 0; i--) { const q = sp[i]; q.t += dt; q.m.scale.setScalar(1 + q.t * 9); q.m.material.opacity = 1 - q.t / 0.28; if (q.t > 0.28) { q.m.visible = false; sp.splice(i, 1); spFree.push(q); } }
     { const g = remote ? info && info.drag : sim.drag; rope.visible = dotM.visible = !!(drag && g && g.a); if (rope.visible) { ropeG.attributes.position.array.set([...g.a, ...g.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...g.a); } }
     if (debug) drawDebug(); if (!$('panel').hidden && frames % 2 === 0) plot();
-    if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; { const q = Math.round(me.calm * 100); if (q !== calmQ) { calmQ = q; const st = $('calm').style; st.transform = 'scaleX(' + q / 100 + ')'; st.background = q < 35 ? '#c8412d' : q < 75 ? '#e0a126' : '#1f6f78'; } }
-    if (frames % 12 === 0) syncLab(); if (resQ) applyRes(); const rd0 = performance.now(); render(); pf.draw += performance.now() - rd0; frames++;
+    if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; if (frames % 6 === 0) { const q = Math.round(me.calm * 100); if (q !== calmQ) { calmQ = q; const st = $('calm').style; st.transform = 'scaleX(' + q / 100 + ')'; st.background = q < 35 ? '#c8412d' : q < 75 ? '#e0a126' : '#1f6f78'; } }
+    if (frames % 12 === 0) syncLab(); if (resQ) applyRes(); const rd0 = performance.now(); render(); hs.rd = performance.now() - rd0; pf.draw += hs.rd; hs.js = performance.now() - js0; frames++;
     if (!force) perf(now);
   }
   Object.assign(window.game, { TESTS, spark, renderer, scene, setLite, setRes, setShadows, showPerf, wakeAll: () => sim.wakeAll(), cast: n => { crowdN = n; picked = true; cast(); }, sim, send, local, remote: () => remote, info: () => info, humans, world, startTest, blast, frame, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
   { const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); try { renderer.compile(scene, cam); } catch (e) { } for (const o of hid) o.visible = false; } // шейдери зібрано заздалегідь: перший постріл не смикає кадр
   setTool('hand'); if (remote && !remote.ready) $('loadmsg').textContent = 'Розминаю стікманів…'; else opened(); // картинка готова, а потік ще прогріває код
-  if (!/[#&]test/.test(location.hash)) renderer.setAnimationLoop(t => frame(t));
+  if (!/[#&]test/.test(location.hash)) { const D = []; let was = 0, skip = 1, c = 0; renderer.setAnimationLoop(t => { if (phone) { D.push(t - was); was = t; if (D.length > 60) { D.sort((a, b) => a - b); const k = D[30] > 2 && D[30] < 9.5 ? Math.round(16.67 / D[30]) : 1; if (k !== skip) { skip = k; hs.G.length = HL.length = 0; hs.T = 16.7; } D.length = 0; } if (skip > 1 && ++c % skip) return; } frame(t); }); }
 }
 const boot = d => requestAnimationFrame(() => setTimeout(() => { try { start(d); } catch (e) { console.error(e); $('loadmsg').textContent = 'Не вдалося запустити: ' + e.message + '. Потрібен браузер із WebGL 2.'; } }, 30));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
