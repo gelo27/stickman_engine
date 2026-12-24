@@ -30,14 +30,14 @@ Object.assign(Human.prototype, {
     for (const j of this.j) { j.mi.fill(0); j.pi.fill(0); for (const r of j.rows) r.acc = 0; set4(j.prev, qmul(qconj(j.A.q), j.B.q)); set4(j.tq, j.prev); }
     this.measure(); set3(this.pvel, this.vel); this.b.forEach((b, i) => set3(this.pv[i], b.v)); this.vp && set3(this.vp, this.vel); this.vr && (this.vr[0] = k.vx, this.vr[1] = k.vz); this.vt[0] = k.vx; this.vt[1] = k.vz; this.state = 'stand'; this.sub = ''; this.st = 0; this.bst = ''; this.bdt = this.bk = 0; this.calm = 1; this.stun = this.react = 0; this.jolt = 0; this.gy = k.gy; this.noSup = this.airT = this.jumpT = 0; this.gath = null; this.yawV = 0; this.modeT = 0;
     const sw = k.w > 0.35 ? CLIP.sw[Math.floor((k.ph - Math.floor(k.ph)) * CLIP.NF) % CLIP.NF] : 0; for (const f of this.feet) { const p = this.sole(f); f.swing = false; f.yaw = this.yaw; f.goal = null; f.since = 0.3; f.gb = this.w.ground; set3(f.plant, V(p[0], k.gy, p[2])); set3(f.pos, f.plant); if (!(sw >> f.i & 1)) { f.b.tipT = f.b.touch = 0; this.last = 1 - f.i; } } if (sw) this.last = sw === 1 ? 1 : 0;
-    const w = this.w, i = w.far.indexOf(this); if (i >= 0) w.far.splice(i, 1); if (!w.humans.includes(this)) w.humans.push(this);
+    const w = this.w, i = w.far.indexOf(this); if (i >= 0) w.far.splice(i, 1); if (!w.humans.includes(this)) w.humans.push(this); w.sim && w.sim.park();
   },
   kinStep(dt, w) { // раз на тік: рух, а поза — лише якщо людину видно
     const k = this.kin, l = hyp(this.want[0], this.want[1]), m = l > CLIP.v * 1.15 ? CLIP.v * 1.15 / l : 1, ax = this.want[0] * m - k.vx, az = this.want[1] * m - k.vz, a = hyp(ax, az), q = a > 2.6 * dt ? 2.6 * dt / a : 1; k.vx += ax * q; k.vz += az * q; const v = hyp(k.vx, k.vz), y0 = this.yaw;
     const ty = v > 0.25 ? Math.atan2(k.vx, k.vz) : this.face ?? null; this.yaw = ty === null ? this.yaw : wrapPi(this.yaw + clamp(wrapPi(ty - this.yaw) * 6, -3.2, 3.2) * dt); k.yv = wrapPi(this.yaw - y0) / dt; this.com[0] += k.vx * dt; this.com[2] += k.vz * dt; this.vel[0] = k.vx; this.vel[1] = 0; this.vel[2] = k.vz; this.t += dt;
     k.ph += v * dt / CLIP.stride; k.w += (clamp(v / CLIP.v * 1.05, 0, 1) - k.w) * damp(7, dt); if (k.from && (k.e += dt / 0.35) >= 1) k.from = null; this.com[1] = k.gy + 0.97; this.steps = this.steps | 0;
     if (!this.shown) { k.shown = false; return; }
-    kinPose(k, this.com[0], this.com[2], this.yaw, k.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; for (let j = 0; j < 3; j++) b.p[j] = _pa[o + j]; for (let j = 0; j < 4; j++) b.q[j] = _pa[o + 3 + j]; if (!k.shown) { set3(b.p0, b.p); set4(b.q0, b.q); } } k.shown = true; this.shp = -1;
+    kinPose(k, this.com[0], this.com[2], this.yaw, k.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; set3(b.p0, b.p); set4(b.q0, b.q); for (let j = 0; j < 3; j++) b.p[j] = _pa[o + j]; for (let j = 0; j < 4; j++) b.q[j] = _pa[o + 3 + j]; if (!k.shown) { set3(b.p0, b.p); set4(b.q0, b.q); } } k.shown = true; this.shp = -1;
   },
   shapesNow() { if (this.shp === this.w.time) return; this.shp = this.w.time; if (this.kin && !this.kin.shown) { kinPose(this.kin, this.com[0], this.com[2], this.yaw, this.kin.ph, _pa); for (let i = 0; i < NB; i++) { const b = this.b[i], o = i * 7; for (let j = 0; j < 3; j++) b.p[j] = _pa[o + j]; for (let j = 0; j < 4; j++) b.q[j] = _pa[o + 3 + j]; } } for (const b of this.b) for (const s of b.shapes) s.update(); },
 });
@@ -52,14 +52,18 @@ class Sim {
   // ---- люди
   ensure(n) { // створює людей до n; хто не потрібен — вимкнений (off)
     const w = this.w; n = Math.min(n, CROWD); while (this.humans.length < n) {
-      const i = this.humans.length, s = this.spots[i] || (this.spots[i] = this.freeSpot()), h = new Human(w, s[0], s[1], s[2], { lazy: 0.5 + (i % 5) * 0.25, kind: i % 2, swimT: i ? 45 : 0 }); this.humans.push(h); h.id = i; h.shown = true; h.modeT = 9; h.fast = 0;
+      const i = this.humans.length, s = this.spots[i] || (this.spots[i] = this.freeSpot()), h = new Human(w, s[0], s[1], s[2], { lazy: 0.5 + (i % 5) * 0.25, kind: i % 2, swimT: i ? 45 : 0 }); this.humans.push(h); h.parked = false; h.id = i; h.shown = true; h.modeT = 9; h.fast = 0;
       if (i) { const n = new Walker(h); n.h = h; h.npc = n; n.t = Math.random() * 4; this.npcs.push(n); }
       h.onStep = (f, s) => this.emit('step', f.plant.slice(), s); h.onShot = (m, hit) => this.emit('shot', { p: Array.from(m.p), d: Array.from(m.d) }, hit ? { t: hit.t, p: hit.p.slice() } : null); h.onHit = p => this.emit('hit', p ? Array.from(p) : null);
     }
   }
   freeSpot() { for (let k = 0; k < 200; k++) { const x = -13 + Math.random() * 27, z = QUAY + 4 + Math.random() * 22; if (this.flat(x, z, 0) && this.humans.every(h => hyp(h.com[0] - x, h.com[2] - z) > 1.4)) return [x, z, Math.random() * 6.28]; } return [(Math.random() - 0.5) * 16, 0, 0]; }
   flat(x, z, y) { for (const [a, b] of [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]) { const g = this.w.groundAt(x + a, z + b, y + 1.7, KG); if (Math.abs(g.y - y) > 0.03 || g.n[1] < 0.999 || g.mu < 0.3 || (g.body.im || g.body.moving)) return false; } const W = LEVEL.wind; return waterAt(x, z) < y - 0.2 && !(W && x > W.x0 && x < W.x1 && z > W.z0 && z < W.z1 + 1); }
-  sync() { const H = this.w.humans, F = this.w.far; H.length = F.length = 0; for (const h of this.humans) if (!h.off && !h.fz) (h.kin ? F : H).push(h); }
+  sync() { const H = this.w.humans, F = this.w.far; H.length = F.length = 0; for (const h of this.humans) if (!h.off && !h.fz) (h.kin ? F : H).push(h); this.park(); }
+  park() { // тіла й суглоби тих, хто не рахується, зовсім виходять зі світу: сотні сплячих тіл теж коштують часу
+    const w = this.w, out = h => h && (h.off || h.fz || h.kin); let ch = false; for (const h of this.humans) { const p = !!out(h); if (p !== !!h.parked) { h.parked = p; ch = true; } } if (!ch) return;
+    const B = w.bodies.filter(b => !b.human), J = w.joints.filter(j => !(j.own || (j.own = j.A.human && j.A.human === j.B.human && j.A.human.j.includes(j) || this.humans.some(h => h.root === j || h.rootC === j)))); for (const h of this.humans) if (!h.parked) { B.push(...h.b); J.push(...h.j, h.root, h.rootC); } w.bodies.length = w.joints.length = 0; for (const b of B) w.bodies.push(b); for (const j of J) w.joints.push(j);
+  }
   free(h) { h.kin && h.toBody(); if (h.fz) { h.fz = 0; h.sleep(false); this.sync(); } }
   wakeAll() { for (const h of this.humans) if (!h.off) this.free(h); this.hold = 90; }
   cast(n) { this.ensure(n); let out = false; this.humans.forEach((h, i) => { const off = i >= n; if (!!h.off === off) return; h.kin = null; h.off = off; h.nm.send('stopAllBehaviours'); freeAgent(h); h.release(); h.gun = false; this.home(h, i); out = out || off; }); if (out) { for (const h of this.humans) if (!h.off) { h.release(); h.foe = h.saving = null; } if (this.drag && this.drag.b.human && this.drag.b.human.off) this.drop(); } for (const h of this.humans) { if (h.kin) continue; if (h.off || h.fz) h.sleep(!!h.off); h.fz = 0; if (!h.off) h.sleep(false); } this.sync(); }
@@ -72,8 +76,8 @@ class Sim {
     for (let i = 0; i < L.length; i++) {
       const h = L[i], busy = h.agent || h.foe || h.gun || h.saving || h.holding || h.carry || h.towing || h.hasLoad || (this.test && this.ctx.o.includes(h)) || (this.drag && this.drag.b.human === h) || h.npc.fear > 0, near = h.d < 1.9 || (n < this.budget && h.d < (h.kin ? 10 : 12.5));
       const calm = h.kin || (h.state === 'stand' && h.calm > 0.92 && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < 0.15 && h.woundT <= 0 && !h.airT && h.noSup === 0 && !(h.threatW > 0) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2), ok = this.lodOn && this.hold <= 0 && !busy && calm;
-      if (!h.kin) h.brainN = h.d < 7 || !calm ? 2 : 3;
-      if (h.kin) { if (!ok || (near && h.modeT > 0.8)) h.toBody(); } else if (ok && !near && h.modeT > 0.8 && !h.fz) { if (this.flat(h.com[0], h.com[2], h.gy) && hyp(h.com[0] - T.x, h.com[2] - T.z) > 9) { h.toKin(); ch = true; } }
+      if (!h.kin) h.brainN = !calm || (h.d < 7 && this.load < 7) ? 2 : 3;
+      if (h.kin) { if (!ok || (near && h.modeT > 0.8)) h.toBody(); } else if (ok && !near && h.modeT > 0.8 && !h.fz) { if (this.flat(h.com[0], h.com[2], h.gy) && hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4)) { h.toKin(); ch = true; } }
       if (!h.kin) { const fz = ok && !near && !h.shown && h.d > 7 && h.modeT > 0.8 ? 1 : 0; if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } if (!fz) n++; } // стоїть невидимо на сходах чи помості: завмирає
     } if (ch) this.sync();
   }

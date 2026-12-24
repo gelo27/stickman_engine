@@ -48,7 +48,9 @@ s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of th
 (await import('./swim.mjs')).default(rep);
 (await import('./wasm.mjs')).default(rep);
 (await import('./brain.mjs')).default(rep);
+(await import('./fast.mjs')).default(rep);
 (await import('./sim.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
 await import('./worker.mjs');
+await import('./draw.mjs');
