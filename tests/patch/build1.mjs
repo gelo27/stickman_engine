@@ -44,5 +44,8 @@ s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of th
 (await import('./acts.mjs')).default(rep, cut);
 (await import('./arcade.mjs')).default(rep);
 (await import('./perf.mjs')).default(rep);
+(await import('./legs.mjs')).default(rep);
+(await import('./swim.mjs')).default(rep);
+(await import('./wasm.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');

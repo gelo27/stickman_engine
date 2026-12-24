@@ -114,7 +114,7 @@ rep("  let lite = false, liteSet = false;", `  let liteSet = false, shadows = tr
   const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, last: 1e9, fails: 0, good: 0, lock: false }, showPerf = v => { $('perf').hidden = !v; $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
   const perf = now => {
     if (!pf.t0 || now - pf.t0 > 3000) { Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 }); return; } if (++pf.n < 45) return; const f = (now - pf.t0) / pf.n, ph = pf.phys / pf.n, dr = pf.draw / pf.n, busy = ph + dr;
-    if (!$('perf').hidden) $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · роздільність ' + Math.round(res * 100) + '% · людей ' + world.humans.length + ' · підкроків ' + world.subN;
+    if (!$('perf').hidden) $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · роздільність ' + Math.round(res * 100) + '% · людей ' + world.humans.length + ' · підкроків ' + world.subN + (WK ? ' · WASM' : ' · JS');
     if (frames > 120) {
       if (pf.down) { pf.down = false; if (f > pf.last * 0.96) { if (++pf.fails >= 2) { pf.lock = true; setRes(1); } } else pf.fails = 0; } // роздільність не допомагає: справа не у відеочипі
       if (f > 18.8 && busy < 13 && !pf.lock && res > 0.56) { pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(0.55, res * 0.86)); }
@@ -134,4 +134,15 @@ rep(`<button id="lite" aria-pressed="false">`, `<button id="shd" aria-pressed="t
 rep(`<div id="top" class="hud">`, `<div id="perf" hidden></div><div id="top" class="hud">`);
 rep("#hpw{margin-top:7px}", "#perf{position:fixed;z-index:5;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:rgba(20,30,34,.86);color:#fff;font-size:14px;line-height:1.3;padding:4px 10px;border-radius:4px;pointer-events:none;font-variant-numeric:tabular-nums}@media(pointer:fine){#perf{bottom:auto;top:10px}}@media(pointer:coarse){#perf{left:16px;transform:none;max-width:290px}}@media(pointer:coarse) and (min-height:521px){#perf{bottom:auto;top:158px;max-width:calc(100vw - 32px)}}#hpw{margin-top:7px}");
 rep("TESTS, setLite, humans, world,", "TESTS, setLite, setRes, setShadows, showPerf, wakeAll, cast, humans, world,");
+// ---- ривки й витоки: спалахи з готового запасу, звільнення блискавок, зміна роздільності перед малюванням, а не після, прогрів шейдерів
+{ const a = s.indexOf("  const sp = []; const spark = p => {"), b = s.indexOf('\n', a); if (a < 0) throw new Error('spark'); s = s.slice(0, a) + `  const sp = [], spG = new THREE.RingGeometry(0.06, 0.085, 24), spFree = []; for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(spG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, side: THREE.DoubleSide })); m.visible = false; scene.add(m); spFree.push({ m, t: 0 }); }
+  const spark = p => { const q = spFree.pop() || sp.shift(); q.t = 0; q.m.position.set(p[0], p[1], p[2]); q.m.quaternion.copy(cam.quaternion); q.m.scale.setScalar(1); q.m.material.opacity = 1; q.m.visible = true; sp.push(q); };` + s.slice(b); }
+rep("if (q.t > 0.28) { scene.remove(q.m); sp.splice(i, 1); }", "if (q.t > 0.28) { q.m.visible = false; sp.splice(i, 1); spFree.push(q); }");
+rep("this.scene.remove(A.l); this.arcs.splice(i, 1);", "this.scene.remove(A.l); A.l.geometry.dispose(); A.l.material.dispose(); this.arcs.splice(i, 1);");
+rep("const setRes = v => { res = v; PR = prMax() * res; renderer.setPixelRatio(PR); size(); };", "let resQ = false; const setRes = v => { res = v; PR = prMax() * res; resQ = true; }, applyRes = () => { resQ = false; renderer.setPixelRatio(PR); size(); };");
+rep("    lod(); const rd0 = performance.now(); renderer.render(scene, cam);", "    lod(); if (resQ) applyRes(); const rd0 = performance.now(); renderer.render(scene, cam);");
+rep("$('calm').style.transform = `scaleX(${me.calm.toFixed(3)})`; $('calm').style.background = me.calm < 0.35 ? '#c8412d' : me.calm < 0.75 ? '#e0a126' : '#1f6f78';", "{ const q = Math.round(me.calm * 100); if (q !== calmQ) { calmQ = q; const st = $('calm').style; st.transform = 'scaleX(' + q / 100 + ')'; st.background = q < 35 ? '#c8412d' : q < 75 ? '#e0a126' : '#1f6f78'; } }");
+rep("  // ---- кадр\n", "  // ---- кадр\n  let calmQ = -1;\n");
+rep("  setTool('hand'); $('load').remove();", "  { const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); try { renderer.compile(scene, cam); } catch (e) { } for (const o of hid) o.visible = false; } // шейдери зібрано заздалегідь: перший постріл не смикає кадр\n  setTool('hand'); $('load').remove();");
+rep("TESTS, setLite, setRes,", "TESTS, spark, renderer, scene, setLite, setRes,");
 fs.writeFileSync('index.html', s); console.log('ok', s.length);

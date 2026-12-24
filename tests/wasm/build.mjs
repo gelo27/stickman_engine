@@ -1,0 +1,3 @@
+// node tests/wasm/build.mjs — solver.c → solver.wasm (потрібні clang і wasm-ld); далі node tests/patch/build1.mjs вбудовує його в index.html
+import { execSync } from 'node:child_process'; import fs from 'node:fs'; const d = new URL('.', import.meta.url).pathname;
+execSync(`clang --target=wasm32 -O3 -ffp-contract=off -nostdlib -Wall -Wno-misleading-indentation -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=16384 -o ${d}solver.wasm ${d}solver.c`, { stdio: 'inherit', env: { ...process.env, PATH: process.env.PATH + ':/usr/lib/llvm-18/bin' } }); console.log(fs.statSync(d + 'solver.wasm').size, 'байтів');
