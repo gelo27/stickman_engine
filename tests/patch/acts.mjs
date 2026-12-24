@@ -26,4 +26,12 @@ export default function (rep, cut) {
   rep("this.calm = Math.max(this.calm, 0.7); this.tired = 0;", "this.calm = Math.max(this.calm, 0.7); this.edge = this.ovh = 0; this.tired = 0;");
   rep("if (!st || u >= 1 || s.v < 0.35) this.stag = null;", "if (!st || u >= 1 || s.v < 0.35 || (s.t > 1.2 && hyp(h.vel[0], h.vel[2]) < 0.25) || s.t > 4) this.stag = null;"); // уперся в стіну: хитання скінчилось
   rep("!this.dead && dv > 1.15 && !this.kp) this.stagger(", "!this.dead && dv > 1.15 && hyp(dx, dz) > 0.4 * dv && !this.kp) this.stagger("); // приземлення згори — не поштовх
+// ---- сидить ногами над обривом: вставати туди нікуди, тож перекотитись на живіт і встати від краю
+rep("if (this.rollOver) this.prone = true;", "if (!this.prone && !rolled && l > 0.12 && up < 0.75) { const D = this.w.groundAt(P.p[0] - ax[0] / l * 0.5, P.p[2] - ax[2] / l * 0.5, P.p[1] + 0.1, GRD).y; if (D < gy - 0.3) this.rollOver = true; } if (this.rollOver) this.prone = true;");
+rep("if (((this.tries || 0) >= 4 ||", "if (((this.tries || 0) >= 2 ||");
+rep("* 9, 0, 5 + 1.5 * lv) * e;", "* 9, 0, 7.5 + 1.5 * lv) * e;");
+rep("> 0.45 ? 5 : 2) * e * this.mass / 3", "> 0.45 ? 5 : 4) * e * this.mass / 3");
+rep("if (K.t > 1.5) { N.crawl = null; this.tries = 2;", "if (K.t > 1.5) { N.crawl = null; this.tries = 1;");
+// ---- уже лежить і нікуди не летить: відпустити опору й вставати
+rep("    this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05)", "    this.lieH = this.holding && this.grounded > 0.05 && sp < 0.7 && this.com[1] - gy < 0.45 ? (this.lieH || 0) + dt : 0; if (this.lieH > 1.2) { this.lieH = 0; this.release(); this.noGrab = 2.5; }\n    this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05)");
 }

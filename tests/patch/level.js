@@ -3,7 +3,7 @@
 //  Усе, з чим стикаються тіла, — орієнтовані бокси; рендер малює ті самі розміри.
 //  Клітинка 0.5 м (на дрібних деталях 0.25 м), тож відстані й висоти видно на око.
 // ============================================================================
-const QUAY = -17, WATER = -1.5; // край майданчика (z) і рівень води в басейні
+const LANDX = 74, QUAY = -17, WATER = -1.5; // край майданчика (z) і рівень води в басейні
 const LEVEL = { solids: [], crates: [], viz: [], balls: [], labels: [], waypoints: [[-14, -12], [15, -12], [17, 8.5], [-15, 8.5]], spawn: [0, 0, 0], t: 0 };
 const COL = { gray: 0xd8dcdc, dark: 0x6b7a80, rust: 0xd0563f, teal: 0x3d939c, sand: 0xe0b25a, blue: 0x5b86b5, green: 0x8aa35a, ice: 0xbfe6f2 };
 
@@ -12,7 +12,8 @@ function buildLevel(w) {
   const box = (x, y, z, hx, hy, hz, o = {}) => { const q = qmul(qY(o.yaw || 0), qmul(qX(o.pitch || 0), qZ(o.roll || 0))).slice(), a = { walk: o.walk }; if (o.mu) a.mu = o.mu; w.addStatic([x, y, z], [hx, hy, hz], q, a); S.push({ p: [x, y, z], h: [hx, hy, hz], q, col: COL.gray, ...o }); };
   const top = (x, y, z, hx, hz, o) => box(x, y / 2, z, hx, y / 2, hz, o), label = (t, x, z, s = 0.55) => LEVEL.labels.push({ t, x, z, s });
   const prop = (b, col, grp) => { b.col = col; b.calm = !!grp; if (grp) b.grp = grp; b.home = [b.p.slice(), b.q.slice()]; w.addProp(b); LEVEL.viz.push(b); return b; };
-  box(0, -1.5, 40 + QUAY, 60, 1.5, 40, { ground: true });
+  box(0, -1.5, 40 + QUAY, LANDX, 1.5, 40, { ground: true });
+  for (const k of [-1, 1]) box(k * (LANDX - 0.3), 1.6, 40 + QUAY, 0.3, 1.6, 40, { walk: false }); box(0, 1.6, 80 + QUAY - 0.3, LANDX - 0.6, 1.6, 0.3, { walk: false }); // огорожа: за край світу не вийти
 
   // --- майданчик: сходи з поручнями, рампа, бар'єри, бордюри
   box(8.2, 1.295, 2.6, 3.03, 1.295, 1.22, { col: COL.teal });

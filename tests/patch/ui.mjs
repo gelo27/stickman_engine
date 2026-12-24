@@ -15,7 +15,7 @@ rep('</div><small>самовладання</small></div>', '</div><small>сам�
 #lab{background:var(--paper);border-radius:6px;padding:12px 14px 14px;width:100%;overflow-y:auto}#lab[hidden]{display:none}#lab h2{font-size:18px;font-weight:800;margin:14px 0 6px;line-height:1.1}#lab h2:first-child{margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.grid button,#all{background:#eef1f0;min-height:36px;padding:4px 9px;font-size:16px;line-height:1.1;text-align:left}.grid button:hover,#all:hover{background:#dfe6e5}.grid button.run{background:var(--rust);color:#fff}.grid button[aria-pressed=true]{background:var(--ink);color:#fff}#all{width:100%;text-align:center;margin-top:8px;font-weight:700}
 #res{margin:0;font-size:16px;min-height:2.7em;padding:8px 10px;background:var(--ink);color:#fff;border-radius:4px}
-@media(max-width:560px){#left{top:106px;width:min(250px,calc(100vw - 32px))}}@media(max-height:640px){#left{top:126px}}@media(pointer:coarse){#left{bottom:240px}}
+@media(max-width:560px){#left{top:106px;width:min(250px,calc(100vw - 32px))}}@media(max-height:640px){#left{top:126px}}@media(pointer:coarse){#left{bottom:240px}}@media(min-width:561px) and (max-width:1480px) and (pointer:fine){#left,#right{bottom:138px}}@media(pointer:coarse) and (max-height:520px){#left{bottom:68px}body #left{left:278px;top:14px}}
 </style>
 <div id="left" class="hud"><button id="labt" aria-expanded="true" aria-controls="lab">Випробування</button><div id="lab"><p id="res" role="status">Обери станцію: персонаж перенесеться туди й пройде її сам.</p></div></div>`);
 rep(`<button data-t="shot" aria-pressed="false">Постріл</button>`, `<button data-t="shot" aria-pressed="false">Постріл</button><button data-t="shotgun" aria-pressed="false">Дробовик</button><button data-t="taser" aria-pressed="false">Тейзер</button><button data-t="boom" aria-pressed="false">Вибух</button>`);
@@ -66,6 +66,8 @@ rep("  function act({ hit, R }) { ", `  const aimAt = (hit, R, shot) => { if (!m
 rep("e.pointerType === 'mouse' && tool === 'hand') {", "e.pointerType === 'mouse' && tool === 'gun') { const R = rayFrom(e); aimAt(world.ray(R.o, R.d, 60), R); } else if (e.pointerType === 'mouse' && tool === 'hand') {");
 rep("h.onHit = p => {", "h.onShot = (m, hit) => { const v = near(m.p); noise(1500, 0.6, 0.12, 0.6 * v); thud(0.5 * v, 110); fx.shot(m, hit); if (hit) spark(hit.p); }; h.onHit = p => {");
 rep("i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25 }))", "i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25, kind: i % 2, swimT: i ? 45 : 0 }))");
+// ---- запобіжник: хто все ж випав за край світу, повертається на майданчик
+rep("    if (world.broken) {", "    for (const h of humans) if (h.com[1] < -25) h.teleport(0, 0, 0, 0); for (const b of LEVEL.viz) if (b.p[1] < -25 && b.home) resetProp(b);\n    if (world.broken) {");
 rep("waterForces(h, DT) > 2.4", "waterForces(h, DT) > 6");
 rep("me.teleport(x, y, z, a); cy = a + 0.55;", "me.teleport(x, y, z, a); ctx.o = (T.with || []).map((q, k) => { const o = humans[k + 1]; o.nm.send('stopAllBehaviours'); freeAgent(o); o.teleport(...q); o.helper = false; o.agent = { update() { } }; return o; }); me.gun = false; me.aim = null; cy = a + 0.55;");
 rep("test.T.end?.(me); test = null; me.want = [0, 0]; }", "test.T.end?.(me, ctx); const n = ctx.o.length; test = null; for (let k = 0; k <= n; k++) { const h = humans[k]; freeAgent(h); if (k) { h.nm.send('stopAllBehaviours'); h.nm.drunk = 0; h.teleport(SP[k][0], 0, SP[k][1], SP[k][2]); } } ctx.o = []; me.gun = tool === 'gun'; syncLab(); }");
@@ -75,4 +77,19 @@ rep("function resetLevel() { for (const b of LEVEL.viz) if (b.im) resetProp(b); 
 rep("for (const p of puppets) p.update(a, sdt);", "for (const p of puppets) p.update(a, sdt); guns.update(a);");
 rep("  // ---- звук: усе синтезовано", `  const guns = { g: humans.map(() => { const G = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.4, metalness: 0.5 }), a = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.036), m), b = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.045, 0.11), m); a.position.set(0, -0.10, 0.045); b.position.set(0, -0.015, -0.005); a.castShadow = b.castShadow = true; G.add(a, b); G.visible = false; scene.add(G); return G; }), update(a) { humans.forEach((h, i) => { const G = this.g[i]; if (!(G.visible = !!h.gun)) return; lerpBody(h.b[FARM + 2], a, G.position, G.quaternion); _v1.set(0, RIG.handY - PARTS[FARM][1][1], 0).applyQuaternion(G.quaternion); G.position.add(_v1); }); } };
   // ---- звук: усе синтезовано`);
+// ---- легкий режим: двоє людей замість п'яти, простіші тіні й роздільність; вмикається кнопкою або сам, якщо кадри повільні
+rep("@media(pointer:coarse) and (max-height:520px){#left{", "@media(pointer:coarse) and (max-height:520px){body #right,body #left{"); rep("(pointer:fine){#left,#right{", "(pointer:fine){body #left,body #right{");
+rep(`<button id="snd"`, `<button id="lite" aria-pressed="false">Легкий режим</button><button id="snd"`);
+rep("for (const n of npcs) n.update(DT, me, truck);", "for (const n of npcs) if (!n.h.off) n.update(DT, me, truck);");
+rep("    for (const h of humans) { h.update(DT);", "    for (const h of world.humans) { h.update(DT);");
+rep("fx.update(sdt, humans,", "fx.update(sdt, world.humans,");
+rep("for (const p of puppets) p.update(a, sdt);", "for (const p of puppets) if (!p.h.off) p.update(a, sdt);");
+rep("  function startTest(T) {", `  let lite = false, liteSet = false;
+  const cast = n => { let out = false; humans.forEach((h, i) => { const off = i >= n; if (!!h.off === off) return; h.off = off; puppets[i].mesh.visible = !off; h.nm.send('stopAllBehaviours'); freeAgent(h); h.release(); h.gun = false; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); out = out || off; }); if (out) { for (const h of humans) if (!h.off) { h.release(); h.foe = h.saving = null; } if (drag && drag.b.human && drag.b.human.off) dropDrag(); } world.humans.length = 0; world.humans.push(...humans.filter(h => !h.off)); };
+  const setLite = v => { lite = v; $('lite').setAttribute('aria-pressed', v); PR = v ? 1 : Math.min(devicePixelRatio || 1, 1.75); renderer.setPixelRatio(PR); const k = v ? 1024 : 2048, sh = S.sun.shadow; if (sh.mapSize.x !== k) { sh.mapSize.set(k, k); sh.map?.dispose(); sh.map = null; } size(); cast(v ? (test ? 1 + ctx.o.length : 2) : humans.length); }; on('lite', () => { liteSet = true; setLite(!lite); });
+  function startTest(T) {`);
+rep("ctx.o = (T.with || []).map(", "if (lite) cast(1 + (T.with || []).length); ctx.o = (T.with || []).map(");
+rep("ctx.o = []; me.gun = tool === 'gun';", "ctx.o = []; if (lite) cast(2); me.gun = tool === 'gun';");
+rep("if (!force) { slowF = slowF * 0.96 + (now - (frame.p || now)) * 0.04; frame.p = now; if (frames === 150 && slowF > 26 && PR > 1) { PR = 1; renderer.setPixelRatio(1); S.sun.shadow.mapSize.set(1024, 1024); S.sun.shadow.map?.dispose(); S.sun.shadow.map = null; size(); } }", "if (!force) { slowF = slowF * 0.98 + Math.min(100, now - (frame.p || now)) * 0.02; frame.p = now; if (!lite && !liteSet && frames > 200 && slowF > 22) { liteSet = true; setLite(true); say('Кадри йшли повільно, тому ввімкнувся легкий режим. Вимкнути можна кнопкою внизу.'); } }");
+rep("Object.assign(window.game, { TESTS,", "Object.assign(window.game, { TESTS, setLite, humans, world,");
 fs.writeFileSync('index.html', s); console.log('ok', s.length);
