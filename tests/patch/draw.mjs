@@ -8,7 +8,9 @@ rep("if (f > pf.last * 0.96) { if (++pf.fails >= 2) { pf.lock = true; setRes(1);
 rep("!pf.lock && res > 0.56) { pf.last = f;", "!pf.lock && res > minR() + 0.01) { if (res > 0.99) pf.f0 = f; pf.last = f;"); rep("setRes(Math.max(0.55, res * 0.86));", "setRes(Math.max(minR(), res * 0.86));"); rep("(busy > 13 || res <= 0.56)", "(busy > 13 || res <= minR() + 0.01)");
 rep("  const perf = now => {", "  const minR = () => clamp(0.8 / prMax(), 0.55, 0.8);\n  const perf = now => {");
 rep("+ '% · людей ' + (info", "+ '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info");
-{ const i = s.lastIndexOf('</style>'); if (i < 0) throw new Error('style'); s = s.slice(0, i) + '@media(pointer:coarse) and (min-height:521px) and (max-height:640px){#perf{top:180px}}\n' + s.slice(i); }
+// лічильник стає під кнопку «Випробування», хоч який екран
+rep("showPerf = v => { $('perf').hidden = !v;", "perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = ''; }, showPerf = v => { $('perf').hidden = !v; perfAt();");
+rep("if (!$('perf').hidden) $('perf').textContent =", "if (!$('perf').hidden) perfAt(), $('perf').textContent =");
 rep("send('crowd', n); $('crowd')", "pf.lock = false; pf.fails = 0; send('crowd', n); $('crowd')");
 // усі рухомі бокси — один виклик малювання замість сотні
 rep("  S.viz = LEVEL.viz.map(b => { const g = new THREE.Group(), m =", "  const nd = LEVEL.viz.reduce((n, b) => n + (b.scroll ? 0 : b.shapes.filter(q => q.type === BOX).length), 0), dyn = S.dyn = new THREE.InstancedMesh(unit, checkerMat(), nd); dyn.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dyn.castShadow = dyn.receiveShadow = true; dyn.frustumCulled = false; scene.add(dyn); let di = 0;\n  S.viz = LEVEL.viz.map(b => { const g = new THREE.Group(), box = [], m =");
