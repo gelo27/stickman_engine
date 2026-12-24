@@ -58,7 +58,7 @@ function buildLevel(w) {
 }
 // рух платформи, млина; викликати щотіку перед world.step
 function updateLevel(w, dt) {
-  const t = LEVEL.t += dt, P = LEVEL.platform, M = LEVEL.mill; if (!P) return; const k = LEVEL.shake ?? 1;
+  const t = LEVEL.t += dt, P = LEVEL.platform, M = LEVEL.mill; if (!P) return; const k = LEVEL.shake ?? 1; updateYard(w, dt);
   const px = 5.6 + Math.sin(t * 1.5) * 0.85 * k, pz = 16 + Math.sin(t * 1.07 + 1) * 0.5 * k; P.v[0] = clamp((px - P.p[0]) / dt, -2, 2); P.v[1] = 0; P.v[2] = clamp((pz - P.p[2]) / dt, -2, 2);
   const wy = 1.5; M.w[0] = M.w[2] = 0; M.w[1] = wy; M.v.fill(0);
   for (const b of LEVEL.viz) if (b.im && b.p[1] < -3) resetProp(b);
