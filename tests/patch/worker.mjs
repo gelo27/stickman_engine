@@ -7,11 +7,11 @@ rep(", world = new World(); buildLevel(world);", ", sim = new Sim({ auto: true }
 rep("kit = buildBody(), truck = new Truck(world), tm", "kit = buildBody(), low = buildBody(0.036), tm");
 cut("  const SP = [[0, -1.5", "  Object.assign(window, { game:", `  const puppets = [], cast_ = () => { while (puppets.length < humans.length) { const i = puppets.length; puppets.push(new Puppet(scene, humans[i], kit, LOOKS[i % LOOKS.length])); guns.add(); } };
   // ---- симуляція: окремий потік, а якщо він недоступний — тут же, в основному
-  let remote = null, sent = 0, waitT = 0, wms = 0, wasmW = false, cmds = [], info = null; const back = [], got = [], send = (...c) => { if (remote) cmds.push(c); else return sim.cmd(...c); }, tune = o => { if (remote) Object.assign(TUNE, o); send('tune', o); };
-  const local = why => { if (!remote) return; const r = remote; remote = null; r.terminate(); URL.revokeObjectURL(r.url); got.length = 0; sent = 0; info = null; for (const h of humans) { h.hold = [null, null]; h.sn = 0; h.sup_ = []; h.far = false; } for (const b of world.bodies) b.f.fill(0); sim.shapes(); sim.adopt(); if (test) stopTest(); for (const c of cmds) sim.cmd(...c); cmds = []; console.warn('Окремий потік недоступний, рахую в основному:', why); };
+  let remote = null, waitT = 0, wms = 0, wasmW = false, cmds = [], info = null, clock = null, tA = 0, tB = 0, peak = 0, froze = 0; const back = [], got = [], send = (...c) => { if (remote) cmds.push(c); else return sim.cmd(...c); }, tune = o => { if (remote) Object.assign(TUNE, o); send('tune', o); };
+  const opened = () => { $('load')?.remove(); document.body.classList.add('ready'); }, local = why => { if (!remote) return; const r = remote; remote = null; r.terminate(); URL.revokeObjectURL(r.url); opened(); got.length = 0; info = null; for (const h of humans) { h.hold = [null, null]; h.sn = 0; h.sup_ = []; h.far = false; } for (const b of world.bodies) b.f.fill(0); sim.shapes(); sim.adopt(); if (test) stopTest(); for (const c of cmds) sim.cmd(...c); cmds = []; console.warn('Окремий потік недоступний, рахую в основному:', why); };
   if (!/[#&](test|local)/.test(location.hash)) try {
     const t = document.getElementById('app').textContent, a = t.indexOf("import * as THREE from 'three';") + 31, b = t.indexOf('//  5. СКІН СТІ' + 'КМАНА'), url = URL.createObjectURL(new Blob([t.slice(a, b) + '\\nsimWorker();'], { type: 'text/javascript' })), W = new Worker(url, { type: 'module' }); W.url = url; W.ready = false;
-    W.onmessage = e => { const m = e.data; if (remote !== W) return; waitT = 0; if (m.ready) { W.ready = true; wasmW = m.wasm; return; } sent--; if (m.err) console.error('потік:', m.err); wms += m.ms; got.push(m); }; W.onerror = e => { e.preventDefault?.(); local(e.message || 'помилка запуску'); }; remote = W;
+    W.onmessage = e => { const m = e.data; if (remote !== W) return; waitT = 0; if (m.ready) { W.ready = true; wasmW = m.wasm; if (m.err) console.error('прогрів:', m.err); opened(); return; } if (m.err) console.error('потік:', m.err); wms += m.ms; peak = Math.max(peak, m.ms * 2 / m.n); pf.ticks += m.n; got.push(m); }; W.onerror = e => { e.preventDefault?.(); local(e.message || 'помилка запуску'); }; remote = W;
   } catch (e) { console.warn(e); }
   const applyInfo = f => { // те, чого немає у знімку: стопи, рівновага, підпис дії
     info = f; me.sub = f.sub; me.want[0] = f.want[0]; me.want[1] = f.want[1]; me.fwd = f.fwd; me.left = f.left; world.subN = f.subN; const feet = (h, L) => L.forEach((q, i) => { const o = h.feet[i]; o.swing = q.swing; set3(o.to, q.to); set3(o.plant, q.plant); o.F = q.F; }); set3(me.icp, f.icp); feet(me, f.feet);
@@ -79,8 +79,11 @@ cut("  // ---- фізичний тік\n", "  // ---- кадр\n", `  // ---- к
   let alpha = 1, noAlpha = 0; const advance = dt => {
     if (remote) {
       waitT += dt; if (waitT > (remote.ready ? 3 : 8)) local('немає відповіді');
-      else { if (remote.ready && sent < 2) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } pf.ticks += n; if (acc > DT) acc = 0; const buf = back.pop(); sent++; remote.postMessage({ n, a: clamp(acc / DT, 0, 1), in: input(), view: view(), cmds, buf, dbg: debug }, buf ? [buf] : []); cmds = []; } else acc = Math.min(acc, 7 * DT);
-        if (got.length) { const m = got.pop(); for (const o of got) { events(o.ev); back.push(o.buf); } got.length = 0; sim.read(new Float32Array(m.buf)); back.push(m.buf); alpha = m.a; applyInfo(m.info); events(m.ev); } pf.phys += wms; wms = 0; return; }
+      else {
+        if (remote.ready) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const bufs = back.splice(0); remote.postMessage({ n, c: ts < 0.9 ? 1 : 2, in: input(), view: view(), cmds, bufs, dbg: debug }, bufs); cmds = []; } else acc = Math.min(acc, 7 * DT);
+        if (!clock && got.length) { clock = new Clock(); clock.rt = tB = got[0].t - got[0].n; } // знімки чекають свого часу; події звучать разом із кадром, якому належать
+        if (clock) { const o = clock.rt, st = dt * ts / DT, t = clock.frame(st, got.length ? got[got.length - 1].t : tB); if (t - o < st * 0.25) froze++; while (got.length && t > tB) { const m = got.shift(); sim.read(new Float32Array(m.buf), m.n * DT); tA = tB; tB = m.t; applyInfo(m.info); events(m.ev); back.push(m.buf); } alpha = tB > tA ? clamp((t - tA) / (tB - tA), 0, 1) : 1; }
+        pf.phys += wms; wms = 0; return; }
     }
     sim.in = input(); sim.view = view(); let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; pf.ticks += n; pf.phys += sim.run(n); alpha = sim.mix(clamp(acc / DT, 0, 1)); const L = sim.ev; sim.ev = []; events(L); me.gun = !!me.gun;
   };
@@ -95,4 +98,5 @@ rep(`<script type="module">\nimport * as THREE`, `<script type="module" id="app"
 // сітка персонажа: грубіша копія для далеких
 rep("function buildBody() {", "function buildBody(H = 0.0165) {"); rep("  const H = 0.0165, { pos: P, idx } =", "  const { pos: P, idx } =");
 rep("const LOOKS = [0xf2f0ea, 0xe0a126, 0xc8412d, 0x2a7f88, 0x2b3338];", "const LOOKS = [0xf2f0ea, 0xe0a126, 0xc8412d, 0x2a7f88, 0x2b3338, 0x7fa650, 0xd98c9a, 0x5a6fb0, 0xb7a58c];");
+rep("$('load').remove(); document.body.classList.add('ready');", "if (remote && !remote.ready) $('loadmsg').textContent = 'Розминаю стікманів…'; else opened(); // картинка готова, а потік ще прогріває код");
 s = s.replaceAll(", noAlpha = 0;", ";").replace(" me.gun = !!me.gun;", ""); fs.writeFileSync('index.html', s); console.log('ok', s.length);
