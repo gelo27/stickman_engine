@@ -35,7 +35,7 @@ function buildYard(w, { box, top, prop, label, crate }) {
   // --- басейн із палубою: вода по край, вилізти можна будь-де
   { const x0 = 43, x1 = 50, z0 = 4.5, z1 = 10.2, H = 2.0, W = 1.78, t = 0.6; for (const s of [0, 1]) { box(s ? x1 + t : x0 - t, H / 2, (z0 + z1) / 2, t, H / 2, (z1 - z0) / 2 + t * 2, { col: COL.blue }); box((x0 + x1) / 2, H / 2, s ? z1 + t : z0 - t, (x1 - x0) / 2, H / 2, t, { col: COL.blue }); } for (let i = 0; i < 10; i++) top(x0 - t * 2 - 0.4, H / 10 * (i + 1), z0 + 0.3 * i, 0.4, 0.15, { col: i & 1 ? COL.gray : COL.dark }); LEVEL.pools = [{ x0, x1, z0, z1, y: W }]; label('БАСЕЙН', 46.5, 2.4, 0.6); }
   // --- драбини з моря нагору на причал
-  LEVEL.exits = []; for (const x of [-10, 0, 10]) { for (const s of [-1, 1]) deco(x + s * 0.25, -1.75, QUAY - 0.13, 0.025, 1.9, 0.025, { col: COL.sand }); for (let y = -3.3; y < -0.1; y += 0.3) deco(x, y, QUAY - 0.13, 0.25, 0.017, 0.017, { col: COL.sand }); w.grips.push({ kind: 'ladder', p: [x, QUAY - 0.13], yaw: 0, y0: -3.6, y1: 0, step: 0.3 }); LEVEL.exits.push([x, QUAY]); }
+  LEVEL.world = w; LEVEL.exits = []; for (const x of [-10, 0, 10]) { for (const s of [-1, 1]) deco(x + s * 0.25, -1.75, QUAY - 0.13, 0.025, 1.9, 0.025, { col: COL.sand }); for (let y = -3.3; y < -0.1; y += 0.3) deco(x, y, QUAY - 0.13, 0.25, 0.017, 0.017, { col: COL.sand }); w.grips.push({ kind: 'ladder', p: [x, QUAY - 0.13], yaw: 0, y0: -3.6, y1: 0, step: 0.3 }); LEVEL.exits.push([x, QUAY]); }
   // --- два однакові місця поруч: порівняння
   for (const s of [-1, 1]) box(30 + s * 1.2, 0.012, 3, 0.8, 0.012, 0.8, { col: s < 0 ? COL.teal : COL.rust }); label('ПОРІВНЯННЯ', 30, 0.9, 0.6);
 }
@@ -43,19 +43,22 @@ function buildYard(w, { box, top, prop, label, crate }) {
 function updateYard(w, dt) {
   const t = LEVEL.t, C = LEVEL.carousel, R = LEVEL.rug, T = LEVEL.tramp, F = LEVEL.fan, on = (b, x, y, z) => w.humans.some(h => Math.abs(h.com[0] - b.p[0]) < x && Math.abs(h.com[2] - b.p[2]) < z && h.com[1] > b.p[1] && h.com[1] < b.p[1] + y);
   for (const h of w.humans) if (h.agent) h.agent.update(dt);
-  C.v.fill(0); C.w[0] = C.w[2] = 0; const cw = on(C, 3, 2, 3) ? clamp(Math.sin((LEVEL.ct = (LEVEL.ct || 0) + dt) * 0.55) * 2.0, -1.7, 1.7) : (LEVEL.ct = 0); C.w[1] += clamp(cw - C.w[1], -1.6 * dt, 1.6 * dt);
+  C.v.fill(0); C.w[0] = C.w[2] = 0; const cw = on(C, 3, 2, 3) ? clamp(Math.sin((LEVEL.ct = (LEVEL.ct || 0) + dt) * 0.35) * 2.0, -1.7, 1.7) : (LEVEL.ct = 0); C.w[1] += clamp(cw - C.w[1], -1.6 * dt, 1.6 * dt);
   { const L = LEVEL.log; void L; }
   // килим: постояв секунду — ривок; далі повзе назад, коли порожній
-  { const s = on(R, 0.95, 1.6, 1.45); R.w.fill(0); R.v[0] = R.v[1] = 0; if (R.go > 0) { R.go -= dt; R.v[2] = -Math.min(4.6, (0.45 - R.go) * 42); if (R.go <= 0) { R.v[2] = 0; R.wait = -5; } } else { R.wait = s ? R.wait + dt : R.wait < 0 ? R.wait + dt : 0; const e = R.hz - R.p[2]; R.v[2] = !s && R.wait >= -1 && Math.abs(e) > 0.01 ? clamp(e * 4, -0.8, 0.8) : 0; if (R.wait > 1.3 && Math.abs(e) < 0.1) R.go = 0.45; } }
+  { const s = on(R, 0.95, 1.6, 1.45); R.w.fill(0); R.v[0] = R.v[1] = 0; if (R.go > 0) { R.go -= dt; R.v[2] = -Math.min(4.6, (0.45 - R.go) * 42); if (R.go <= 0) { R.v[2] = 0; R.wait = -5; } } else { R.wait = s ? R.wait + dt : R.wait < 0 ? R.wait + dt : 0; const e = R.hz - R.p[2]; R.v[2] = !on(R, 1.3, 1.6, 2.0) && !s && R.wait >= -1 && Math.abs(e) > 0.01 ? clamp(e * 4, -0.8, 0.8) : 0; if (R.wait > 1.3 && Math.abs(e) < 0.1) R.go = 0.45; } }
   // батут: полотно як пружина з масою, навантаження — справжня сила контактів
-  { const f = Math.min(9000, T.load / (w.h || 1 / 480)), y = T.p[1] - T.y0; T.v[0] = T.v[2] = 0; T.w.fill(0); T.vy += (-y * 5200 - T.vy * 38 - f) / 16 * dt; if (y < -0.55 && T.vy < 0) T.vy = 0; T.vy = clamp(T.vy, -6, 6); if (Math.abs(y) < 1e-4 && Math.abs(T.vy) < 1e-3) T.vy = 0; T.v[1] = T.vy; }
+  { const y = T.p[1] - T.y0; T.v[0] = T.v[2] = 0; T.w.fill(0); T.F = (T.F || 0) + (Math.min(7000, T.load / (w.h || 1 / 480)) - (T.F || 0)) * 0.3; T.vy += (-y * 6000 - T.vy * 260 - T.F) / 40 * dt; if (y < -0.55 && T.vy < 0) T.vy = 0; T.vy = clamp(T.vy, -6, 6); if (Math.abs(y) < 1e-4 && Math.abs(T.vy) < 1e-3) T.vy = 0; T.v[1] = T.vy; }
   // вентилятор: пориви до 19 м/с; сила ~ v² і площа тіла
-  { const W = LEVEL.wind, busy = w.humans.some(h => h.com[0] > W.x0 && h.com[0] < W.x1 && h.com[2] > W.z0 && h.com[2] < W.z1 + 1), a = busy ? (LEVEL.wt = (LEVEL.wt || 0) + dt) : (LEVEL.wt = 0); W.v = busy ? 19 * (0.55 - 0.45 * Math.cos(a * 1.3)) * smooth(0, 1.5, a) : Math.max(0, W.v - 6 * dt); F.v.fill(0); F.w[0] = F.w[1] = 0; F.w[2] = 2 + W.v * 0.9;
+  { const W = LEVEL.wind, busy = w.humans.some(h => h.com[0] > W.x0 && h.com[0] < W.x1 && h.com[2] > W.z0 && h.com[2] < W.z1 + 1), a = busy ? (LEVEL.wt = (LEVEL.wt || 0) + dt) : (LEVEL.wt = 0); W.v = busy ? 26 * (0.55 - 0.45 * Math.cos(a * 1.3)) * smooth(0, 1.5, a) : Math.max(0, W.v - 6 * dt); F.v.fill(0); F.w[0] = F.w[1] = 0; F.w[2] = 2 + W.v * 0.7;
     if (W.v > 0.5) for (const h of w.humans) { const c = h.com; if (c[0] < W.x0 || c[0] > W.x1 || c[2] < W.z0 || c[2] > W.z1 + 1) continue; let S = 0; const k = 1 - 0.5 * clamp((c[2] - W.z0) / (W.z1 - W.z0), 0, 1); for (const b of h.b) { const A = [0.07, 0.06, 0.12, 0.05, 0.03, 0.025, 0.03, 0.025, 0.06, 0.045, 0.06, 0.045][b.part], u = W.v * k - b.v[2], f = 0.6 * 1.1 * A * u * Math.abs(u); b.force(V(0, 0, f)); S += f; } h.extra && h.leN && h.extra([0, 0, S], c); } }
   // двері: зачинені, різко розчахуються, постоять і назад
   for (const D of LEVEL.doors) { D.t += dt; const u = D.t % 3.4, g = u < 1.2 ? 0 : u < 2.4 ? 1.75 : 0, v = clamp((g * D.s - D.a) / dt, -4.2, 4.2); D.b.v.fill(0); D.b.w[0] = D.b.w[2] = 0; D.b.w[1] = v; D.a += v * dt; }
   // плити
   for (const q of LEVEL.tiles) { const b = q.b; if (q.off > 0) { q.off -= dt; if (q.off <= 0) { if (w.humans.some(h => Math.abs(h.com[0] - q.b.home[0][0]) < 2.4 && Math.abs(h.com[2] - b.home[0][2]) < 3.2)) q.off = 1; else fixTile(w, q); } } else { const s = b.touch < 0.03 && w.humans.some(h => h.state !== 'climb' && Math.abs(h.com[0] - b.p[0]) < 0.6 && Math.abs(h.com[2] - b.p[2]) < 0.6 && h.com[1] > b.p[1]); q.t = s ? q.t + dt : Math.max(0, q.t - dt); if (q.t > q.hold) { for (const j of q.J) w.removeJoint(j); b.wake(); q.off = 5; } } }
+}
+function resetYard(w) {
+  if (!w) return; for (const q of LEVEL.tiles) fixTile(w, q); LEVEL.wt = LEVEL.ct = LEVEL.wind.v = 0; for (const k of ['carousel', 'rug', 'tramp', 'fan']) { const b = LEVEL[k]; b.v.fill(0); b.w.fill(0); b.place(b.home[0], b.home[1]); } LEVEL.rug.go = LEVEL.rug.wait = LEVEL.tramp.vy = LEVEL.tramp.F = 0; LEVEL.doors.forEach((D, i) => { D.a = 0; D.t = i * 1.1; D.b.v.fill(0); D.b.w.fill(0); D.b.place(D.b.home[0], D.b.home[1]); });
 }
 function fixTile(w, q) { q.off = q.t = 0; resetProp(q.b); for (const j of q.J) { j.mi.fill(0); j.pi.fill(0); for (const r of j.rows) r.acc = 0; if (!w.joints.includes(j)) w.addJoint(j); } }
 TESTS.push(
@@ -64,7 +67,7 @@ TESTS.push(
   { id: 'barSwing', g: 'Висіння', t: 'Розгойдування', at: [45.4, 0, 16.8, 0], T: 10, f(h, t, i) { h.want = [0, t > 1.5 && t < 7 && h.state === 'hang' ? 1 : 0]; if (i === 40) h.jump = true; if (t > 7 && h.state === 'hang' && h.vel[2] > 1.3 && h.com[2] > 17.1) h.jump = true; } },
   { id: 'rope', g: 'Висіння', t: 'Мотузка вгору', at: [49.5, 0, 16.7, 0], T: 13, f(h, t, i) { h.want = [0, t > 1.3 ? (t < 8 ? 1 : -1) : 0]; if (h.state === 'stand' && t > 3) h.want = [0, 0]; if (i === 40) h.jump = true; } },
   { id: 'ropeRun', g: 'Висіння', t: 'Мотузка з розбігу', at: [49.5, 0, 11.5, 0], T: 9, f(h, t) { h.want = h.state === 'stand' && t < 3 ? [clamp((49.5 - h.com[0]) * 2, -0.6, 0.6), 4.6] : [0, 0]; if (h.state === 'stand' && h.com[2] > 15.9 && h.com[2] < 16.6 && t < 3) h.jump = true; } },
-  { id: 'ladder', g: 'Висіння', t: 'Драбина', at: [54, 0, 16.0, 0], T: 11, f(h, t) { if (h.com[1] > 3.9) goTo(h, 54, 18.6, 1.2); else h.want = [clamp((54 - h.com[0]) * 2, -0.4, 0.4), t > 0.3 ? 1.3 : 0]; } },
+  { id: 'ladder', g: 'Висіння', t: 'Драбина', at: [54, 0, 16.0, 0], T: 14, f(h, t) { if (h.com[1] > 3.9) goTo(h, 54, 18.6, 1.2); else h.want = [clamp((54 - h.com[0]) * 2, -0.4, 0.4), t > 0.3 ? 1.3 : 0]; } },
   { id: 'ladderDown', g: 'Висіння', t: 'Драбина вниз', at: [54, 0, 16.4, 0], T: 11, f(h, t) { h.want = [0, t < 3.2 ? 1.2 : h.state === 'hang' ? -1 : 0]; } },
   { id: 'dropBar', g: 'Висіння', t: 'Ривок у падінні', at: [58, 5, 18.2, Math.PI], T: 9, f(h, t, i) { h.want = [0, t > 0.4 && h.state === 'stand' && h.com[1] > 5 ? -1.6 : 0]; } },
   // --- пікап і люди
@@ -88,7 +91,7 @@ TESTS.push(
   { id: 'rug', g: 'Пастки', t: 'Килим з-під ніг', at: [55.5, 0.035, -9, 0], T: 9, f(h) { h.want = [0, 0]; } },
   { id: 'tramp', g: 'Пастки', t: 'Батут', at: [43, 0.76, -1.5, 0], T: 12, f(h, t) { h.want = [clamp((43 - h.com[0]) * 1.5, -0.6, 0.6), clamp((-1.5 - h.com[2]) * 1.5, -0.6, 0.6)]; if (t > 0.6 && t < 7 && LEVEL.tramp.p[1] < LEVEL.tramp.y0 - 0.06 && LEVEL.tramp.vy > -0.5) h.jump = true; } },
   { id: 'fan', g: 'Пастки', t: 'Проти вітру', at: [49.5, 0, 1.4, Math.PI], T: 13, f(h, t) { h.want = [clamp((49.5 - h.com[0]) * 2, -0.5, 0.5), t < 7 ? (h.com[2] > -3.8 ? -1.4 : 0) : 0]; } },
-  { id: 'doors', g: 'Пастки', t: "Двері, що б'ють", at: [55.5, 0, -6.2, 0], T: 11, f(h) { goTo(h, 55.5, 1.8, 1.3); } },
+  { id: 'doors', g: 'Пастки', t: "Двері, що б'ють", at: [55.5, 0, -6.2, 0], T: 11, f(h) { const e = 55.5 - h.com[0]; h.want = h.com[2] > 1.6 ? [0, 0] : [clamp(e * 3, -0.9, 0.9), Math.abs(e) > 0.2 ? 0.15 : 1.3]; } },
   { id: 'collapse', g: 'Пастки', t: 'Провал підлоги', at: [41.6, 1.5, 26.8, 0], T: 11, f(h) { h.want = h.com[1] > 2 ? [0, 1.1] : [0, 0]; } },
   { id: 'lowRoof', g: 'Пастки', t: 'Низька стеля', at: [46.8, 0, 25.6, 0], T: 12, f(h) { goTo(h, 46.8, 33, 1.3); } },
 );

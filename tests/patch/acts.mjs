@@ -24,4 +24,6 @@ export default function (rep, cut) {
   // пікап може їхати з заданою швидкістю
   rep("let tx, tz, want = 5.5;", "let tx, tz, want = this.cap ?? 5.5;");
   rep("this.calm = Math.max(this.calm, 0.7); this.tired = 0;", "this.calm = Math.max(this.calm, 0.7); this.edge = this.ovh = 0; this.tired = 0;");
+  rep("if (!st || u >= 1 || s.v < 0.35) this.stag = null;", "if (!st || u >= 1 || s.v < 0.35 || (s.t > 1.2 && hyp(h.vel[0], h.vel[2]) < 0.25) || s.t > 4) this.stag = null;"); // уперся в стіну: хитання скінчилось
+  rep("!this.dead && dv > 1.15 && !this.kp) this.stagger(", "!this.dead && dv > 1.15 && hyp(dx, dz) > 0.4 * dv && !this.kp) this.stagger("); // приземлення згори — не поштовх
 }

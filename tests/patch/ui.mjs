@@ -53,4 +53,26 @@ rep("addEventListener('resize', size); size();", "addEventListener('resize', () 
 rep("$('calm').style.transform =", "if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; $('calm').style.transform =");
 rep("if (b.human) b.human.teleport(0, 0, 0, 0); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); }", "if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); }");
 rep("Object.assign(window.game, { frame,", "Object.assign(window.game, { TESTS, startTest, blast, frame,");
+// --- нові дії: удар, пістолет, партнери у випробуваннях, вода
+rep(`<button data-t="taser" aria-pressed="false">Тейзер</button>`, `<button data-t="gun" aria-pressed="false">Пістолет</button><button data-t="taser" aria-pressed="false">Тейзер</button>`);
+rep(`<dt>E</dt><dd>триматись (утримуй)</dd><dt>F</dt><dd>штовхнути того, хто попереду</dd>`, `<dt>E</dt><dd>утримуй: взяти ящик, людину, борт пікапа, перекладину</dd><dt>F</dt><dd>штовхнути або кинути ящик</dd><dt>C</dt><dd>ударити</dd><dt>7</dt><dd>пістолет у руці</dd>`);
+rep(`<button id="b-shove">Поштовх</button>`, `<button id="b-shove">Поштовх</button><button id="b-punch">Удар</button>`);
+rep("hold('b-shove', () => me.shove());", "hold('b-shove', () => me.shove()); hold('b-punch', () => me.punch());");
+rep("KeyK: () => me.nm.send('shotFallToKnees') }[e.code]", "KeyK: () => me.nm.send('shotFallToKnees'), KeyC: () => me.punch(), Digit7: () => setTool('gun') }[e.code]");
+rep("canvas.dataset.tool = t; };", "canvas.dataset.tool = t; if (!test) { me.gun = t === 'gun'; me.aim = null; } };");
+rep("#c[data-tool=shotgun],", "#c[data-tool=shotgun],#c[data-tool=gun],");
+rep("  function act({ hit, R }) { ", `  const aimAt = (hit, R, shot) => { if (!me.gun || test) return; const h = hit && hit.body.human, p = (hit ? hit.p : mad(R.o, R.d, 30)).slice(), n = me.aim ? me.aim.shots : 0; if (h === me) return; me.aim = h ? { h, part: hit.body.part, shots: n, hold: 3, t: 0 } : { p, shots: n, hold: 3, t: 0 }; if (shot) me.aim.shots = Math.min(3, n + 1); };
+  function act({ hit, R }) { if (tool === 'gun') return aimAt(hit, R, 1); `);
+rep("e.pointerType === 'mouse' && tool === 'hand') {", "e.pointerType === 'mouse' && tool === 'gun') { const R = rayFrom(e); aimAt(world.ray(R.o, R.d, 60), R); } else if (e.pointerType === 'mouse' && tool === 'hand') {");
+rep("h.onHit = p => {", "h.onShot = (m, hit) => { const v = near(m.p); noise(1500, 0.6, 0.12, 0.6 * v); thud(0.5 * v, 110); fx.shot(m, hit); if (hit) spark(hit.p); }; h.onHit = p => {");
+rep("i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25 }))", "i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25, kind: i % 2, swimT: i ? 45 : 0 }))");
+rep("waterForces(h, DT) > 2.4", "waterForces(h, DT) > 6");
+rep("me.teleport(x, y, z, a); cy = a + 0.55;", "me.teleport(x, y, z, a); ctx.o = (T.with || []).map((q, k) => { const o = humans[k + 1]; o.nm.send('stopAllBehaviours'); freeAgent(o); o.teleport(...q); o.helper = false; o.agent = { update() { } }; return o; }); me.gun = false; me.aim = null; cy = a + 0.55;");
+rep("test.T.end?.(me); test = null; me.want = [0, 0]; }", "test.T.end?.(me, ctx); const n = ctx.o.length; test = null; for (let k = 0; k <= n; k++) { const h = humans[k]; freeAgent(h); if (k) { h.nm.send('stopAllBehaviours'); h.nm.drunk = 0; h.teleport(SP[k][0], 0, SP[k][1], SP[k][2]); } } ctx.o = []; me.gun = tool === 'gun'; syncLab(); }");
+rep("const down = me.state !== 'stand'; if (down", "const down = /fall|down|getup|kneel/.test(me.state); if (down");
+rep("const lying = me.state !== 'stand',", "const lying = /fall|down|getup|kneel/.test(me.state),");
+rep("function resetLevel() { for (const b of LEVEL.viz) if (b.im) resetProp(b); }", "function resetLevel() { for (const b of LEVEL.viz) if (b.im) resetProp(b); resetYard(LEVEL.world); }");
+rep("for (const p of puppets) p.update(a, sdt);", "for (const p of puppets) p.update(a, sdt); guns.update(a);");
+rep("  // ---- звук: усе синтезовано", `  const guns = { g: humans.map(() => { const G = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.4, metalness: 0.5 }), a = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.036), m), b = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.045, 0.11), m); a.position.set(0, -0.10, 0.045); b.position.set(0, -0.015, -0.005); a.castShadow = b.castShadow = true; G.add(a, b); G.visible = false; scene.add(G); return G; }), update(a) { humans.forEach((h, i) => { const G = this.g[i]; if (!(G.visible = !!h.gun)) return; lerpBody(h.b[FARM + 2], a, G.position, G.quaternion); _v1.set(0, RIG.handY - PARTS[FARM][1][1], 0).applyQuaternion(G.quaternion); G.position.add(_v1); }); } };
+  // ---- звук: усе синтезовано`);
 fs.writeFileSync('index.html', s); console.log('ok', s.length);
