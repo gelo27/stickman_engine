@@ -9,7 +9,7 @@ rep("!pf.lock && res > 0.56) { pf.last = f;", "!pf.lock && res > minR() + 0.01) 
 rep("  const perf = now => {", "  const minR = () => clamp(0.8 / prMax(), 0.55, 0.8);\n  const perf = now => {");
 rep("+ '% · людей ' + (info", "+ '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info");
 // лічильник стає під кнопку «Випробування», хоч який екран
-rep("showPerf = v => { $('perf').hidden = !v;", "perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = ''; }, showPerf = v => { $('perf').hidden = !v; perfAt();");
+rep("showPerf = v => { $('perf').hidden = !v;", "perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = p.style.left = p.style.maxWidth = ''; if (!p.hidden && !phone) { const l = $('top').getBoundingClientRect().right + 12, g = $('more').getBoundingClientRect().left - 12 - l; if (g > 360) { p.style.maxWidth = g + 'px'; p.style.left = l + g / 2 + 'px'; } else p.style.top = Math.round(r.bottom + 8) + 'px'; } }, showPerf = v => { $('perf').hidden = !v; perfAt();");
 rep("if (!$('perf').hidden) $('perf').textContent =", "if (!$('perf').hidden) perfAt(), $('perf').textContent =");
 rep("send('crowd', n); $('crowd')", "pf.lock = false; pf.fails = 0; send('crowd', n); $('crowd')");
 // усі рухомі бокси — один виклик малювання замість сотні
@@ -17,4 +17,39 @@ rep("  S.viz = LEVEL.viz.map(b => { const g = new THREE.Group(), m =", "  const 
 rep("{ x = new THREE.Mesh(unit, m); x.scale.set", "{ if (b.scroll) x = new THREE.Mesh(unit, m); else { x = new THREE.Object3D(); x.di = di++; dyn.setColorAt(x.di, c.set(b.col)); box.push(x); } x.scale.set");
 rep("return { b, m: g, u: b.scroll", "return { b, m: g, box, u: b.scroll");
 rep("m.updateMatrix(); m.matrixWorld.copy(m.matrix); for (const x of m.children) { if (x.matrixAutoUpdate) { x.updateMatrix(); x.matrixAutoUpdate = false; } x.updateMatrixWorld(true); } }", "m.updateMatrix(); m.matrixWorld.copy(m.matrix); for (const x of m.children) { if (x.matrixAutoUpdate) { x.updateMatrix(); x.matrixAutoUpdate = false; } x.updateMatrixWorld(true); } for (const x of o.box) S.dyn.setMatrixAt(x.di, x.matrixWorld); if (o.box.length) S.dyn.instanceMatrix.needsUpdate = true; }");
+// усі люди — два виклики малювання (ближні й далекі): кістки всіх людей лежать в одній текстурі
+rep("class Puppet { //", `const CN = 40; // найбільше людей у натовпі
+class Crowd {
+  constructor(scene, kits, lite) {
+    this.d = new Float32Array(CN * NB * 12); this.tex = new THREE.DataTexture(this.d, NB * 3, CN, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; this.inv = kits[0].inv; this.m4 = new THREE.Matrix4(); this.c = new THREE.Color(); const T = { uBT: { value: this.tex } };
+    const skin = s => { Object.assign(s.uniforms, T); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aB;attribute vec4 skinIndex,skinWeight,aI;varying vec3 vB;varying vec3 vI;uniform highp sampler2D uBT;mat4 kB;\\nmat4 bM(float i){int x=int(i+.5)*3,y=int(aI.x+.5);return transpose(mat4(texelFetch(uBT,ivec2(x,y),0),texelFetch(uBT,ivec2(x+1,y),0),texelFetch(uBT,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}').replace('void main() {', 'void main() {\\nkB=bM(skinIndex.x)*skinWeight.x+bM(skinIndex.y)*skinWeight.y+bM(skinIndex.z)*skinWeight.z+bM(skinIndex.w)*skinWeight.w;vB=aB;vI=aI.yzw;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\\nobjectNormal=mat3(kB)*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\\ntransformed=(kB*vec4(position,1.)).xyz;'); };
+    const m = this.mat = lite ? new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 }) : new THREE.MeshPhysicalMaterial({ roughness: 0.52, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45 });
+    m.onBeforeCompile = s => { skin(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vB,vI;').replace('#include <color_fragment>', '#include <color_fragment>\\n' + EYES); }; m.customProgramCacheKey = () => 'crowd';
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = skin; dm.customProgramCacheKey = () => 'crowdD';
+    this.L = kits.map(k => { const g = k.geo.clone(); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(CN * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(g, m, CN); for (let i = 0; i < CN; i++) { q.setMatrixAt(i, this.m4.identity()); q.setColorAt(i, this.c); } q.customDepthMaterial = dm; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; scene.add(q); return q; });
+  }
+  begin() { this.n = 0; for (const q of this.L) q.count = 0; }
+  put(h, a, low, col, blink, x) {
+    const D = this.d, r = this.n++, M = this.m4; let o = r * NB * 12; for (let i = 0; i < NB; i++, o += 12) { lerpBody(h.b[i], a, _v1, _q1); const e = M.compose(_v1, _q1, _one).multiply(this.inv[i]).elements; for (let k = 0; k < 3; k++) { D[o + k * 4] = e[k]; D[o + k * 4 + 1] = e[k + 4]; D[o + k * 4 + 2] = e[k + 8]; D[o + k * 4 + 3] = e[k + 12]; } }
+    const q = this.L[low ? 1 : 0], j = q.count++, I = q.geometry.attributes.aI.array; I[j * 4] = r; I[j * 4 + 1] = blink; I[j * 4 + 2] = x; I[j * 4 + 3] = col.dark ? 1 : 0; col.toArray(q.instanceColor.array, j * 3);
+  }
+  end() { if (this.n) this.tex.needsUpdate = true; for (const q of this.L) { q.visible = q.count > 0; if (q.count) q.geometry.attributes.aI.needsUpdate = q.instanceColor.needsUpdate = true; } }
+}
+const EYES = \`if(vB.z>.04&&vB.y>1.55){vec2 e=vec2(abs(vB.x)-.043,vB.y-\${(RIG.headY + 0.012).toFixed(3)});float d=length(e/vec2(.0145,mix(.028,.0035,vI.x)));vec2 r=vec2(e.x+e.y,e.x-e.y)*.7071;float c=min(max(abs(r.x)-.021,abs(r.y)-.0042),max(abs(r.y)-.021,abs(r.x)-.0042));float a=fwidth(d),b=fwidth(c);float k=mix(1.-smoothstep(1.-a,1.+a,d),1.-smoothstep(-b,b,c),step(.5,vI.y));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.0075,.0097,.0110),vec3(.888,.871,.823),vI.z),k);}\`;
+
+class Puppet { //`);
+{ const i = s.indexOf('class Puppet { //'), a = s.indexOf('  constructor(scene', i), e = s.indexOf('\n}\n', a); s = s.slice(0, a) + `  constructor(scene, h, col) { this.h = h; this.scene = scene; this.col = new THREE.Color(col); this.col.dark = this.col.getHSL({}).l < 0.25; this.low = false; this.tb = Math.random() * 4; this.bl = 0; this.skin = null; }
+  update(a, dt, crowd) {
+    const h = this.h; if (this.skin) { this.skin.update(a); return; }
+    this.tb -= dt; this.bl += ((this.tb < 0.12 ? 1 : 0) - this.bl) * Math.min(1, dt * 30); if (this.tb < 0) this.tb = 2 + Math.random() * 3.5; crowd.put(h, a, this.low, this.col, this.bl, h.stun > 0 ? 1 : 0);
+  }
+  use(skin) { if (this.skin) this.scene.remove(this.skin.root); this.skin = skin; }` + s.slice(e); }
+{ const i = s.indexOf('function bodyMaterial(col) {'), j = s.indexOf('\n}\n', i); s = s.slice(0, i) + s.slice(j + 3); }
+rep("new Puppet(scene, humans[i], kit, LOOKS[i % LOOKS.length])", "new Puppet(scene, humans[i], LOOKS[i % LOOKS.length])"); rep("  const puppets = [], cast_ =", "  const crowd = new Crowd(scene, [kit, low], phone), puppets = [], cast_ =");
+{ const i = s.indexOf('  const looks = (a, sdt) => {'), j = s.indexOf('\n', i); if (i < 0) throw new Error('looks'); s = s.slice(0, i) + "  const looks = (a, sdt) => { cast_(); crowd.begin(); for (const p of puppets) { const h = p.h; if (h.off || h.fz || !(h === me || h.shown)) { if (p.skin) p.skin.root.visible = false; continue; } if (p.skin) p.skin.root.visible = true; const d = cam.position.distanceTo(_v1.set(h.com[0], h.com[1], h.com[2])); p.low = d > (phone ? p.low ? 5.5 : 6.5 : p.low ? 8 : 9); p.update(a, sdt, crowd); } crowd.end(); };" + s.slice(j); }
+rep("for (const p of puppets) { p.mat.transparent", "for (const p of [crowd]) { p.mat.transparent");
+// час відеочипа — якщо браузер дає його виміряти
+rep("  const minR = () =>", "  const gl = renderer.getContext(), TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let tq = null, tqOn = false, gpu = -1; const render = () => { if (TQ && tq && !tqOn && gl.getQueryParameter(tq, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(TQ.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(tq, gl.QUERY_RESULT) / 1e6; gpu = gpu < 0 ? v : gpu + (v - gpu) * 0.2; } gl.deleteQuery(tq); tq = null; } if (TQ && !tq && !$('perf').hidden && frames % 8 === 0) { tq = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, tq); tqOn = true; } renderer.render(scene, cam); if (tqOn) { gl.endQuery(TQ.TIME_ELAPSED_EXT); tqOn = false; } };\n  const minR = () =>");
+rep("const rd0 = performance.now(); renderer.render(scene, cam);", "const rd0 = performance.now(); render();");
+rep("dr.toFixed(1) + ' мс · роздільність '", "dr.toFixed(1) + ' мс · відеочип ' + (gpu < 0 ? 'невідомо' : gpu.toFixed(1) + ' мс') + ' · роздільність '");
 fs.writeFileSync('index.html', s); console.log('ok', s.length);

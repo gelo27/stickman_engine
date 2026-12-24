@@ -2493,30 +2493,36 @@ function buildBody(H = 0.0165) {
 
 const LOOKS = [0xf2f0ea, 0xe0a126, 0xc8412d, 0x2a7f88, 0x2b3338, 0x7fa650, 0xd98c9a, 0x5a6fb0, 0xb7a58c];
 
-function bodyMaterial(col) {
-  const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.52, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45 }), dark = new THREE.Color(col).getHSL({}).l < 0.25, U = m.userData.u = { uBlink: { value: 0 }, uX: { value: 0 }, uEye: { value: new THREE.Color(dark ? 0xf2f0ea : 0x15191b) } };
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aB;varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;uniform float uBlink,uX;uniform vec3 uEye;').replace('#include <color_fragment>', `#include <color_fragment>
-if(vB.z>.04&&vB.y>1.55){vec2 e=vec2(abs(vB.x)-.043,vB.y-${(RIG.headY + 0.012).toFixed(3)});float d=length(e/vec2(.0145,mix(.028,.0035,uBlink)));vec2 r=vec2(e.x+e.y,e.x-e.y)*.7071;float c=min(max(abs(r.x)-.021,abs(r.y)-.0042),max(abs(r.y)-.021,abs(r.x)-.0042));float a=fwidth(d),b=fwidth(c);float k=mix(1.-smoothstep(1.-a,1.+a,d),1.-smoothstep(-b,b,c),step(.5,uX));diffuseColor.rgb=mix(diffuseColor.rgb,uEye,k);}`);
-  };
-  return m;
-}
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _m1 = new THREE.Matrix4();
 function lerpBody(b, a, p, q) { p.set(lerp(b.p0[0], b.p[0], a), lerp(b.p0[1], b.p[1], a), lerp(b.p0[2], b.p[2], a)); q.set(b.q0[0], b.q0[1], b.q0[2], b.q0[3]).slerp(_q2.set(b.q[0], b.q[1], b.q[2], b.q[3]), a); }
 
+const CN = 40; // найбільше людей у натовпі
+class Crowd {
+  constructor(scene, kits, lite) {
+    this.d = new Float32Array(CN * NB * 12); this.tex = new THREE.DataTexture(this.d, NB * 3, CN, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; this.inv = kits[0].inv; this.m4 = new THREE.Matrix4(); this.c = new THREE.Color(); const T = { uBT: { value: this.tex } };
+    const skin = s => { Object.assign(s.uniforms, T); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aB;attribute vec4 skinIndex,skinWeight,aI;varying vec3 vB;varying vec3 vI;uniform highp sampler2D uBT;mat4 kB;\nmat4 bM(float i){int x=int(i+.5)*3,y=int(aI.x+.5);return transpose(mat4(texelFetch(uBT,ivec2(x,y),0),texelFetch(uBT,ivec2(x+1,y),0),texelFetch(uBT,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}').replace('void main() {', 'void main() {\nkB=bM(skinIndex.x)*skinWeight.x+bM(skinIndex.y)*skinWeight.y+bM(skinIndex.z)*skinWeight.z+bM(skinIndex.w)*skinWeight.w;vB=aB;vI=aI.yzw;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=mat3(kB)*objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=(kB*vec4(position,1.)).xyz;'); };
+    const m = this.mat = lite ? new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 }) : new THREE.MeshPhysicalMaterial({ roughness: 0.52, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.45 });
+    m.onBeforeCompile = s => { skin(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB,vI;').replace('#include <color_fragment>', '#include <color_fragment>\n' + EYES); }; m.customProgramCacheKey = () => 'crowd';
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = skin; dm.customProgramCacheKey = () => 'crowdD';
+    this.L = kits.map(k => { const g = k.geo.clone(); g.setAttribute('aI', new THREE.InstancedBufferAttribute(new Float32Array(CN * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(g, m, CN); for (let i = 0; i < CN; i++) { q.setMatrixAt(i, this.m4.identity()); q.setColorAt(i, this.c); } q.customDepthMaterial = dm; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; scene.add(q); return q; });
+  }
+  begin() { this.n = 0; for (const q of this.L) q.count = 0; }
+  put(h, a, low, col, blink, x) {
+    const D = this.d, r = this.n++, M = this.m4; let o = r * NB * 12; for (let i = 0; i < NB; i++, o += 12) { lerpBody(h.b[i], a, _v1, _q1); const e = M.compose(_v1, _q1, _one).multiply(this.inv[i]).elements; for (let k = 0; k < 3; k++) { D[o + k * 4] = e[k]; D[o + k * 4 + 1] = e[k + 4]; D[o + k * 4 + 2] = e[k + 8]; D[o + k * 4 + 3] = e[k + 12]; } }
+    const q = this.L[low ? 1 : 0], j = q.count++, I = q.geometry.attributes.aI.array; I[j * 4] = r; I[j * 4 + 1] = blink; I[j * 4 + 2] = x; I[j * 4 + 3] = col.dark ? 1 : 0; col.toArray(q.instanceColor.array, j * 3);
+  }
+  end() { if (this.n) this.tex.needsUpdate = true; for (const q of this.L) { q.visible = q.count > 0; if (q.count) q.geometry.attributes.aI.needsUpdate = q.instanceColor.needsUpdate = true; } }
+}
+const EYES = `if(vB.z>.04&&vB.y>1.55){vec2 e=vec2(abs(vB.x)-.043,vB.y-${(RIG.headY + 0.012).toFixed(3)});float d=length(e/vec2(.0145,mix(.028,.0035,vI.x)));vec2 r=vec2(e.x+e.y,e.x-e.y)*.7071;float c=min(max(abs(r.x)-.021,abs(r.y)-.0042),max(abs(r.y)-.021,abs(r.x)-.0042));float a=fwidth(d),b=fwidth(c);float k=mix(1.-smoothstep(1.-a,1.+a,d),1.-smoothstep(-b,b,c),step(.5,vI.y));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.0075,.0097,.0110),vec3(.888,.871,.823),vI.z),k);}`;
+
 class Puppet { // «фізичні тіла -> кістки» для вбудованого стікмана
-  constructor(scene, h, kit, col) {
-    this.h = h; this.scene = scene; this.bones = PARTS.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new THREE.Skeleton(this.bones, kit.inv);
-    this.mat = bodyMaterial(col); this.mesh = new THREE.SkinnedMesh(kit.geo, this.mat); this.mesh.bind(this.skel, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; scene.add(this.mesh); this.tb = Math.random() * 4; this.skin = null;
-  }
-  update(a, dt) {
+  constructor(scene, h, col) { this.h = h; this.scene = scene; this.col = new THREE.Color(col); this.col.dark = this.col.getHSL({}).l < 0.25; this.low = false; this.tb = Math.random() * 4; this.bl = 0; this.skin = null; }
+  update(a, dt, crowd) {
     const h = this.h; if (this.skin) { this.skin.update(a); return; }
-    for (let i = 0; i < NB; i++) { lerpBody(h.b[i], a, _v1, _q1); this.bones[i].matrixWorld.compose(_v1, _q1, _one); }
-    this.tb -= dt; const u = this.mat.userData.u, bl = this.tb < 0.12 ? 1 : 0; u.uX.value = h.stun > 0 ? 1 : 0; u.uBlink.value += (bl - u.uBlink.value) * Math.min(1, dt * 30); if (this.tb < 0) this.tb = 2 + Math.random() * 3.5;
+    this.tb -= dt; this.bl += ((this.tb < 0.12 ? 1 : 0) - this.bl) * Math.min(1, dt * 30); if (this.tb < 0) this.tb = 2 + Math.random() * 3.5; crowd.put(h, a, this.low, this.col, this.bl, h.stun > 0 ? 1 : 0);
   }
-  use(skin) { if (this.skin) this.scene.remove(this.skin.root); this.skin = skin; this.mesh.visible = !skin; }
+  use(skin) { if (this.skin) this.scene.remove(this.skin.root); this.skin = skin; }
 }
 
 // ---- СВІЙ СКІН ----------------------------------------------------------------
@@ -2637,7 +2643,7 @@ function start(saved) {
   renderer.setPixelRatio(PR); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.08, 400), sim = new Sim({ auto: true }), world = sim.w, truck = sim.truck, humans = sim.humans, me = sim.me;
   const S = buildScene(scene, renderer), kit = buildBody(phone ? 0.026 : 0.0165), low = buildBody(phone ? 0.042 : 0.036), tm = truckMesh(scene);
-  const puppets = [], cast_ = () => { while (puppets.length < humans.length) { const i = puppets.length; puppets.push(new Puppet(scene, humans[i], kit, LOOKS[i % LOOKS.length])); guns.add(); } };
+  const crowd = new Crowd(scene, [kit, low], phone), puppets = [], cast_ = () => { while (puppets.length < humans.length) { const i = puppets.length; puppets.push(new Puppet(scene, humans[i], LOOKS[i % LOOKS.length])); guns.add(); } };
   // ---- симуляція: окремий потік, а якщо він недоступний — тут же, в основному
   let remote = null, sent = 0, waitT = 0, wms = 0, wasmW = false, cmds = [], info = null; const back = [], got = [], send = (...c) => { if (remote) cmds.push(c); else return sim.cmd(...c); }, tune = o => { if (remote) Object.assign(TUNE, o); send('tune', o); };
   const local = why => { if (!remote) return; const r = remote; remote = null; r.terminate(); URL.revokeObjectURL(r.url); got.length = 0; sent = 0; info = null; for (const h of humans) { h.hold = [null, null]; h.sn = 0; h.sup_ = []; h.far = false; } for (const b of world.bodies) b.f.fill(0); sim.shapes(); sim.adopt(); if (test) stopTest(); for (const c of cmds) sim.cmd(...c); cmds = []; console.warn('Окремий потік недоступний, рахую в основному:', why); };
@@ -2700,7 +2706,7 @@ function start(saved) {
   // ---- м'ячі та дії
   const balls = [], bg = new THREE.SphereGeometry(1, 28, 20), bm = new THREE.MeshPhysicalMaterial({ roughness: 0.6, map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#c8412d'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2f0ea'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 + 22, 0, 20, h); c.fillStyle = '#1b2a30'; c.fillRect(0, 58, w, 12); }) });
   const syncBalls = () => { for (const b of LEVEL.balls) if (!b.mesh) { const m = b.mesh = new THREE.Mesh(bg, bm); m.scale.setScalar(b.r); m.castShadow = m.receiveShadow = true; scene.add(m); balls.push({ b, m }); } }, ballAt = () => send('ballAt');
-  const pushMe = () => { send('push'); thud(0.4, 90); }, trip = () => send('trip'), ram = () => send('ram'), setSlow = v => { slow = v; $('slow').setAttribute('aria-pressed', v); }, setDebug = v => { debug = v; $('dbg').setAttribute('aria-pressed', v); for (const p of puppets) { p.mat.transparent = v; p.mat.opacity = v ? 0.32 : 1; p.mat.depthWrite = !v; p.mat.needsUpdate = true; } L3.visible = v; }, reset = () => { stopTest(); dropDrag(); send('reset'); }, setTool = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-pressed', b.dataset.t === t); canvas.dataset.tool = t; send('gun', t === 'gun'); };
+  const pushMe = () => { send('push'); thud(0.4, 90); }, trip = () => send('trip'), ram = () => send('ram'), setSlow = v => { slow = v; $('slow').setAttribute('aria-pressed', v); }, setDebug = v => { debug = v; $('dbg').setAttribute('aria-pressed', v); for (const p of [crowd]) { p.mat.transparent = v; p.mat.opacity = v ? 0.32 : 1; p.mat.depthWrite = !v; p.mat.needsUpdate = true; } L3.visible = v; }, reset = () => { stopTest(); dropDrag(); send('reset'); }, setTool = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-pressed', b.dataset.t === t); canvas.dataset.tool = t; send('gun', t === 'gun'); };
   const on = (id, f) => $(id).addEventListener('click', e => { audio(); f(e); if (e.detail) e.currentTarget.blur(); }); on('push', pushMe); on('ram', ram); on('ball', () => ballAt()); on('slow', () => setSlow(!slow)); on('dbg', () => setDebug(!debug)); on('reset', reset); on('snd', () => { mute = !mute; $('snd').setAttribute('aria-pressed', !mute); if (out) out.gain.value = mute ? 0 : 0.5; });
   for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', e => { audio(); setTool(b.dataset.t); if (e.detail) b.blur(); });
   on('more', () => { const p = $('panel'), o = p.hidden; p.hidden = !o; $('more').setAttribute('aria-expanded', o); }); if (innerWidth < 900) { $('panel').hidden = true; $('more').setAttribute('aria-expanded', false); }
@@ -2720,13 +2726,14 @@ function start(saved) {
   let resQ = false; const setRes = v => { res = v; PR = prMax() * res; resQ = true; }, applyRes = () => { resQ = false; renderer.setPixelRatio(PR); size(); };
   // хто потрапляє в кадр, вирішує камера; решту (фізика, запис ходи чи сон) — симуляція
   const cdir = new THREE.Vector3(), view = () => { cam.getWorldDirection(cdir); const half = Math.min(1.45, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + 0.3); return { p: cam.position.toArray(), d: cdir.toArray(), c: Math.cos(half) }; };
-  const looks = (a, sdt) => { cast_(); for (const p of puppets) { const h = p.h, m = p.mesh; if (h.off || h.fz || !(h === me || h.shown)) { if (m.visible) m.visible = false; continue; } p.update(a, sdt); if (p.skin) continue; m.visible = true; const d = cam.position.distanceTo(_v1.set(h.com[0], h.com[1], h.com[2])), lo = m.geometry === low.geo; if (d > (phone ? lo ? 5.5 : 6.5 : lo ? 8 : 9)) { if (!lo) m.geometry = low.geo; } else if (lo) m.geometry = kit.geo; m.castShadow = d < 18; } };
+  const looks = (a, sdt) => { cast_(); crowd.begin(); for (const p of puppets) { const h = p.h; if (h.off || h.fz || !(h === me || h.shown)) { if (p.skin) p.skin.root.visible = false; continue; } if (p.skin) p.skin.root.visible = true; const d = cam.position.distanceTo(_v1.set(h.com[0], h.com[1], h.com[2])); p.low = d > (phone ? p.low ? 5.5 : 6.5 : p.low ? 8 : 9); p.update(a, sdt, crowd); } crowd.end(); };
   // лічильник і автопідбір роздільності
-  const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, last: 1e9, fails: 0, good: 0, lock: false }, perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = ''; }, showPerf = v => { $('perf').hidden = !v; perfAt(); $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
+  const pf = { n: 0, t0: 0, phys: 0, draw: 0, ticks: 0, last: 1e9, fails: 0, good: 0, lock: false }, perfAt = () => { const p = $('perf'), r = $('labt').getBoundingClientRect(); if (!p.hidden && phone && innerHeight > 520) { p.style.top = Math.round(r.bottom + 8) + 'px'; p.style.bottom = 'auto'; } else p.style.top = p.style.bottom = p.style.left = p.style.maxWidth = ''; if (!p.hidden && !phone) { const l = $('top').getBoundingClientRect().right + 12, g = $('more').getBoundingClientRect().left - 12 - l; if (g > 360) { p.style.maxWidth = g + 'px'; p.style.left = l + g / 2 + 'px'; } else p.style.top = Math.round(r.bottom + 8) + 'px'; } }, showPerf = v => { $('perf').hidden = !v; perfAt(); $('fpsb').setAttribute('aria-pressed', v); }; on('fpsb', () => showPerf($('perf').hidden));
+  const gl = renderer.getContext(), TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let tq = null, tqOn = false, gpu = -1; const render = () => { if (TQ && tq && !tqOn && gl.getQueryParameter(tq, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(TQ.GPU_DISJOINT_EXT)) { const v = gl.getQueryParameter(tq, gl.QUERY_RESULT) / 1e6; gpu = gpu < 0 ? v : gpu + (v - gpu) * 0.2; } gl.deleteQuery(tq); tq = null; } if (TQ && !tq && !$('perf').hidden && frames % 8 === 0) { tq = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, tq); tqOn = true; } renderer.render(scene, cam); if (tqOn) { gl.endQuery(TQ.TIME_ELAPSED_EXT); tqOn = false; } };
   const minR = () => clamp(0.8 / prMax(), 0.55, 0.8);
   const perf = now => {
     if (!pf.t0 || now - pf.t0 > 3000) { Object.assign(pf, { t0: now, n: 0, phys: 0, draw: 0, ticks: 0 }); return; } if (++pf.n < 45) return; const f = (now - pf.t0) / pf.n, ph = pf.phys / pf.n, dr = pf.draw / pf.n, busy = remote ? dr : ph + dr;
-    if (!$('perf').hidden) perfAt(), $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · роздільність ' + Math.round(res * 100) + '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info ? info.full + '+' + info.far : world.humans.length + '+' + world.far.length) + ' · підкроків ' + world.subN + ((remote ? wasmW : WK) ? ' · WASM' : ' · JS') + (remote ? ' · окремий потік' : '');
+    if (!$('perf').hidden) perfAt(), $('perf').textContent = (1000 / f).toFixed(0) + ' к/с · фізика ' + ph.toFixed(1) + ' мс · малювання ' + dr.toFixed(1) + ' мс · відеочип ' + (gpu < 0 ? 'невідомо' : gpu.toFixed(1) + ' мс') + ' · роздільність ' + Math.round(res * 100) + '% · трикутників ' + Math.round(renderer.info.render.triangles / 1000) + ' тис. · людей ' + (info ? info.full + '+' + info.far : world.humans.length + '+' + world.far.length) + ' · підкроків ' + world.subN + ((remote ? wasmW : WK) ? ' · WASM' : ' · JS') + (remote ? ' · окремий потік' : '');
     if (frames > 120) {
       if (pf.down) { pf.down = false; if (f > pf.last * 0.96 ? ++pf.fails >= 2 : (pf.fails = 0, res <= minR() + 0.01 && f > pf.f0 * 0.88)) { pf.lock = true; setRes(1); } } // роздільність не допомагає: справа не у відеочипі
       if (f > 18.8 && busy < 13 && !pf.lock && res > minR() + 0.01) { if (res > 0.99) pf.f0 = f; pf.last = f; pf.down = true; if (pf.up) pf.cap = res / 1.1; pf.up = false; pf.good = 0; setRes(Math.max(minR(), res * 0.86)); }
@@ -2795,7 +2802,7 @@ function start(saved) {
     { const g = remote ? info && info.drag : sim.drag; rope.visible = dotM.visible = !!(drag && g && g.a); if (rope.visible) { ropeG.attributes.position.array.set([...g.a, ...g.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...g.a); } }
     if (debug) drawDebug(); if (!$('panel').hidden && frames % 2 === 0) plot();
     if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; { const q = Math.round(me.calm * 100); if (q !== calmQ) { calmQ = q; const st = $('calm').style; st.transform = 'scaleX(' + q / 100 + ')'; st.background = q < 35 ? '#c8412d' : q < 75 ? '#e0a126' : '#1f6f78'; } }
-    if (frames % 12 === 0) syncLab(); if (resQ) applyRes(); const rd0 = performance.now(); renderer.render(scene, cam); pf.draw += performance.now() - rd0; frames++;
+    if (frames % 12 === 0) syncLab(); if (resQ) applyRes(); const rd0 = performance.now(); render(); pf.draw += performance.now() - rd0; frames++;
     if (!force) perf(now);
   }
   Object.assign(window.game, { TESTS, spark, renderer, scene, setLite, setRes, setShadows, showPerf, wakeAll: () => sim.wakeAll(), cast: n => { crowdN = n; picked = true; cast(); }, sim, send, local, remote: () => remote, info: () => info, humans, world, startTest, blast, frame, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
