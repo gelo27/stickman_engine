@@ -8,7 +8,7 @@ rep("const h = dt / sub, B = this.bodies, J = this.joints; this.h = h; this.time
 rep("  step(dt, sub = 4) {", `  autoSub() {
     let calm = true; for (const h of this.humans) if (h.state !== 'stand' || h.calm < 0.75 || h.nm.stag || h.nm.zap || h.nm.fire || h.holding || h.carry || h.towing || h.saving || h.unstable > 0.6 || h.airT > 0.05) { calm = false; break; }
     if (calm) for (const b of this.props) if (b.im && !b.asleep && b.im < 1 && len(b.v) > 2.5 && this.humans.some(h => hyp(b.p[0] - h.com[0], b.p[2] - h.com[2]) < 6)) { calm = false; break; }
-    this.quietT = calm ? (this.quietT || 0) + 1 : 0; return this.quietT > 30 ? 2 : 4;
+    this.quietT = calm ? (this.quietT || 0) + 1 : 0; return this.quietT > 30 ? 2 : this.tight ? 3 : 4; // розв'язувач у WASM дешевий: 3 коштує майже як 2, а суглоби й рівновага кращі
   }
   step(dt, sub = 4) {`);
 rep("    for (const s of this.statics) test(s);\n    for (const b of this.props) for (const s of b.shapes) test(s);", `    if (this.gridN !== this.statics.length) { // клітинки 4×4 м: під ногами шукаємо лише серед найближчих боксів
