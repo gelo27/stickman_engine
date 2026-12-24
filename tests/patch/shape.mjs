@@ -10,4 +10,8 @@ all(src => {
   const i = src.indexOf('this.feet = [1, -1].map((s, i) => ({'), j = src.indexOf('}));', i), L = src.slice(i, j); src = src.slice(0, j) + K.foot.filter(k => !new RegExp('[ {]' + k + '[:,]').test(L)).map(k => ', ' + k + ': undefined').join('') + src.slice(j); return src;
 });
 rep("this.la = o.a || Z3(); this.lb = o.b || Z3(); this.r", "this.la = dbl(o.a || Z3()); this.lb = dbl(o.b || Z3()); this.r"); rep("this.h = o.h || Z3(); this.lq = o.q || Z4();", "this.h = dbl(o.h || Z3()); this.lq = dbl(o.q || Z4());");
+// опора під ногами: замість усіх предметів сцени — короткий список боксів, на які можна стати, зібраний раз на крок
+rep("    const test = s => {\n      if (s.type !== BOX || !s.walk || s.lo[0] > x || s.hi[0] < x || s.lo[2] > z || s.hi[2] < z || s.lo[1] > y) return;\n      const r = this.rayBox(s, o, d, 60);", "    const test = s => {\n      const l = s.lo, h = s.hi; if (l[0] > x || h[0] < x || l[2] > z || h[2] < z || l[1] > y || h[1] < out.y - 0.01 || !s.walk || s.type !== BOX) return;\n      const r = this.rayBox(s, o, d, 60);");
+rep("if (cell) for (const s of cell) test(s);\n    for (const b of this.props) for (const s of b.shapes) test(s);\n    return out;", "if (cell) for (let i = 0; i < cell.length; i++) test(cell[i]);\n    const W = this.stepOn; if (this.stepT !== this.time || this.stepN !== this.props.length) { this.stepT = this.time; this.stepN = this.props.length; W.length = 0; for (const b of this.props) for (const s of b.shapes) if (s.type === BOX) W.push(s); } for (let i = 0; i < W.length; i++) test(W[i]);\n    return out;");
+rep("  autoSub() {", "  stepOn = []; stepT = -1; stepN = -1;\n  autoSub() {");
 };

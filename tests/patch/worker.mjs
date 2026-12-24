@@ -79,13 +79,13 @@ cut("  // ---- фізичний тік\n", "  // ---- кадр\n", `  // ---- к
   let alpha = 1, noAlpha = 0; const advance = dt => {
     if (remote) {
       waitT += dt; if (waitT > (remote.ready ? 3 : 8)) local('немає відповіді');
-      else { if (remote.ready && sent < 2) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; const buf = back.pop(); sent++; remote.postMessage({ n, a: clamp(acc / DT, 0, 1), in: input(), view: view(), cmds, buf, dbg: debug }, buf ? [buf] : []); cmds = []; } else acc = Math.min(acc, 7 * DT);
+      else { if (remote.ready && sent < 2) { let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } pf.ticks += n; if (acc > DT) acc = 0; const buf = back.pop(); sent++; remote.postMessage({ n, a: clamp(acc / DT, 0, 1), in: input(), view: view(), cmds, buf, dbg: debug }, buf ? [buf] : []); cmds = []; } else acc = Math.min(acc, 7 * DT);
         if (got.length) { const m = got.pop(); for (const o of got) { events(o.ev); back.push(o.buf); } got.length = 0; sim.read(new Float32Array(m.buf)); back.push(m.buf); alpha = m.a; applyInfo(m.info); events(m.ev); } pf.phys += wms; wms = 0; return; }
     }
-    sim.in = input(); sim.view = view(); let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; pf.phys += sim.run(n); alpha = clamp(acc / DT, 0, 1); const L = sim.ev; sim.ev = []; events(L); me.gun = !!me.gun;
+    sim.in = input(); sim.view = view(); let n = 0; while (acc >= DT && n < 7) { n++; acc -= DT; } if (acc > DT) acc = 0; pf.ticks += n; pf.phys += sim.run(n); alpha = sim.mix(clamp(acc / DT, 0, 1)); const L = sim.ev; sim.ev = []; events(L); me.gun = !!me.gun;
   };
 `);
-rep("acc += dt * ts; let n = 0; const tk0 = performance.now(); while (acc >= DT && n++ < 7) { tick(); acc -= DT; } pf.phys += performance.now() - tk0; if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt", "acc += dt * ts; advance(dt); syncBalls(); const a = alpha, sdt");
+rep("acc += dt * ts; let n = 0; const tk0 = performance.now(); while (acc >= DT && n++ < 7) { tick(); acc -= DT; } pf.phys += performance.now() - tk0; if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt", "acc += dt * ts; pf.want += (last - (pf.seen || last)) * 0.12 * ts; pf.seen = last; advance(dt); syncBalls(); const a = alpha, sdt");
 rep("    for (const p of puppets) if (!p.h.off && !p.h.fz) p.update(a, sdt); guns.update(a);", "    looks(a, sdt); guns.update(a); if (remote) for (const h of humans) if (h.nm.fire && !h.off) { sim.shapes(); break; }");
 rep("rope.visible = dotM.visible = !!(drag && drag.a); if (rope.visible) { ropeG.attributes.position.array.set([...drag.a, ...drag.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...drag.a); }", "{ const g = remote ? info && info.drag : sim.drag; rope.visible = dotM.visible = !!(drag && g && g.a); if (rope.visible) { ropeG.attributes.position.array.set([...g.a, ...g.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...g.a); } }");
 rep("    lod(); if (resQ)", "    if (frames % 12 === 0) syncLab(); if (resQ)");

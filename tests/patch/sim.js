@@ -4,7 +4,7 @@
 //  Далекі люди (h.kin) не мають фізики: їх веде записаний цикл ходи (CLIP, tests/clipgen.mjs), а від дотику,
 //  кулі чи наближення вони тієї ж миті стають повноцінним регдолом із тією самою позою і швидкістю.
 // ============================================================================
-const DT = 1 / 120, CLIP = (() => { const c = /*CLIP*/null, s = atob(c.d), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const I = new Int16Array(u.buffer), F = Float64Array.from(I, x => x / 16000); return { ...c, idle: F.subarray(0, 84), walk: F.subarray(84) }; })();
+let DT = 1 / 120; const CLIP = (() => { const c = /*CLIP*/null, s = atob(c.d), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const I = new Int16Array(u.buffer), F = Float64Array.from(I, x => x / 16000); return { ...c, idle: F.subarray(0, 84), walk: F.subarray(84) }; })();
 const _rel = new Float64Array(84), _pa = new Float64Array(84), _pb = new Float64Array(84), KG = { y: 0, body: null, n: [0, 1, 0], mu: 1 };
 const nl4 = (A, a, B, b, t, O, o) => { const s = A[a] * B[b] + A[a + 1] * B[b + 1] + A[a + 2] * B[b + 2] + A[a + 3] * B[b + 3] < 0 ? -1 : 1; const x = A[a] + (B[b] * s - A[a]) * t, y = A[a + 1] + (B[b + 1] * s - A[a + 1]) * t, z = A[a + 2] + (B[b + 2] * s - A[a + 2]) * t, w = A[a + 3] + (B[b + 3] * s - A[a + 3]) * t, l = 1 / hyp(x, y, z, w); O[o] = x * l; O[o + 1] = y * l; O[o + 2] = z * l; O[o + 3] = w * l; };
 function kinPose(k, x, z, yaw, ph, O) { // поза всіх 12 тіл у світі
@@ -70,18 +70,18 @@ class Sim {
   crowd(n) { this.size = n; this.cast(this.test ? Math.max(n, 1 + this.ctx.o.length) : n); }
   home(h, i) { const s = this.spots[i]; if (h.kin || h.fz) { h.kin = null; h.fz = 0; h.sleep(false); } h.modeT = 0; h.teleport(s[0], 0, s[1], s[2]); this.sync(); }
   lod() { // хто рахується повністю, хто йде за записом
-    const me = this.me, V_ = this.view, T = this.truck, N = this.humans, L = this.rank || (this.rank = []), hot = this.load > 6; if (this.hold > 0) this.hold -= 8; L.length = 0; let must = 1;
+    const me = this.me, V_ = this.view, T = this.truck, N = this.humans, L = this.rank || (this.rank = []), hot = this.load > 6, over = this.over = this.load > (this.over ? 5 : 11), stay = over ? 0.35 : 0.8; if (this.hold > 0) this.hold -= 8; L.length = 0; let must = 1;
     for (const h of N) {
       if (h === me || h.off) continue; h.modeT += 8 * DT; const x = h.com[0], y = h.com[1], z = h.com[2], d = h.d = hyp(x - me.com[0], z - me.com[2]); let s = true; if (V_ && d > 5) { const a = x - V_.p[0], b = y - V_.p[1], c = z - V_.p[2], l = hyp(a, b, c); s = l < 3 || (a * V_.d[0] + b * V_.d[1] + c * V_.d[2]) / l > V_.c; } h.shown = s; L.push(h);
       const busy = h.agent || h.foe || h.gun || h.saving || h.holding || h.carry || h.towing || h.hasLoad || (this.test && this.ctx.o.includes(h)) || (this.drag && this.drag.b.human === h) || h.npc.fear > 0;
-      h.easy = h.kin || (h.state === 'stand' && h.calm > 0.92 && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < 0.15 && h.woundT <= 0 && !h.airT && h.noSup === 0 && !(h.threatW > 0) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2); h.may = this.lodOn && this.hold <= 0 && !busy && h.easy; if (!h.may) must++;
+      h.easy = h.kin || (h.state === 'stand' && h.calm > 0.92 && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < (over ? 0.5 : 0.15) && h.woundT <= 0 && !h.airT && h.noSup === 0 && (over || !(h.threatW > 0)) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2); h.may = this.lodOn && this.hold <= 0 && !busy && h.easy; if (!h.may) must++;
     }
-    L.sort((a, b) => a.d + (a.shown ? 0 : 6) - b.d - (b.shown ? 0 : 6)); let room = Math.max(1, this.budget - must), ch = false; // тим, хто падає чи б'ється, фізика потрібна завжди; решті — лише скільки лишилось місця
+    L.sort((a, b) => a.d + (a.shown ? 0 : 6) - b.d - (b.shown ? 0 : 6)); let room = Math.max(over ? 0 : 1, this.budget - must), ch = false; // тим, хто падає чи б'ється, фізика потрібна завжди; решті — лише скільки лишилось місця
     for (const h of L) {
       let near = h.may && h.shown && room > 0 && h.d < (h.kin ? 9 : 11.5); if (near) room--;
-      if (!h.kin) { h.brainN = !h.easy ? 2 : hot && !h.want[0] && !h.want[1] ? 4 : hot || h.d > 7 ? 3 : 2; }
+      if (!h.kin) { h.brainN = !h.easy ? (over ? 3 : 2) : hot && !h.want[0] && !h.want[1] ? 4 : hot || h.d > 7 ? 3 : 2; }
       if (h.kin) { if (!h.may || (near && h.modeT > 0.8)) h.toBody(); continue; }
-      const idle = h.may && !near && h.modeT > 0.8; if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4) && !this.threat(h, 1.35)) { h.toKin(); ch = true; continue; }
+      const idle = h.may && !near && h.modeT > stay; if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4) && !this.threat(h, 1.35)) { h.toKin(); ch = true; continue; }
       const fz = idle && !h.shown && h.d > 7 ? 1 : 0; if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } // стоїть невидимо на сходах чи помості: завмирає
     } if (ch) this.sync();
   }
@@ -139,7 +139,9 @@ class Sim {
     if (w.broken) { const b = w.broken; w.broken = null; if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); } } // запобіжник
   }
   impacts() { const w = this.w; for (const c of w.hits) { const v = -c.vn0; if (v < 1.6) continue; const b = c.A.im ? c.A : c.B, k = b.human || b; if (b.human && (c.sa.foot || c.sb.foot) && b.human.state === 'stand') continue; const t = this.lastHit.get(k) || -9; if (w.time - t < 0.09) continue; this.lastHit.set(k, w.time); this.emit('impact', b.p.slice(), v, b.tag, c.A.tag === 'truck' || c.B.tag === 'truck'); } }
-  run(n) { const t = performance.now(); for (let i = 0; i < n; i++) this.tick(); const ms = performance.now() - t; if (this.auto && n) { this.load += (ms / n * 2 - this.load) * 0.03; if ((this.lt = (this.lt || 0) + n) > 180) { this.lt = 0; if (this.load > 7 && this.budget > 2) this.budget--; else if (this.load < 3.8 && this.budget < 9) this.budget++; } } return ms; } // повних людей стільки, скільки тягне пристрій
+  mix(a) { return this.wide ? (1 + a) / 2 : a; } // після подвійного кроку кадр лежить у другій його половині
+  run(n) { // пристрій не встигає — один подвійний крок (1/60 с) замість двох
+     const t = performance.now(); let i = 0; this.dbl = false; if (this.half || (this.over && !this.test && !this.drag && !this.fire)) { DT = 1 / 60; try { for (; i + 1 < n; i += 2) this.tick(); } finally { DT = 1 / 120; } this.dbl = i > 0 && i === n; } for (; i < n; i++) this.tick(); if (n) this.wide = this.dbl; const ms = performance.now() - t; if (this.auto && n) { this.load += (ms / n * 2 - this.load) * 0.03; if ((this.lt = (this.lt || 0) + n) > (this.load > 10 ? 60 : 180)) { this.lt = 0; if (this.load > 7 && this.budget > 2) this.budget = Math.max(2, this.budget - (this.load > 10 ? 3 : 1)); else if (this.load < 3.8 && this.budget < 9) this.budget++; } } return ms; } // повних людей стільки, скільки тягне пристрій
   // ---- знімок світу для малювання: плоский масив чисел
   static BF = 17; // чисел на тіло
   write(F) {
@@ -164,7 +166,7 @@ const STATES = ['stand', 'fall', 'down', 'getup', 'kneel', 'climb', 'hang', 'swi
 function simWorker() { // тіло окремого потоку
   const sim = new Sim({ auto: true }), pool = []; self.onmessage = e => {
     const m = e.data; if (m.buf) pool.push(m.buf); sim.in = m.in; sim.view = m.view; let err = null; for (const c of m.cmds) try { sim.cmd(...c); } catch (x) { err = String(x && x.stack || x); } let ms = 0; try { ms = sim.run(m.n); } catch (x) { err = String(x && x.stack || x); }
-    let b = pool.pop(); const need = Sim.size(sim.humans.length) * 4; if (!b || b.byteLength < need) b = new ArrayBuffer(need); sim.write(new Float32Array(b)); const ev = sim.ev; sim.ev = []; self.postMessage({ buf: b, a: m.a, n: m.n, ms, ev, info: sim.info(m.dbg), wasm: !!WK, err }, [b]);
+    let b = pool.pop(); const need = Sim.size(sim.humans.length) * 4; if (!b || b.byteLength < need) b = new ArrayBuffer(need); sim.write(new Float32Array(b)); const ev = sim.ev; sim.ev = []; self.postMessage({ buf: b, a: sim.mix(m.a), n: m.n, ms, ev, info: sim.info(m.dbg), wasm: !!WK, err }, [b]);
   }; self.postMessage({ ready: true, wasm: !!WK });
 }
 

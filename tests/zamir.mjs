@@ -1,5 +1,5 @@
 // node tests/zamir.mjs файл [сек] [seed] — біг крізь натовп із 30 людей: ціна тіку залежно від кількості повних людей і підкроків, розклад на мозок / кроки фізики / решту
-import { load } from './load.mjs'; const [f = 'index.html', T = 40, seed = 1] = process.argv.slice(2), M = await load(f, +seed), S = new M.Sim({}); S.budget = 2; S.crowd(30); if (process.env.HOT) S.load = 10; const W = S.w, H = M.Human.prototype, now = () => performance.now(); let br = 0, st = 0, co = 0, fa = 0;
+import { load } from './load.mjs'; const [f = 'index.html', T = 40, seed = 1] = process.argv.slice(2), M = await load(f, +seed), S = new M.Sim({}); S.budget = 2; S.crowd(30); if (process.env.HOT) S.load = +process.env.HOT > 1 ? +process.env.HOT : 10; const W = S.w, H = M.Human.prototype, now = () => performance.now(); let br = 0, st = 0, co = 0, fa = 0;
 const wrap = (o, k, add) => { const g = o[k]; o[k] = function (...a) { const t = now(), r = g.apply(this, a); add(now() - t); return r; }; }; wrap(H, 'update', d => br += d); wrap(M.World.prototype, 'step', d => st += d); wrap(M.World.prototype, 'collide', d => co += d); wrap(H, 'kinStep', d => fa += d);
 const B = new Map(); let a = 0, WN = 0; const WY = {};
 for (let i = 0; i < T * 120; i++) { // біжить до найближчої групи, а раз на 5 с на мить зупиняється
