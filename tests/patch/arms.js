@@ -70,16 +70,4 @@ Object.assign(Human.prototype, {
     }
     if (any) this.hits_ = (this.hits_ || 0) + 1; this.onShot && this.onShot({ p: m.p, d }, first, this.wpn); return first;
   },
-  // ---- одна кнопка атаки: який удар доречний саме зараз
-  smart() {
-    if (this.state !== 'stand' || this.pu || this.punchCd > 0 || this.shoveT > 0) return false; const f = this.mark(2.3), v = hyp(this.vel[0], this.vel[2]), T = this.w.time, n = this.cmb = T - (this.cmbT ?? -9) < 1.6 ? this.cmb + 1 : 0; let k;
-    if (!f) { let near = false; for (const b of this.w.props) if (b.im && b.m < 60 && b.kind !== 9) { const x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z); if (l < 1.2 && b.p[1] - this.gy < 1.1 && x * this.fwd[0] + z * this.fwd[2] > 0.5 * l) { near = true; break; } } k = near ? 'kick' : n % 3 === 2 ? 'hook' : 'jab'; }
-    else {
-      const x = f.com[0] - this.com[0], z = f.com[2] - this.com[2], l = hyp(x, z) || 1, low = f.b[HEAD].p[1] - this.gy < 0.9, back = f.state === 'stand' && (x * f.fwd[0] + z * f.fwd[2]) / l > 0.45, dizzy = f.woundT > 0 || f.calm < 0.5;
-      if (low) k = 'kick'; else if (back && n % 3 === 0 && l > 0.6) k = 'kick'; // лежачого — ногою, спиною до нас — копняк
-      else if (l > 1.25 || v > 2.6) k = l > 1.7 || v > 2.6 ? 'kick' : 'hook'; // далеко чи з розбігу — нога дістає раніше за руку
-      else k = dizzy ? ['slap', 'hook', 'kick'][n % 3] : ['jab', 'hook', 'slap', 'kick'][n % 4]; // зблизька — серія
-    }
-    const ok = this.strike(k); if (ok) this.cmbT = T; else if (n) this.cmb--; return ok;
-  },
 });
