@@ -2122,10 +2122,10 @@ Object.assign(Human.prototype, {
   // чи можна починати власне удар: ціль на відстані, для ноги — вага вже на опорній
   strikeTick(dt) {
     const q = this.pu, K = STR[q.kind], u = q.t / q.T, hold = q.kind === 'kick' ? 0.1 : K.a * 0.8; if (!q.foe && !q.prop && u < K.a * 0.7 && this.eye) q.foe = this.mark(q.kind === 'jab' ? 1.5 : 2.3); /* ціль, що з'явилась під час замаху */
-    if (!q.go && u >= hold && (this.eye || q.kind !== 'jab')) { q.wait += dt; const e = (q.near ?? 0) - Math.max(0, q.cv || 0) * STR.lead, F = this.feet, late = q.wait > 0.95, reach = o => q.D ? hyp(q.px - o.plant[0], q.pz - o.plant[2]) - q.D : 0; // нозі важливо, де стоїть опорна
+    if (!q.go && u >= hold && (this.eye || q.kind !== 'jab')) { q.wait += dt; const e = (q.near ?? 0) - Math.max(0, q.cv || 0) * STR.lead, F = this.feet, late = q.wait > 0.95, rk = STR.rk + (!q.low && (q.near ?? 0) - Math.max(0, q.cv || 0) * 0.15 < 0.06 ? q.wait * 1.5 : 0), reach = o => q.D ? hyp(q.px - o.plant[0], q.pz - o.plant[2]) - q.D : 0; // нозі важливо, де стоїть опорна; ціль уже на відстані ноги — ідеальної постави довго не чекає
       if (q.kind !== 'kick') q.go = e < 0.13 || late;
-      else { for (const f of F) { const o = F[1 - f.i]; if (f.swing && f.t < 0.55 && o.on && !o.swing && (reach(o) < STR.rk || late)) { q.i = f.i; q.go = true; } } // б'є та нога, що вже в кроці
-        if (!q.go) { const o = F[1 - q.i]; q.go = o.on && !o.swing && !F[q.i].swing && (reach(o) < STR.rk || late) && hyp(this.com[0] - o.plant[0], this.com[2] - o.plant[2]) < 0.16; } }
+      else { for (const f of F) { const o = F[1 - f.i]; if (f.swing && f.t < 0.55 && o.on && !o.swing && (reach(o) < rk || late)) { q.i = f.i; q.go = true; } } // б'є та нога, що вже в кроці
+        if (!q.go) { const o = F[1 - q.i]; q.go = o.on && !o.swing && !F[q.i].swing && (reach(o) < rk || late) && hyp(this.com[0] - o.plant[0], this.com[2] - o.plant[2]) < 0.16; } }
       if (q.wait > 1.4) { this.pu = null; this.punchCd = 0.1; return false; } if (!q.go) return true; }
     q.t += dt; if (q.t >= q.T || this.state !== 'stand') { this.pu = null; this.punchCd = q.kind === 'jab' ? 0.18 : 0.12; return false; } return true;
   },
@@ -2144,7 +2144,7 @@ Object.assign(Human.prototype, {
     }
     this.armTo(i, t, w, jab ? 2.6 : 3, pole); used[i] = 1; if (!jab && !used[1 - i] && !this.hold[1 - i]) { this.armTo(1 - i, add(C.p, add(mul(fw, 0.22), add(mul(lf, -s * 0.10), V(0, 0.20, 0)))), 0.9, 1); used[1 - i] = 1; } // друга рука прикриває обличчя
     if (u <= K.a || u >= K.b + 0.04 || q.hit) return; const e = jab ? t : (() => { const g = Math.min(1, (u - K.a) / (K.b - K.a) + 0.35); const A = add(hd, add(mul(lf, s * 0.42), V(fw[0] * -0.12, STR.ay, fw[2] * -0.12))), B = add(hd, add(mul(lf, -s * 0.20), mul(fw, -0.04))); return mix3(A, B, g); })(), n = norm(sub(e, hp)).slice(), v = dot(H.velAt(hp), n); if (v < (jab ? 7.5 : 10)) this.inner(H, hp, C, mul(n, K.F));
-    if (!f) return; const k = this.touches(f, hp, jab ? 0.065 : 0.09, jab ? [HEAD, CHEST, ABD, UARM, UARM + 2] : [HEAD, UARM, UARM + 2, CHEST]); if (k < 0) return;
+    if (!f) return; const k = this.touches(f, hp, jab && !this.eye ? 0.065 : 0.09, jab ? [HEAD, CHEST, ABD, UARM, UARM + 2] : [HEAD, UARM, UARM + 2, CHEST]); if (k < 0) return;
     q.hit = true; const J = K.J * (jab ? 0.7 + 0.6 * Math.random() : clamp(v / 7, 0.55, 1.25)) * Math.min(1.3, TUNE.muscle) * (0.6 + 0.4 * this.calm), d = jab ? n : norm(add(mul(n, 1), add(mul(lf, -s * 0.8), mul(fw, 0.5)))).slice(); this.landHit(f, k, d, J * (k === HEAD ? 0.42 : 1), hp, q); H.impulse(mul(d, -J * 0.25), hp); C.impulse(mul(d, -J * (jab ? 0.5 : 0.25)));
   },
   // нога: коліно вгору, випрямити в ціль, забрати назад; решту кроку доробить звичайна хода
