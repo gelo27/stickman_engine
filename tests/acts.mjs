@@ -1,7 +1,7 @@
 // node tests/acts.mjs [файл] [N] [фільтр] — нові дії та площадки. TR=n — трасування прогону n, EV — крок, WHO — кого
 import { load } from './load.mjs'; const [f = 'index.html', N = 8, only = ''] = process.argv.slice(2), M = await load(f), DT = 1 / 120, hyp = Math.hypot;
 const rot = (q, v) => { const [x, y, z, s] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + s * a + y * c - z * b, v[1] + s * b + z * a - x * c, v[2] + s * c + x * b - y * a]; };
-for (const T of M.TESTS.filter(t => ['Люди й пікап', 'Руки зайняті', 'Пастки'].includes(t.g) && new RegExp(only).test(t.id))) {
+for (const T of M.TESTS.filter(t => ['Люди й пікап', 'Руки зайняті', 'Пастки', 'Бійка'].includes(t.g) && new RegExp(only).test(t.id))) {
   const R = [];
   for (let n = 1; n <= N; n++) {
     M.reseed(n * 7919 + 13); const w = new M.World(); M.buildLevel(w); const truck = new M.Truck(w), H = [T.at, ...(T.with || [])].map(a => { const h = new M.Human(w, a[0], a[2], a[3]); w.humans.push(h); h.teleport(a[0] + (n % 5 - 2) * 0.03, a[1], a[2] - (n % 3) * 0.03, a[3] + (n % 7 - 3) * 0.04); return h; }), h = H[0], c = { w, truck, o: H.slice(1) };

@@ -54,9 +54,13 @@ if (!process.env.NOSHAPE) (await import('./shape.mjs')).default(rep, f => { s = 
 (await import('./cheap.mjs')).default(rep, f => { s = f(s); });
 rep.src = () => s; (await import('./flow.mjs')).default(rep);
 (await import('./mantle.mjs')).default(rep);
+(await import('./heft.mjs')).default(rep);
+(await import('./strike.mjs')).default(rep);
+(await import('./lug.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
 await import('./worker.mjs');
+await import('./keys.mjs');
 await import('./draw.mjs');
 await import('./gov.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
