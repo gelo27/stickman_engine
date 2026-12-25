@@ -53,6 +53,7 @@ s = s.replace("for (const b of this.b) b.noStatic = false;", "for (const b of th
 if (!process.env.NOSHAPE) (await import('./shape.mjs')).default(rep, f => { s = f(s); });
 (await import('./cheap.mjs')).default(rep, f => { s = f(s); });
 rep.src = () => s; (await import('./flow.mjs')).default(rep);
+(await import('./mantle.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
 await import('./worker.mjs');
