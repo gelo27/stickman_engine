@@ -70,5 +70,6 @@ await import('./draw.mjs');
 await import('./gov.mjs');
 await import('./ctl.mjs');
 await import('./juice.mjs');
+await import('./heavy.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
 await import('./lint.mjs');
