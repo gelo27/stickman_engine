@@ -190,7 +190,7 @@ class Shape {
     this.la = dbl(o.a || Z3()); this.lb = dbl(o.b || Z3()); this.r = o.r || 0;
     this.h = dbl(o.h || Z3()); this.lq = dbl(o.q || Z4());
     this.mu = o.mu ?? 0.7; this.rest = o.rest || 0; this.foot = !!o.foot; this.ghost = false; this.soft = false; this.softHit = false; this.walk = o.walk !== false;
-    this.a = this.b = this.q = this.lo = this.hi = this.clav = undefined; this.a = Z3(); this.b = Z3(); this.q = Z4();
+    this.lev = this.a = this.b = this.q = this.lo = this.hi = this.clav = undefined; this.a = Z3(); this.b = Z3(); this.q = Z4();
     this.lo = Z3(); this.hi = Z3();
     this.update();
   }
@@ -223,7 +223,7 @@ class Body {
     this.noStatic = false; this.glide = 0; this.gTop = 0; this.tag = '';
   }
   add(type, o) { const s = new Shape(type, this, o); this.shapes.push(s); return s; }
-  place(p, q) { set3(this.p, p); if (q) set4(this.q, q); set3(this.p0, this.p); set4(this.q0, this.q); this.updJ(); for (const s of this.shapes) s.update(); }
+  place(p, q) { if (this.human === null) PLACED++; else this.human.bd = true; set3(this.p, p); if (q) set4(this.q, q); set3(this.p0, this.p); set4(this.q0, this.q); this.updJ(); for (const s of this.shapes) s.update(); }
   updJ() {
     const Q = this.q, x = Q[0], y = Q[1], z = Q[2], w = Q[3], I = this.ii, a = I[0], b = I[1], c = I[2], J = this.J;
     const r0 = 1 - 2 * (y * y + z * z), r1 = 2 * (x * y - w * z), r2 = 2 * (x * z + w * y);
@@ -233,7 +233,7 @@ class Body {
     J[1] = J[3] = r0 * r3 * a + r1 * r4 * b + r2 * r5 * c; J[2] = J[6] = r0 * r6 * a + r1 * r7 * b + r2 * r8 * c; J[5] = J[7] = r3 * r6 * a + r4 * r7 * b + r5 * r8 * c;
   }
   velAt(p) { return add(this.v, cross(this.w, sub(p, this.p))); }
-  wake() { this.asleep = false; this.still = 0; }
+  wake() { const h = this.human; if (h !== null && h.nap) h.rouse(); this.asleep = false; this.still = 0; }
   impulse(j, at) { // миттєвий імпульс у світовій точці
     if (!this.im) return; if (this.asleep) this.wake();
     const v = this.v, w = this.w, J = this.J;
@@ -378,7 +378,7 @@ const JT = { ball: 0, hinge: 1, motor: 2, point: 3 }, wB = [], wJ = []; let wSta
 const wBody = (b, h, act, mov) => { // записує тіло в пам'ять ядра й повертає його номер
   const i = wB.length, F = WK.F; let o = WK.b + i * 36; wB.push(b); b.wi = i; b.ws = wStamp; const p = b.p, q = b.q, v = b.v, w = b.w, f = b.f, t = b.t, J = b.J, I = b.ii;
   F[o] = p[0]; F[o + 1] = p[1]; F[o + 2] = p[2]; F[o + 3] = q[0]; F[o + 4] = q[1]; F[o + 5] = q[2]; F[o + 6] = q[3]; F[o + 7] = v[0]; F[o + 8] = v[1]; F[o + 9] = v[2]; F[o + 10] = w[0]; F[o + 11] = w[1]; F[o + 12] = w[2];
-  F[o + 13] = f[0]; F[o + 14] = f[1]; F[o + 15] = f[2]; F[o + 16] = t[0]; F[o + 17] = t[1]; F[o + 18] = t[2]; o += 19; for (let k = 0; k < 9; k++) F[o + k] = J[k]; F[o + 9] = I[0]; F[o + 10] = I[1]; F[o + 11] = I[2]; F[o + 12] = b.im; F[o + 13] = act ? Math.exp(-b.angDamp * h) : 1; F[o + 14] = 1 - b.gdrag * h; F[o + 15] = act; F[o + 16] = mov; return i;
+  F[o + 13] = f[0]; F[o + 14] = f[1]; F[o + 15] = f[2]; F[o + 16] = t[0]; F[o + 17] = t[1]; F[o + 18] = t[2]; o += 19; for (let k = 0; k < 9; k++) F[o + k] = J[k]; F[o + 9] = I[0]; F[o + 10] = I[1]; F[o + 11] = I[2]; F[o + 12] = b.asleep && b.human !== null ? 0 : b.im; F[o + 13] = act ? Math.exp(-b.angDamp * h) : 1; F[o + 14] = 1 - b.gdrag * h; F[o + 15] = act; F[o + 16] = mov; return i;
 };
 const wIx = (b, h) => b.ws === wStamp ? b.wi : wBody(b, h, 0, 0);
 function wasmStep(w, sub, h, sj, sc) {
@@ -395,14 +395,17 @@ function wasmStep(w, sub, h, sj, sc) {
     F[o + 23] = c.adj; F[o + 24] = c.mn; F[o + 25] = c.mu; F[o + 26] = c.mt; F[o + 27] = c.fr; F[o + 28] = c.cap; F[o + 29] = c.in; F[o + 30] = c.iu; F[o + 31] = c.it; F[o + 32] = c.max;
   }
   WK.s(wB.length, wJ.length, nc, sub, h, w.g, sj.bias, sj.mass, sj.imp, sc.bias, sc.mass, sc.imp);
-  o = WK.b; for (let i = 0; i < wB.length; i++, o += 36) { const b = wB[i]; if (!b.im && !b.moving) continue; const p = b.p, q = b.q, v = b.v, a = b.w, J = b.J; p[0] = F[o]; p[1] = F[o + 1]; p[2] = F[o + 2]; q[0] = F[o + 3]; q[1] = F[o + 4]; q[2] = F[o + 5]; q[3] = F[o + 6]; v[0] = F[o + 7]; v[1] = F[o + 8]; v[2] = F[o + 9]; a[0] = F[o + 10]; a[1] = F[o + 11]; a[2] = F[o + 12]; for (let k = 0; k < 9; k++) J[k] = F[o + 19 + k]; }
+  o = WK.b; for (let i = 0; i < wB.length; i++, o += 36) { const b = wB[i]; if ((!b.im && !b.moving) || (b.asleep && b.human !== null)) continue; const p = b.p, q = b.q, v = b.v, a = b.w, J = b.J; p[0] = F[o]; p[1] = F[o + 1]; p[2] = F[o + 2]; q[0] = F[o + 3]; q[1] = F[o + 4]; q[2] = F[o + 5]; q[3] = F[o + 6]; v[0] = F[o + 7]; v[1] = F[o + 8]; v[2] = F[o + 9]; a[0] = F[o + 10]; a[1] = F[o + 11]; a[2] = F[o + 12]; for (let k = 0; k < 9; k++) J[k] = F[o + 19 + k]; }
   o = WK.j; for (let i = 0; i < wJ.length; i++, o += 96) { const j = wJ[i], p = j.pi, m = j.mi; p[0] = F[o + 30]; p[1] = F[o + 31]; p[2] = F[o + 32]; m[0] = F[o + 33]; m[1] = F[o + 34]; m[2] = F[o + 35]; for (let k = 0; k < 3; k++) { const r = j.rows[k], e = o + 36 + k * 9; r.on = F[e] !== 0; r.side = F[e + 1]; r.acc = F[e + 2]; } }
   o = WK.c; for (let i = 0; i < nc; i++, o += 33) { const c = P[i]; c.in = F[o + 29]; c.iu = F[o + 30]; c.it = F[o + 31]; c.max = F[o + 32]; }
   return true;
 }
 
 const NOPT = {}, HOLDS = [2, 1, 4, 6, 5, 7]; // груди, живіт, руки
+const NAP = { t: 0.6, ko: 0.35 };
+let PLACED = 0; // скільки разів щось переставили
 class World {
+  woke = [];
   constructor() {
     this.g = 9.81; this.bodies = []; this.statics = []; this.joints = []; this.props = []; this.humans = [];
     this.ground = new Body(0); this.ground.place(Z3());
@@ -431,7 +434,7 @@ class World {
     const old = this.cache.get(c.key); if (old) { c.in = old.in; c.iu = old.iu; c.it = old.it; } else c.in = c.iu = c.it = 0;
   }
   effm(A, B, ra, rb, n) {
-    let k = A.im + B.im; const a = A.J, b = B.J;
+    let k = (A.asleep && A.human !== null ? 0 : A.im) + (B.asleep && B.human !== null ? 0 : B.im); const a = A.J, b = B.J;
     let x = ra[1] * n[2] - ra[2] * n[1], y = ra[2] * n[0] - ra[0] * n[2], z = ra[0] * n[1] - ra[1] * n[0];
     k += x * (a[0] * x + a[1] * y + a[2] * z) + y * (a[3] * x + a[4] * y + a[5] * z) + z * (a[6] * x + a[7] * y + a[8] * z);
     x = rb[1] * n[2] - rb[2] * n[1]; y = rb[2] * n[0] - rb[0] * n[2]; z = rb[0] * n[1] - rb[1] * n[0];
@@ -510,8 +513,14 @@ class World {
     let a = 1e9, c = 1e9, e = 1e9, A = -1e9, C = -1e9, E = -1e9; for (let k = 0; k < S.length; k++) { if (!all && S[k].foot) continue; const l = S[k].lo, h = S[k].hi; if (l[0] < a) a = l[0]; if (l[1] < c) c = l[1]; if (l[2] < e) e = l[2]; if (h[0] > A) A = h[0]; if (h[1] > C) C = h[1]; if (h[2] > E) E = h[2]; }
     F[o] = a - r; F[o + 1] = c - r; F[o + 2] = e - r; F[o + 3] = A + r; F[o + 4] = C + r; F[o + 5] = E + r;
   }
+  onStatic(b, dt) { const S = b.shapes;
+      if (b.noStatic && !b.glide) { for (let k = 0; k < S.length; k++) S[k].soft = true; return; }
+      const m = 0.02 + len(b.v) * dt * 1.2, h = b.human, L = h ? h.near : this.nearOf(b, m), n = h ? h.nn : L.length;
+      for (let k = 0; k < S.length; k++) { const s = S[k]; if (s.ghost || b.noStatic) { s.soft = true; if (b.glide) { this.gl = b.glide; for (let i = 0; i < n; i++) if (L[i].hi[1] > b.gTop) this.pair(L[i], s, m); this.gl = 0; } continue; } s.softHit = false; for (let i = 0; i < n; i++) this.pair(L[i], s, m); if (s.soft && !s.softHit) s.soft = false; }
+  }
+  stir(b) { return len(b.v) + len(b.w) * 0.3 > 0.12; } // чи досить рухоме, щоб розбудити
   collide(dt) {
-    this.nc = 0;
+    this.nc = 0; this.woke.length = 0;
     const BD = this.bodies, ST = this.statics; for (let i = 0; i < BD.length; i++) { const b = BD[i]; if (b.asleep) continue; b.updJ(); const S = b.shapes; for (let k = 0; k < S.length; k++) S[k].update(); }
     const P = this.props, H = this.humans; this.gl = 0;
     for (let q = 0; q < H.length; q++) { const h = H[q]; // широка фаза: статика лише поруч із персонажем
@@ -519,11 +528,7 @@ class World {
       if (h.cs !== ST.length || lo[0] < Z[0] || lo[1] < Z[1] || lo[2] < Z[2] || hi[0] > Z[3] || hi[1] > Z[4] || hi[2] > Z[5]) { h.cs = ST.length; C.length = 0; for (let i = 0; i < 3; i++) { Z[i] = lo[i] - 1.2; Z[i + 3] = hi[i] + 1.2; } for (let k = 0; k < ST.length; k++) { const w = ST[k]; if (w.lo[0] < Z[3] + 0.31 && w.hi[0] > Z[0] - 0.31 && w.lo[1] < Z[4] + 0.31 && w.hi[1] > Z[1] - 0.31 && w.lo[2] < Z[5] + 0.31 && w.hi[2] > Z[2] - 0.31) C.push(w); } }
       for (let k = 0; k < C.length; k++) { const w = C[k]; if (w.lo[0] < hi[0] + 0.3 && w.hi[0] > lo[0] - 0.3 && w.lo[1] < hi[1] + 0.3 && w.hi[1] > lo[1] - 0.3 && w.lo[2] < hi[2] + 0.3 && w.hi[2] > lo[2] - 0.3) N[n++] = w; } h.nn = n;
     }
-    for (let q = 0; q < BD.length; q++) { const b = BD[q], S = b.shapes;
-      if (!b.im || b.asleep) continue; if (b.noStatic && !b.glide) { for (let k = 0; k < S.length; k++) S[k].soft = true; continue; }
-      const m = 0.02 + len(b.v) * dt * 1.2, h = b.human, L = h ? h.near : this.nearOf(b, m), n = h ? h.nn : L.length;
-      for (let k = 0; k < S.length; k++) { const s = S[k]; if (s.ghost || b.noStatic) { s.soft = true; if (b.glide) { this.gl = b.glide; for (let i = 0; i < n; i++) if (L[i].hi[1] > b.gTop) this.pair(L[i], s, m); this.gl = 0; } continue; } s.softHit = false; for (let i = 0; i < n; i++) this.pair(L[i], s, m); if (s.soft && !s.softHit) s.soft = false; }
-    }
+    for (let q = 0; q < BD.length; q++) { const b = BD[q]; if (b.im && !b.asleep) this.onStatic(b, dt); }
     const LV = this.live || (this.live = []); let ln = 0, l0 = 0; for (let i = 0; i < P.length; i++) { const a = P[i]; if (!a.asleep && (a.im || a.moving)) LV[ln++] = i; } // ті, що рухаються
     if (this.pa.length < P.length * 6) this.pa = new Float64Array(P.length * 6 + 60); const PA = this.pa; for (let i = 0; i < P.length; i++) this.boxes(P[i].shapes, PA, i * 6, 0.0101 + len(P[i].v) * dt * 1.2, true);
     for (let i = 0; i < P.length; i++) { while (l0 < ln && LV[l0] <= i) l0++; const a = P[i], full = !a.asleep && (a.im || a.moving); for (let u = full ? i + 1 : l0; u < (full ? P.length : ln); u++) {
@@ -533,23 +538,27 @@ class World {
     } }
     for (let i = 0; i < H.length; i++) {
       const h = H[i], lo = h.lo, hi = h.hi;
-      for (let q = 0; q < P.length; q++) { const y = q * 6; if (PA[y] - 0.35 > hi[0] || lo[0] - 0.35 > PA[y + 3] || PA[y + 2] - 0.35 > hi[2] || lo[2] - 0.35 > PA[y + 5] || PA[y + 1] - 0.35 > hi[1] || lo[1] - 0.35 > PA[y + 4]) continue; const p = P[q], PS = p.shapes; if (p.tag === 'rope' && (h.hg || h.gripCd > 0)) continue; for (let r = 0; r < PS.length; r++) { const s = PS[r];
+      for (let q = 0; q < P.length; q++) { const y = q * 6; if (PA[y] - 0.35 > hi[0] || lo[0] - 0.35 > PA[y + 3] || PA[y + 2] - 0.35 > hi[2] || lo[2] - 0.35 > PA[y + 5] || PA[y + 1] - 0.35 > hi[1] || lo[1] - 0.35 > PA[y + 4]) continue; const p = P[q], PS = p.shapes; if (h.nap && (p.asleep || (!p.im && !p.moving))) continue; if (p.tag === 'rope' && (h.hg || h.gripCd > 0)) continue; for (let r = 0; r < PS.length; r++) { const s = PS[r];
         const m0 = 0.35; if (s.lo[0] - m0 > hi[0] || lo[0] - m0 > s.hi[0] || s.lo[1] - m0 > hi[1] || lo[1] - m0 > s.hi[1] || s.lo[2] - m0 > hi[2] || lo[2] - m0 > s.hi[2]) continue;
-        for (let u = 0; u < NB; u++) { const b = h.b[u], S = b.shapes; if ((h.skipProp === p && h.isHand(b.part)) || h.passP === p || (b.noTruck && p.tag === 'truck')) continue; const m = 0.02 + len(sub(b.v, p.v)) * dt * 1.2; const n0 = this.nc; for (let k = 0; k < S.length; k++) this.pair(s, S[k], m); if (p.asleep && this.nc > n0) p.wake(); }
+        for (let u = 0; u < NB; u++) { const b = h.b[u], S = b.shapes; if ((h.skipProp === p && h.isHand(b.part)) || h.passP === p || (b.noTruck && p.tag === 'truck')) continue; const m = 0.02 + len(sub(b.v, p.v)) * dt * 1.2; const n0 = this.nc; for (let k = 0; k < S.length; k++) this.pair(s, S[k], m); if (this.nc > n0) { if (p.asleep) p.wake(); if (h.nap && this.stir(p)) h.rouse(); } }
       } }
-      for (let q = 0; q < this.posts.length; q++) { const p = this.posts[q], s = p.shapes[0]; if (s.lo[0] > hi[0] || lo[0] > s.hi[0] || s.lo[2] > hi[2] || lo[2] > s.hi[2] || s.lo[1] > hi[1] || lo[1] > s.hi[1]) continue; for (let u = 0; u < NB; u++) { const S = h.b[u].shapes; for (let k = 0; k < S.length; k++) if (!S[k].foot) this.pair(s, S[k], 0.02); } }
+      for (let q = 0, n1 = this.nc; q < this.posts.length; q++, n1 = this.nc) { const p = this.posts[q], s = p.shapes[0]; if (s.lo[0] > hi[0] || lo[0] > s.hi[0] || s.lo[2] > hi[2] || lo[2] > s.hi[2] || s.lo[1] > hi[1] || lo[1] > s.hi[1]) continue; for (let u = 0; u < NB; u++) { const S = h.b[u].shapes; for (let k = 0; k < S.length; k++) if (!S[k].foot) this.pair(s, S[k], 0.02); if (h.nap && this.nc > n1 && this.stir(p)) h.rouse(); } }
       for (let j = i + 1; j < H.length; j++) {
-        const g = H[j]; if (g.lo[0] > hi[0] || lo[0] > g.hi[0] || g.lo[1] > hi[1] || lo[1] > g.hi[1] || g.lo[2] > hi[2] || lo[2] > g.hi[2] || g.lugBy === h || h.lugBy === g || h.passBy === g || g.passBy === h) continue;
+        const g = H[j]; if (h.nap && g.nap) continue; if (g.lo[0] > hi[0] || lo[0] > g.hi[0] || g.lo[1] > hi[1] || lo[1] > g.hi[1] || g.lo[2] > hi[2] || lo[2] > g.hi[2] || g.lugBy === h || h.lugBy === g || h.passBy === g || g.passBy === h) continue;
         if (this.ha.length < H.length * 72) { this.ha = new Float64Array(H.length * 72 + 288); this.hs = new Int32Array(H.length + 4); } const HA = this.ha, HS = this.hs; if (this.hk !== (this.hk = this.time)) HS.fill(0); for (const t of [i, j]) if (!HS[t]) { HS[t] = 1; const B = H[t].b; for (let u = 0; u < NB; u++) this.boxes(B[u].shapes, HA, (t * NB + u) * 6, 0.0101 + len(B[u].v) * dt, false); }
-        for (let u = 0; u < NB; u++) { const a = h.b[u], X = (i * NB + u) * 6; for (let x = 0; x < NB; x++) { const Y = (j * NB + x) * 6; if (HA[X] > HA[Y + 3] || HA[Y] > HA[X + 3] || HA[X + 2] > HA[Y + 5] || HA[Y + 2] > HA[X + 5] || HA[X + 1] > HA[Y + 4] || HA[Y + 1] > HA[X + 4]) continue; const b = g.b[x], m = 0.02 + len(sub(a.v, b.v)) * dt, Sa = a.shapes, Sb = b.shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) if (!Sb[l].foot) this.pair(Sa[k], Sb[l], m); } }
+        let n2 = this.nc; for (let u = 0; u < NB; u++) { const a = h.b[u], X = (i * NB + u) * 6; for (let x = 0; x < NB; x++) { const Y = (j * NB + x) * 6; if (HA[X] > HA[Y + 3] || HA[Y] > HA[X + 3] || HA[X + 2] > HA[Y + 5] || HA[Y + 2] > HA[X + 5] || HA[X + 1] > HA[Y + 4] || HA[Y + 1] > HA[X + 4]) continue; const b = g.b[x], m = 0.02 + len(sub(a.v, b.v)) * dt, Sa = a.shapes, Sb = b.shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) if (!Sb[l].foot) this.pair(Sa[k], Sb[l], m); if (h.nap !== g.nap && this.nc > n2) { if (h.nap ? this.stir(b) : this.stir(a)) (h.nap ? h : g).rouse(); n2 = this.nc; } } }
       }
-      const SP = h.selfPairs; for (let q = 0; q < SP.length; q++) { const a = SP[q][0], Sa = a.shapes, Sb = SP[q][1].shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) { const t = Sb[l]; if (!t.foot && !(t.clav && (a.part === UARM || a.part === UARM + 2))) this.pair(Sa[k], t, 0.01); } }
+      if (h.nap) continue; const SP = h.selfPairs; for (let q = 0; q < SP.length; q++) { const a = SP[q][0], Sa = a.shapes, Sb = SP[q][1].shapes; for (let k = 0; k < Sa.length; k++) if (!Sa[k].foot) for (let l = 0; l < Sb.length; l++) { const t = Sb[l]; if (!t.foot && !(t.clav && (a.part === UARM || a.part === UARM + 2))) this.pair(Sa[k], t, 0.01); } }
+    }
+    if (this.woke.length) { // щойно розбуджені: опора під ними й справжня вага в уже знайдених дотиках
+      for (const h of this.woke) for (const b of h.b) if (!b.asleep) this.onStatic(b, dt);
+      for (let i = 0; i < this.nc; i++) { const c = this.pool[i]; if (!this.woke.includes(c.A.human) && !this.woke.includes(c.B.human)) continue; c.mn = this.effm(c.A, c.B, c.ra, c.rb, c.n); c.mu = this.effm(c.A, c.B, c.ra, c.rb, c.u); c.mt = this.effm(c.A, c.B, c.ra, c.rb, c.t); }
     }
   }
   applyC(c, x, y, z) {
     const A = c.A, B = c.B, ra = c.ra, rb = c.rb;
-    if (A.im) { A.v[0] -= x * A.im; A.v[1] -= y * A.im; A.v[2] -= z * A.im; applyAng(A, ra[1] * z - ra[2] * y, ra[2] * x - ra[0] * z, ra[0] * y - ra[1] * x, -1); }
-    if (B.im) { B.v[0] += x * B.im; B.v[1] += y * B.im; B.v[2] += z * B.im; applyAng(B, rb[1] * z - rb[2] * y, rb[2] * x - rb[0] * z, rb[0] * y - rb[1] * x, 1); }
+    if (A.im && !(A.asleep && A.human !== null)) { A.v[0] -= x * A.im; A.v[1] -= y * A.im; A.v[2] -= z * A.im; applyAng(A, ra[1] * z - ra[2] * y, ra[2] * x - ra[0] * z, ra[0] * y - ra[1] * x, -1); }
+    if (B.im && !(B.asleep && B.human !== null)) { B.v[0] += x * B.im; B.v[1] += y * B.im; B.v[2] += z * B.im; applyAng(B, rb[1] * z - rb[2] * y, rb[2] * x - rb[0] * z, rb[0] * y - rb[1] * x, 1); }
   }
   solveContacts(h, bias, sc) {
     for (let i = 0; i < this.nc; i++) {
@@ -565,7 +574,7 @@ class World {
   }
   stepOn = []; stepT = -1; stepN = -1; posts = []; tight = false; // posts — тверді тіла спрощених людей у купі, tight — пристрій не встигає
   autoSub() {
-    let calm = true; for (const h of this.humans) if (h.state !== 'stand' || h.calm < 0.75 || h.nm.stag || h.nm.zap || h.nm.fire || h.holding || h.carry || h.towing || h.saving || h.unstable > 0.6 || h.airT > 0.05) { calm = false; break; }
+    let calm = true; for (const h of this.humans) if (!h.nap && (h.state !== 'stand' || h.calm < 0.75 || h.nm.stag || h.nm.zap || h.nm.fire || h.holding || h.carry || h.towing || h.saving || h.unstable > 0.6 || h.airT > 0.05)) { calm = false; break; }
     if (calm) for (const b of this.props) if (b.im && !b.asleep && b.im < 1 && len(b.v) > 2.5 && this.humans.some(h => hyp(b.p[0] - h.com[0], b.p[2] - h.com[2]) < 6)) { calm = false; break; }
     this.quietT = calm ? (this.quietT || 0) + 1 : 0; return this.quietT > 30 ? 2 : this.tight ? 3 : 4; // розв'язувач у WASM дешевий: 3 коштує майже як 2, а суглоби й рівновага кращі
   }
@@ -577,6 +586,7 @@ class World {
     const sj = soft(Math.min(90, 0.22 / h), 2, h), sc = soft(Math.min(50, 0.12 / h), 6, h);
     for (const b of B) { set3(b.p0, b.p); set4(b.q0, b.q); }
     this.collide(dt);
+    for (const j of J) if (j.on && j.A.asleep !== j.B.asleep && j.A.im && j.B.im) { const b = j.A.asleep ? j.A : j.B; if (b.human !== null && b.human.nap) b.wake(); } // за нього взялися руками
     for (const j of J) j.zz = (j.A.asleep || !j.A.im) && (j.B.asleep || !j.B.im) && (j.A.asleep || j.B.asleep);
     if (!(WK && WK.on && wasmStep(this, sub, h, sj, sc))) for (let k = 0; k < sub; k++) {
       for (const b of B) if (b.im && !b.asleep) {
@@ -600,10 +610,10 @@ class World {
       this.solveContacts(h, false, sc);
     }
     // запобіжник для суглобів: якщо тіло затисло й суглоб розтягло понад 2 см, стягуємо його геометрично
-    for (const j of J) if (j.on && j.d) for (let k = 0; k < 2; k++) { const A = j.A, B = j.B, a = qrot(A.q, j.la), b = qrot(B.q, j.lb), e = V(B.p[0] + b[0] - A.p[0] - a[0], B.p[1] + b[1] - A.p[1] - a[1], B.p[2] + b[2] - A.p[2] - a[2]), l = len(e); if (l < 0.02) break; const q = 0.6 * (1 - 0.02 / l) / (A.im + B.im); for (let i = 0; i < 3; i++) { A.p[i] += e[i] * q * A.im; B.p[i] -= e[i] * q * B.im; } }
+    for (const j of J) if (j.on && j.d && !(j.zz && j.A.human !== null)) for (let k = 0; k < 2; k++) { const A = j.A, B = j.B, a = qrot(A.q, j.la), b = qrot(B.q, j.lb), e = V(B.p[0] + b[0] - A.p[0] - a[0], B.p[1] + b[1] - A.p[1] - a[1], B.p[2] + b[2] - A.p[2] - a[2]), l = len(e); if (l < 0.02) break; const q = 0.6 * (1 - 0.02 / l) / (A.im + B.im); for (let i = 0; i < 3; i++) { A.p[i] += e[i] * q * A.im; B.p[i] -= e[i] * q * B.im; } }
     // пружний відскок
     for (let i = 0; i < this.nc; i++) { const c = this.pool[i]; if (c.rest && c.vn0 < -1 && c.max > 0) { let d = -c.mn * (this.relv(c, c.n) + c.rest * c.vn0); const ni = Math.max(0, c.in + d); d = ni - c.in; c.in = ni; this.applyC(c, c.n[0] * d, c.n[1] * d, c.n[2] * d); } }
-    for (const b of B) { b.f[0] = b.f[1] = b.f[2] = b.t[0] = b.t[1] = b.t[2] = 0; b.load = 0; b.touch += dt; b.tipT += dt; if (b.im && !b.human) { const e = len(b.v) + len(b.w) * 0.35; if (b.asleep) { if (e > 0.12) b.wake(); else { b.v.fill(0); b.w.fill(0); } } else { const P = b.sp || (b.sp = [9, 9, 9]), D = b.sq || (b.sq = [0, 0, 0, 0]), mv = hyp(b.p[0] - P[0], b.p[1] - P[1], b.p[2] - P[2]) + 0.4 * (1 - Math.abs(D[0] * b.q[0] + D[1] * b.q[1] + D[2] * b.q[2] + D[3] * b.q[3])); if (mv > 0.006 || e > 0.4) { set3(P, b.p); set4(D, b.q); b.still = 0; } else b.still = (b.still || 0) + dt; if (b.still > 0.7) { b.asleep = true; b.v.fill(0); b.w.fill(0); } } } }
+    for (const b of B) { b.f[0] = b.f[1] = b.f[2] = b.t[0] = b.t[1] = b.t[2] = 0; b.load = 0; if (b.asleep && b.human !== null) { if (b.human.nap && len(b.v) + len(b.w) * 0.35 > 0.12) b.wake(); continue; } b.touch += dt; b.tipT += dt; if (b.im && !b.human) { const e = len(b.v) + len(b.w) * 0.35; if (b.asleep) { if (e > 0.12) b.wake(); else { b.v.fill(0); b.w.fill(0); } } else { const P = b.sp || (b.sp = [9, 9, 9]), D = b.sq || (b.sq = [0, 0, 0, 0]), mv = hyp(b.p[0] - P[0], b.p[1] - P[1], b.p[2] - P[2]) + 0.4 * (1 - Math.abs(D[0] * b.q[0] + D[1] * b.q[1] + D[2] * b.q[2] + D[3] * b.q[3])); if (mv > 0.006 || e > 0.4) { set3(P, b.p); set4(D, b.q); b.still = 0; } else b.still = (b.still || 0) + dt; if (b.still > 0.7) { b.asleep = true; b.v.fill(0); b.w.fill(0); } } } }
     // кеш імпульсів і звіт про контакти
     const c2 = this.cache2; c2.clear(); this.hits.length = 0;
     for (let i = 0; i < this.nc; i++) {
@@ -655,24 +665,34 @@ class World {
     if (!opt.noStatic) { const F = this.flat(), S = this.statics, ex = o[0] + d[0] * max, ey = o[1] + d[1] * max, ez = o[2] + d[2] * max, x0 = Math.min(o[0], ex) - 1e-6, x1 = Math.max(o[0], ex) + 1e-6, y0 = Math.min(o[1], ey) - 1e-6, y1 = Math.max(o[1], ey) + 1e-6, z0 = Math.min(o[2], ez) - 1e-6, z1 = Math.max(o[2], ez) + 1e-6;
       for (let k = 0, i = 0; k < S.length; k++, i += 6) { if (F[i] > x1 || F[i + 3] < x0 || F[i + 2] > z1 || F[i + 5] < z0 || F[i + 1] > y1 || F[i + 4] < y0) continue; t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } }
     if (!opt.staticOnly) { const P = this.props; for (let i = 0; i < P.length; i++) { if (P[i] === opt.skipB) continue; const S = P[i].shapes; for (let k = 0; k < S.length; k++) { t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } }
-      if (!opt.noHuman) for (let q = 0; q < 2; q++) { const H = q ? this.far : this.humans; if (H) for (let i = 0; i < H.length; i++) { const h = H[i]; if (h === opt.skip || h === opt.skip2) continue; if (q) { const c = h.com, x = c[0] - o[0], y = c[1] - 0.1 - o[1], z = c[2] - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < -1.1 || t > T + 1.1 || x * x + y * y + z * z - t * t > 1.3) continue; h.shapesNow(); }
+      if (!opt.noHuman) for (let q = 0; q < 2; q++) { const H = q ? this.far : this.humans; if (H) for (let i = 0; i < H.length; i++) { const h = H[i]; if (h === opt.skip || h === opt.skip2) continue; if (q) { const c = h.com, x = c[0] - o[0], y = c[1] - 0.1 - o[1], z = c[2] - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (t < -1.1 || t > T + 1.1 || x * x + y * y + z * z - t * t > 1.3) continue; h.shapesNow(); } else { if (h.bd) h.bounds(); const L = h.lo, U = h.hi; if (this.miss(L[0], L[1], L[2], U[0], U[1], U[2], o, d, T)) continue; }
         for (let u = 0; u < h.b.length; u++) { const S = h.b[u].shapes; for (let k = 0; k < S.length; k++) { t = this.rayS(S[k], o, d, T); if (t >= 0) { T = t; bs = S[k]; set3(N, this.rn); } } } } } }
     return bs ? { t: T, n: N.slice(), s: bs, body: bs.body, p: mad(o, d, T).slice() } : null;
   }
   ro = [0.1, 0.1, 0.1]; rd = [0.1, 0.1, 0.1]; bn = [0.1, 0.1, 0.1]; go = [0.1, 0.1, 0.1]; gd = [0.1, 0.1, 0.1]; wn = 0;
   static pack(L) { const F = new Float64Array(L.length * 6); for (let k = 0, o = 0; k < L.length; k++, o += 6) { const l = L[k].lo, h = L[k].hi; F[o] = l[0]; F[o + 1] = h[0]; F[o + 2] = l[2]; F[o + 3] = h[2]; F[o + 4] = l[1]; F[o + 5] = h[1]; } L.F = F; return L; }
   under(L, F, n, x, z, y, out) { // найвища поверхня під точкою серед n боксів
-    for (let k = 0, i = 0; k < n; k++, i += 6) { if (F[i] > x || F[i + 1] < x || F[i + 2] > z || F[i + 3] < z || F[i + 4] > y || F[i + 5] < out.y - 0.01) continue; const s = L[k]; if (!s.walk || s.type !== BOX) continue; const t = this.rayB(s, this.go, this.gd, 60); if (t >= 0 && this.rn[1] > 0.6 && y - t > out.y) { out.y = y - t; out.body = s.body; out.mu = s.mu; set3(out.n, this.rn); } }
+    for (let k = 0, i = 0; k < n; k++, i += 6) { if (F[i] > x || F[i + 1] < x || F[i + 2] > z || F[i + 3] < z || F[i + 4] > y || F[i + 5] < out.y - 0.01) continue; const s = L[k]; if (!s.walk || s.type !== BOX) continue; if (s.lev) { const t = y - s.a[1] - s.h[1]; if (t >= 0 && t <= 60 && y - t > out.y) { const n = out.n; out.y = y - t; out.body = s.body; out.mu = s.mu; n[0] = n[2] = 0; n[1] = 1; } continue; } const t = this.rayB(s, this.go, this.gd, 60); if (t >= 0 && this.rn[1] > 0.6 && y - t > out.y) { out.y = y - t; out.body = s.body; out.mu = s.mu; set3(out.n, this.rn); } }
   }
   // висота опори під точкою; повертає й тіло, на якому стоїмо
   groundAt(x, z, y, out) {
     out.y = -50; out.body = this.ground; out.n[0] = 0; out.n[1] = 1; out.n[2] = 0; const o = this.go, d = this.gd; o[0] = x; o[1] = y; o[2] = z; d[0] = 0; d[1] = -1; d[2] = 0;
     if (this.gridN !== this.statics.length) { // клітинки 4×4 м: під ногами шукаємо лише серед найближчих боксів
-      this.gridN = this.statics.length; const G = this.grid = new Map(); this.gridBig = []; for (const s of this.statics) { const a = Math.floor(s.lo[0] / 4), b = Math.floor(s.hi[0] / 4), c = Math.floor(s.lo[2] / 4), e = Math.floor(s.hi[2] / 4); if ((b - a + 1) * (e - c + 1) > 60) { this.gridBig.push(s); continue; } for (let i = a; i <= b; i++) for (let k = c; k <= e; k++) { const q = i * 4096 + k, L = G.get(q); L ? L.push(s) : G.set(q, [s]); } } World.pack(this.gridBig); for (const L of G.values()) World.pack(L);
+      this.gridN = this.statics.length; const G = this.grid = new Map(); this.gridBig = []; for (const s of this.statics) { const a = Math.floor(s.lo[0] / 4), b = Math.floor(s.hi[0] / 4), c = Math.floor(s.lo[2] / 4), e = Math.floor(s.hi[2] / 4); if ((b - a + 1) * (e - c + 1) > 60) { this.gridBig.push(s); continue; } for (let i = a; i <= b; i++) for (let k = c; k <= e; k++) { const q = i * 4096 + k, L = G.get(q); L ? L.push(s) : G.set(q, [s]); } } World.pack(this.gridBig); this.fine.clear(); for (const w of this.statics) { const q = w.q; w.lev = w.type === BOX && q[0] === 0 && q[1] === 0 && q[2] === 0; } /* рівний і не повернутий: верх відомий без променя */
     }
-    this.under(this.gridBig, this.gridBig.F, this.gridBig.length, x, z, y, out); const cell = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (cell) this.under(cell, cell.F, cell.length, x, z, y, out);
-    const W = this.stepOn; if (this.stepT !== this.time || this.stepN !== this.props.length) { this.stepT = this.time; this.stepN = this.props.length; W.length = 0; for (const b of this.props) for (const s of b.shapes) if (s.type === BOX) W.push(s); if (this.wf.length < W.length * 6) this.wf = new Float64Array(W.length * 6 + 60); const F = this.wf; for (let k = 0, o = 0; k < W.length; k++, o += 6) { const l = W[k].lo, h = W[k].hi; F[o] = l[0]; F[o + 1] = h[0]; F[o + 2] = l[2]; F[o + 3] = h[2]; F[o + 4] = l[1]; F[o + 5] = h[1]; } } this.under(W, this.wf, W.length, x, z, y, out);
+    this.under(this.gridBig, this.gridBig.F, this.gridBig.length, x, z, y, out); if (this.stepT !== this.time || this.stepN !== this.props.length || this.stepP !== PLACED) this.steps();
+    const cx = Math.floor(x), cz = Math.floor(z), key = cx * 4096 + cz; let c = this.fine.get(key); if (!c) this.fine.set(key, c = this.cellAt(cx, cz)); if (c.L.length) this.under(c.L, c.L.F, c.L.length, x, z, y, out);
+    if (c.v !== this.stillV) { c.v = this.stillV; const P = c.P, Q = this.stepOn, F = this.wf, Z = this.wz; P.length = 0; for (let k = 0, o = 0; k < Q.length; k++, o += 6) if (Z[k] && F[o] <= cx + 1 && F[o + 1] >= cx && F[o + 2] <= cz + 1 && F[o + 3] >= cz) P.push(Q[k]); World.pack(P); }
+    if (c.P.length) this.under(c.P, c.P.F, c.P.length, x, z, y, out); if (this.liveOn.length) this.under(this.liveOn, this.lf, this.liveOn.length, x, z, y, out);
     return out;
+  }
+  static list() { const a = [null]; a.length = 0; return a; } // одразу масив об'єктів
+  fine = new Map(); liveOn = World.list(); lf = new Float64Array(0); li = new Int32Array(0); wz = new Uint8Array(0); stillV = 0; stepP = -1;
+  cellAt(x, z) { const L = World.list(), q = this.grid.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)); if (q) for (const w of q) if (w.lo[0] <= x + 1 && w.hi[0] >= x && w.lo[2] <= z + 1 && w.hi[2] >= z) L.push(w); World.pack(L); return { L, P: World.list(), v: -1 }; }
+  steps() { // бокси речей, на які можна стати: ті, що сплять, лежать у клітинках, а щотіку оновлюються лише рухомі
+    const W = this.stepOn, all = this.stepN !== this.props.length || this.stepP !== PLACED; this.stepT = this.time; this.stepN = this.props.length; this.stepP = PLACED;
+    if (all) { W.length = 0; for (const b of this.props) for (const q of b.shapes) if (q.type === BOX) W.push(q); if (this.wf.length < W.length * 6) { this.wf = new Float64Array(W.length * 6 + 60); this.lf = new Float64Array(W.length * 6 + 60); this.wz = new Uint8Array(W.length + 10); } this.stillV++; }
+    const F = this.wf, G = this.lf, Z = this.wz, V = this.liveOn; let n = 0; for (let k = 0, o = 0; k < W.length; k++, o += 6) { const q = W[k], z = q.body.asleep ? 1 : 0, was = Z[k]; if (z && was && !all) continue; const l = q.lo, h = q.hi; F[o] = l[0]; F[o + 1] = h[0]; F[o + 2] = l[2]; F[o + 3] = h[2]; F[o + 4] = l[1]; F[o + 5] = h[1]; if (z !== was) { Z[k] = z; this.stillV++; } if (!z) { const e = n * 6; for (let i = 0; i < 6; i++) G[e + i] = F[o + i]; V[n++] = q; } } V.length = n;
   }
 }
 
@@ -747,7 +767,7 @@ class Human {
   constructor(world, x, z, yaw, opt = {}) {
     this.w = world; this.opt = opt; this.b = []; this.j = []; this.yaw = yaw; this.y0 = opt.y || 0; this.lo = Z3(); this.hi = Z3(); this.near = []; this.nn = 0;
     const q = qY(yaw).slice(), org = [x, this.y0 + 0.005, z];
-    this.root = this.rootC = this.pairsUp = this.pairsArm = this.pairsAll = this.selfPairs = this.mass = this.com = this.vel = this.icp = this.vs = this.want = this.vt = this.look = this.state = this.sub = this.st = this.t = this.calm = this.stun = this.noSup = this.gy = this.unstable = this.last = this.dwell = this.lean = this.jolt = this.feet = this.pv = this.pvel = this.arm = this.grab = this.hold = this.shoveT = this.wound = this.woundT = this.jumpT = this.jump = this.threat = this.threatW = this.legWeak = this.armOff = this.palm = this.limp = this.pain = this.series = this.rx = this.auto = this.rt = this.brainN = this.bk = this.over = this.nm = this.steps = this.falls = this.fallDir = this.noise = this.fwd = this.left = this.upP = this.upC = this.parked = this.id = this.shown = this.modeT = this.fast = this.onStep = this.onShot = this.onHit = this.player = this.onShoved = this.onGrabbed = this.npc = this.xr = this.xw = this.xd = this.xp = this.carry = this.pu = this.saving = this.roofS = this.noGrab = this.helpless = this.wetN = this.wet = this.towT = this.liftY = this.roof = this.skipProp = this.cl = this.climbCd = this.stagD = this.sup = this.gun = this.aim = this.bdt = this.react = this.stagT = this.vp = this.w0 = this.of = this.bn = this.xn = this.ez = this.xx = this.gt = this.Le = this.Lt = this.Ls = this.leN = this.ltN = this.hasLoad = this.want0_ = this.towing = this.pick = this.pickT = this.dragT = this.saveCd = this.roofK = this.swT = this.gripCd = this.pressT = this.stk = this.slope = this.dn = this.yawS = this.turnA = this.man = this.vr = this.airT = this.gap = this.edge = this.qx = this.qz = this.obx = this.obz = this.hlx = this.hlz = this.hly = this.quiet = this.slick = this.gyv = this.terr = this.climb = this.arc = this.arcv = this.crouch = this.sag = this.adx = this.adz = this.hand2 = this.hr = this.bud0 = this.uI = this.uIi = this.uw = this.sn = this.sup_ = this.grf = this.grt = this.ext = this.hq = this.ik = this.teeter = this.armU = this.rest = this.bad = this.holding = this.bst = this.buoy = this.cand = this.cz = this.cs = this.helper = this.face = this.hurry = this.d = this.easy = this.may = this.slopeT = this.brk = this.gathT = this.dnT = this.gck = this.clk = this.yawV = this.gath = this.agent = this.foe = this.guard = this.kin = this.shp = this.tone = this.ik2 = this.ovh = this.tired = this.tries = this.stuckN = this.slip = this.rise = this.rq = this.fz = this.done = this.thr = this.why = this.grounded = this.slow = this.roll = this.curl = this.lieH = this.hung = this.prep = this.prone = this.rollOver = this.up0 = this.upH = this.uq0 = this.uqc = this.fail = this.gateT = this.al = this.re = this.uf = this.lead = this.u = this.fromKnees = this.uStart = this.aid = this.solids = this.away = this.dbg = this.gys = this.aidT = this.whyUp = this.xf = this.lastHit = this.hg = this.helped = this.punchCd = this.shoved = this.fired = this.gunU = this.aimD = this.aimB = this.gunCd = this.hits_ = this.waterY = this.swP = this.swG = this.shore = this.stag = this.swK = this.far = this.post = this.thrift = this.gait = this.runS = this.hill = this.gvS = this.gradS = this.gp = this.gpr = this.gpt = this.gpe = this.gpl = this.gpa = this.hop = this.wcap = this.hs = this.hvy = this.hth = this.toss = this.onThrow = this.ko = this.dz = this.kickY = this.lastArm = this.lug = this.lugBy = this.lugP = this.lugT = this.passBy = this.passT = this.lugS = this.lugW = this.lose = this.luck = this.dev = this.xT = this.shv = this.kn = this.kv = this.upW = this.nearL = this.rl = this.mag = this.wpn = this.lob = this.lobCd = this.heave = this.eye = this.nextHit = this.cmb = this.cmbT = this.hv_ = this.onLob = this.onPellet = this.passP = this.passPT = this.rawF = this.lo_ = this.onSwing = this.onPin = this.onReload = this.fgt = this.fp = this.fgT = this.xh = this.wf = this.wl = this.wq_ = this.cmbL = this.ho = this.bkw = this.twa = this.vis = this.flame = this.heat = this.gd = this.gd0 = this.gd1 = this.gw = this.gL = this.kb = this.sw = this.bb = this.rlT = this.go_ = this.lv_ = this.onFire = this.gpo = this.tgT = undefined; PARTS.forEach((P, i) => { const b = new Body(P[0], P[2]); b.human = this; b.part = i; b.bind = P[1]; b.place(add(org, qrot(q, P[1])), q); this.b.push(b); world.addBody(b); });
+    this.nap = this.napQ = this.napA = this.napP = this.napS = this.tz = this.bd = this.root = this.rootC = this.pairsUp = this.pairsArm = this.pairsAll = this.selfPairs = this.mass = this.com = this.vel = this.icp = this.vs = this.want = this.vt = this.look = this.state = this.sub = this.st = this.t = this.calm = this.stun = this.noSup = this.gy = this.unstable = this.last = this.dwell = this.lean = this.jolt = this.feet = this.pv = this.pvel = this.arm = this.grab = this.hold = this.shoveT = this.wound = this.woundT = this.jumpT = this.jump = this.threat = this.threatW = this.legWeak = this.armOff = this.palm = this.limp = this.pain = this.series = this.rx = this.auto = this.rt = this.brainN = this.bk = this.over = this.nm = this.steps = this.falls = this.fallDir = this.noise = this.fwd = this.left = this.upP = this.upC = this.parked = this.id = this.shown = this.modeT = this.fast = this.onStep = this.onShot = this.onHit = this.player = this.onShoved = this.onGrabbed = this.npc = this.xr = this.xw = this.xd = this.xp = this.carry = this.pu = this.saving = this.roofS = this.noGrab = this.helpless = this.wetN = this.wet = this.towT = this.liftY = this.roof = this.skipProp = this.cl = this.climbCd = this.stagD = this.sup = this.gun = this.aim = this.bdt = this.react = this.stagT = this.vp = this.w0 = this.of = this.bn = this.xn = this.ez = this.xx = this.gt = this.Le = this.Lt = this.Ls = this.leN = this.ltN = this.hasLoad = this.want0_ = this.towing = this.pick = this.pickT = this.dragT = this.saveCd = this.roofK = this.swT = this.gripCd = this.pressT = this.stk = this.slope = this.dn = this.yawS = this.turnA = this.man = this.vr = this.airT = this.gap = this.edge = this.qx = this.qz = this.obx = this.obz = this.hlx = this.hlz = this.hly = this.quiet = this.slick = this.gyv = this.terr = this.climb = this.arc = this.arcv = this.crouch = this.sag = this.adx = this.adz = this.hand2 = this.hr = this.bud0 = this.uI = this.uIi = this.uw = this.sn = this.sup_ = this.grf = this.grt = this.ext = this.hq = this.ik = this.teeter = this.armU = this.rest = this.bad = this.holding = this.bst = this.buoy = this.cand = this.cz = this.cs = this.helper = this.face = this.hurry = this.d = this.easy = this.may = this.slopeT = this.brk = this.gathT = this.dnT = this.gck = this.clk = this.yawV = this.gath = this.agent = this.foe = this.guard = this.kin = this.shp = this.tone = this.ik2 = this.ovh = this.tired = this.tries = this.stuckN = this.slip = this.rise = this.rq = this.fz = this.done = this.thr = this.why = this.grounded = this.slow = this.roll = this.curl = this.lieH = this.hung = this.prep = this.prone = this.rollOver = this.up0 = this.upH = this.uq0 = this.uqc = this.fail = this.gateT = this.al = this.re = this.uf = this.lead = this.u = this.fromKnees = this.uStart = this.aid = this.solids = this.away = this.dbg = this.gys = this.aidT = this.whyUp = this.xf = this.lastHit = this.hg = this.helped = this.punchCd = this.shoved = this.fired = this.gunU = this.aimD = this.aimB = this.gunCd = this.hits_ = this.waterY = this.swP = this.swG = this.shore = this.stag = this.swK = this.far = this.post = this.thrift = this.gait = this.runS = this.hill = this.gvS = this.gradS = this.gp = this.gpr = this.gpt = this.gpe = this.gpl = this.gpa = this.hop = this.wcap = this.hs = this.hvy = this.hth = this.toss = this.onThrow = this.ko = this.dz = this.kickY = this.lastArm = this.lug = this.lugBy = this.lugP = this.lugT = this.passBy = this.passT = this.lugS = this.lugW = this.lose = this.luck = this.dev = this.xT = this.shv = this.kn = this.kv = this.upW = this.nearL = this.rl = this.mag = this.wpn = this.lob = this.lobCd = this.heave = this.eye = this.nextHit = this.cmb = this.cmbT = this.hv_ = this.onLob = this.onPellet = this.passP = this.passPT = this.rawF = this.lo_ = this.onSwing = this.onPin = this.onReload = this.fgt = this.fp = this.fgT = this.xh = this.wf = this.wl = this.wq_ = this.cmbL = this.ho = this.bkw = this.twa = this.vis = this.flame = this.heat = this.gd = this.gd0 = this.gd1 = this.gw = this.gL = this.kb = this.sw = this.bb = this.rlT = this.go_ = this.lv_ = this.onFire = this.gpo = this.tgT = undefined; this.bd = true; this.nap = 0; this.napQ = this.napA = 0.1; this.napQ = this.napA = 0; this.tz = -0.5; this.tz = -1; this.napP = new Float64Array(NB * 7); this.napS = []; PARTS.forEach((P, i) => { const b = new Body(P[0], P[2]); b.human = this; b.part = i; b.bind = P[1]; b.place(add(org, qrot(q, P[1])), q); this.b.push(b); world.addBody(b); });
     const cap = (i, a, b, r, o) => { const c = PARTS[i][1]; this.b[i].add(CAP, { a: sub(a, c).slice(), b: sub(b, c).slice(), r, mu: 0.65, ...o }); };
     const sph = (i, a, r, o) => this.b[i].add(SPH, { a: sub(a, PARTS[i][1]).slice(), r, mu: 0.65, ...o });
     const rt = RIG.rTorso; cap(0, V(-0.03, 0.955, 0), V(0.03, 0.955, 0), rt); cap(1, V(0, 1.10, 0), V(0, 1.14, 0), rt - 0.004);
@@ -786,10 +806,12 @@ class Human {
   sole(f) { const t = this.tip(f.b, TIP); t[1] -= TIP; return t; }
   hand(i) { return this.tip(this.b[FARM + i * 2], RIG.handY); }
   bounds() {
+    this.bd = false;
     const lo = this.lo, hi = this.hi; lo[0] = lo[1] = lo[2] = 1e9; hi[0] = hi[1] = hi[2] = -1e9;
     for (const b of this.b) for (const s of b.shapes) for (let i = 0; i < 3; i++) { if (s.lo[i] < lo[i]) lo[i] = s.lo[i]; if (s.hi[i] > hi[i]) hi[i] = s.hi[i]; }
   }
   teleport(x, y, z, yaw) {
+    if (this.nap) this.rouse();
     this.xp = this.xd = this.xw = this.xr = 0; this.saving = this.pu = this.carry = null; this.liftY = this.towT = this.wet = this.wetN = this.helpless = this.noGrab = this.roofS = 0; this.roof = 9; for (const a of [this.Le, this.Lt, this.leN, this.ltN, this.Ls]) a && a.fill(0);
     const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release(); this.unhang(); this.ungrip(0); this.ungrip(1); this.cl = null; this.climbCd = 0;
     this.b.forEach((b, i) => { b.v.fill(0); b.w.fill(0); b.place(add(org, qrot(q, PARTS[i][1])), q); this.pv[i].fill(0); }); this.pvel.fill(0);
@@ -919,13 +941,30 @@ class Human {
   }
 
   // ---------------------------------------------------------------- головний тік
-  sleep(v) { for (const b of this.b) { b.asleep = v; b.still = 0; } }
+  sleep(v) { if (this.nap) this.rouse(); for (const b of this.b) { b.asleep = v; b.still = 0; } }
+  rouse() { if (!this.nap) return; this.nap = 0; this.napQ = 0; this.napA = 0; for (const b of this.b) { b.asleep = false; b.still = 0; b.touch = 0; b.updJ(); } this.w.woke.push(this); }
+  napOk() { // чи можна не рахувати його взагалі
+    const n = this.nm; return this.state === 'down' && (this.ko > NAP.ko || n.dead) && !this.player && !this.held && !this.lugBy && !this.lug && !this.off && !this.kin && !this.holding && !this.carry && !this.towing && !this.saving && !n.fire && !n.zap && !n.bul.length && !n.pulses.length && (n.dead || !n.busy) && waterAt(this.com[0], this.com[2]) < this.com[1] - 0.45;
+  }
+  napWatch(dt) { // чи справді завмер: жодна частина тіла не зсунулась на 6 мм довше ніж NAP.t
+    if ((this.napA += dt) < 0.06) return; const d = this.napA; this.napA = 0; const P = this.napP, B = this.b; let mv = 0; for (let i = 0, o = 0; i < NB; i++, o += 7) { const b = B[i], p = b.p, q = b.q, v = b.v, w = b.w; mv = Math.max(mv, hyp(p[0] - P[o], p[1] - P[o + 1], p[2] - P[o + 2]) + 0.4 * (1 - Math.abs(q[0] * P[o + 3] + q[1] * P[o + 4] + q[2] * P[o + 5] + q[3] * P[o + 6])), (len(v) + len(w) * 0.1 - 0.12) * 0.1); }
+    if (mv > 0.006) { this.napQ = 0; for (let i = 0, o = 0; i < NB; i++, o += 7) { const p = B[i].p, q = B[i].q; P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2]; P[o + 3] = q[0]; P[o + 4] = q[1]; P[o + 5] = q[2]; P[o + 6] = q[3]; } return; }
+    if ((this.napQ += d) < NAP.t) return; this.napQ = 0; const w = this.w, L = this.napS; L.length = 0; let on = 0;
+    for (const j of w.joints) if (j.on && (j.A.human === this) !== (j.B.human === this) && j.A.im && j.B.im) return; // хтось тримає
+    for (const c of w.cache.values()) { const a = c.A.human === this, b = c.B.human === this; if (a === b) continue; const o = a ? c.B : c.A; if (o.post) return; if (c.max > 0) on++; if (!o.im && !o.moving) continue; if (!L.some(q => q.b === o)) L.push({ b: o, x: o.p[0], y: o.p[1], z: o.p[2] }); }
+    if (!on) return; this.nap = 1; for (const b of B) { b.asleep = true; b.touch = 0; b.load = 0; b.v.fill(0); b.w.fill(0); b.f.fill(0); b.t.fill(0); b.J.fill(0); } this.vel.fill(0); this.pvel.fill(0); for (const v of this.pv) v.fill(0); this.xn = 0; if (this.of) this.of.fill(0);
+  }
+  napStep(dt) { // лише годинники; true — спить далі
+    this.t += dt; this.st += dt; if (this.ko > 0) this.ko -= dt; this.dz = Math.max(0, (this.dz || 0) - 0.06 * dt); this.pain = Math.max(0, this.pain - dt * 0.11 * TUNE.recover); this.woundT = Math.max(0, this.woundT - dt); if (this.nm.dead) this.nm.deadT += dt;
+    let ok = this.napOk(); for (const q of this.napS) { const p = q.b.p, x = p[0] - q.x, y = p[1] - q.y, z = p[2] - q.z; if (x * x + y * y + z * z > 1.5e-4) ok = false; } if (!ok) this.rouse(); return ok;
+  }
   recForce(b, f, at) { const L = this.xf || (this.xf = []), q = L[this.xn] || (L[this.xn] = { b: null, f: Z3(), t: Z3() }); this.xn++; q.b = b; set3(q.f, f); if (at) set3(q.t, cross(sub(at, b.p), f)); else q.t.fill(0); }
   replay() { // повторити сили останньої думки
     const O = this.of; for (let i = 0, o = 0; i < NB; i++, o += 6) { const f = this.b[i].f, t = this.b[i].t; f[0] += O[o]; f[1] += O[o + 1]; f[2] += O[o + 2]; t[0] += O[o + 3]; t[1] += O[o + 4]; t[2] += O[o + 5]; }
     for (let i = 0; i < this.xn; i++) { const q = this.xf[i], b = q.b; if (b.asleep) b.wake(); for (let k = 0; k < 3; k++) { b.f[k] += q.f[k]; b.t[k] += q.t[k]; } }
   }
   update(dt) {
+    if (this.nap) { if (this.napStep(dt)) return; } else if (this.state === 'down' && this.napOk()) { this.napWatch(dt); if (this.nap) return; } else this.napQ = 0;
     this.t += dt; this.st += dt; this.bdt = (this.bdt || 0) + dt; this.measure(); this.sense(dt); const n = BRAIN[this.state] && !this.player && !(this.state === 'stand' && (this.calm < 0.75 || this.nm.stag || this.noSup > 0 || this.airT > 0 || this.feet[0].gb.moving || this.feet[1].gb.moving || this.feet[0].gb.im || this.feet[1].gb.im || (this.hurry = Math.max(0, (this.hurry || 0) - dt, this.pu || this.react > 0 ? 0.4 : 0)) > 0)) ? this.brainN : this.thrift && !this.player && this.state === 'stand' && this.calm > 0.6 && !(this.hurry > 0 || this.noSup > 0 || this.airT > 0) ? 2 : 1; // гравець і той, хто збитий з рівноваги, думають на повну
     if (++this.bk < n && this.state === this.bst && !this.jump) return this.replay();
     const O = this.of || (this.of = new Float64Array(NB * 6)), bd = this.bdt; this.bdt = this.bk = 0; this.bn = n; this.xn = 0; for (let i = 0, o = 0; i < NB; i++, o += 6) { const f = this.b[i].f, t = this.b[i].t; O[o] = f[0]; O[o + 1] = f[1]; O[o + 2] = f[2]; O[o + 3] = t[0]; O[o + 4] = t[1]; O[o + 5] = t[2]; }
@@ -934,7 +973,7 @@ class Human {
   think(dt) {
     this.ez = this.player && !this.nm.drunk ? TUNE.arcade : 0;
     this.reflexes(dt); this.nm.update(dt); const want0 = this.want; this.assist(dt); if (this.nm.want && !this.towing) { const q = this.nm.want, e = this.nm.stag ? 0.6 * this.ez : 0; this.want = e && hyp(want0[0], want0[1]) > 0.1 ? [lerp(q[0], want0[0], e), lerp(q[1], want0[1], e)] : q; } if (FELL.on && this.state === 'stand' && !this.lug && !this.lugP && (!this.pu || this.pu.hit) && hyp(this.want[0], this.want[1]) < 0.15) for (const o of this.w.humans) if (o !== this && o.state === 'getup' && !o.off) { const x = this.com[0] - o.com[0], z = this.com[2] - o.com[2], l = hyp(x, z); if (l < FELL.near && Math.abs(this.gy - o.gy) < 0.6) { const k = 1.1 / Math.max(l, 0.05); this.want = l > 0.05 ? [x * k, z * k] : [-this.fwd[0], -this.fwd[2]]; } } this.trySwim(dt);
-    for (const b of this.b) b.gdrag = 0;
+    for (const b of this.b) { b.gdrag = 0; b.angDamp = 0.15; } if (this.ko > 0 && this.holding) this.release();
     this.rootSet(this.root, this.root.qt, 0, 0, 0); this.rootSet(this.rootC, this.rootC.qt, 0, 0, 0);
     for (const b of this.b) b.noStatic = b.noTruck = false; { const s = this.state, c = s === 'climb' ? (this.cl && this.cl.kind === 'over' ? CLIMB.glideOver : this.cl && this.cl.kind === 'astride' ? CLIMB.glideAst : this.cl && this.cl.held ? CLIMB.glideHang : CLIMB.glide) : s === 'stand' ? 260 : 0, y = s === 'climb' ? -99 : this.gy + 0.5; for (let i = THIGH; i < NB; i++) { this.b[i].glide = c; this.b[i].gTop = y; } } for (const f of this.feet) f.b.shapes[0].ghost = this.b[THIGH + f.i * 2].shapes[0].ghost = this.state === 'stand' && this.calm > 0.55 && !f.wall; // поки баланс під контролем, гомілка не чіпляє ребра сходинок, стоїть лише кінчик
     this.selfPairs = this.state === 'stand' || this.state === 'getup' || this.state === 'kneel' ? this.pairsUp : this.state === 'climb' || this.state === 'hang' ? this.pairsArm : this.pairsAll;
@@ -951,7 +990,7 @@ class Human {
     this.want = want0;
     this.hands(dt);
   }
-  go(s, sub = '') { this.state = s; this.sub = sub; this.st = 0; if (s === 'fall') { this.falls++; this.grounded = 0; this.slow = 0; } }
+  go(s, sub = '') { if (this.nap) this.rouse(); this.state = s; this.sub = sub; this.st = 0; if (s === 'fall') { this.falls++; this.grounded = 0; this.slow = 0; } }
   unhang() { if (this.hg) { for (let k = 0; k < 4; k++) this.offGrip(k); this.hg = null; this.gripCd = 0.9; } }
   knock() { this.unhang(); if (this.cl) { this.ungrip(0); this.ungrip(1); this.cl = null; this.climbCd = 1.2; } if (this.state !== 'fall' && this.state !== 'down') this.go('fall', 'падіння'); this.calm = Math.min(this.calm, 0.15); }
 
@@ -1401,18 +1440,19 @@ class Human {
     this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'горить' : this.ko > 0 ? 'непритомний' : this.stun > 0 ? 'приголомшений' : this.holding ? 'тримається' : ov ? 'перевалюється' : this.roll > 0.5 ? 'котиться схилом' : high ? 'летить' : Q1 > 0.4 ? 'групується' : lying ? 'гасить удар' : fr > 0.5 ? 'падає назад' : 'виставляє руки';
     this.lieH = this.holding && this.grounded > 0.05 && sp < 0.7 && this.com[1] - gy < 0.45 ? (this.lieH || 0) + dt : 0; if (this.lieH > 1.2) { this.lieH = 0; this.release(); this.noGrab = 2.5; }
     this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05) ? this.slow + dt : 0; if ((this.slow > 0.28 * (1 - 0.7 * this.ez) || (this.st > 6 && sp < 2 && lying)) && !this.holding) this.go('down', 'лежить');
-    this.hung = sp < 0.45 && any < 0.1 && !this.holding && !lowc ? (this.hung || 0) + dt : 0; if (this.hung > 0.45 && this.stun <= 0 && this.calm > 0.3) { this.hung = 0; this.startUp(); return; } // повис на бар'єрі чи став на коліна — виходимо в підйом звідти, де є
+    this.hung = sp < 0.45 && any < 0.1 && !this.holding && !lowc ? (this.hung || 0) + dt : 0; if (this.hung > 0.45 && (this.ko > NAP.ko || this.nm.dead)) { this.hung = 0; this.go('down', 'лежить'); return; } if (this.hung > 0.45 && this.stun <= 0 && this.calm > 0.3) { this.hung = 0; this.startUp(); return; } // повис на бар'єрі чи став на коліна — виходимо в підйом звідти, де є
     // якщо ноги знову під нами й тіло вертикальне — підхоплюємо баланс без підйому
     if (this.st > 0.25 && this.calm > 0.45 && this.upC[1] > 0.86 && P.p[1] - gy > 0.7 && !this.holding && this.b[SHIN].tipT < 0.05) this.stood();
   }
   relV() { const c = this.com, g = this.w.groundAt(c[0], c[2], c[1], GRD), b = g.body; return b && b.moving && !b.human && c[1] - g.y < 0.6 ? sub(this.vel, b.v) : this.vel; }
   onTruck() { const b = this.w.groundAt(this.com[0], this.com[2], this.com[1], GRD).body; return !!b && b.tag === 'truck'; }
   down(dt) {
+    if (this.ko > NAP.ko || this.nm.dead) { if (this.tz < 0) this.tz = this.t; } else this.tz = -1;
     if (((this.tries || 0) >= 2 || (this.st > 0.5 && this.onTruck())) && this.stun <= 0 && this.calm > 0.3 && !this.nm.dead && !this.nm.busy) { for (const i of [0, 1, 2]) this.b[i].gdrag = 0; return this.crawl(dt); } this.nm.crawl = null;
-    const n = this.noise, T = this.t, a = Math.sin(T * 1.9 + n), b = Math.sin(T * 1.3 + n * 2), tone = this.stun > 0 ? 0.03 : 0.2 + 0.12 * Math.max(0, a); this.tone = tone + 0.15;
+    const n = this.noise, T = this.tz < 0 ? this.t : this.tz, a = Math.sin(T * 1.9 + n), b = Math.sin(T * 1.3 + n * 2), tone = this.tz >= 0 ? 0.03 * (1 - 0.8 * smooth(0.3, 1.5, this.st)) : this.stun > 0 ? 0.03 : 0.2 + 0.12 * Math.max(0, a); this.tone = tone + 0.15;
     this.set(J_SP1, qmul(qX(0.12 + 0.1 * a), qY(0.15 * b)), 0.6); this.set(J_SP2, qmul(qX(0.12), qY(0.15 * b)), 0.6); this.set(J_NECK, qX(0.15 + 0.2 * b), 0.7);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, k = i * 2, c = Math.sin(T * 1.5 + i * 2.4 + n); this.set(J_HIP + k, qmul(qZ(s * 0.16), qX(-0.45 - 0.4 * c)), 0.45); this.set(J_KNE + k, qX(0.8 + 0.6 * c), 0.45); this.set(J_SHO + k, qmul(qZ(s * 0.5), qX(-0.35 - 0.3 * c)), 0.5); this.set(J_ELB + k, qX(-0.9 - 0.3 * c), 0.5); }
-    for (const i of [0, 1, 2]) this.b[i].gdrag = 0.5;
+    if (this.tz >= 0 && this.st > 0.3) { const q = 0.5 + 5 * smooth(0.45, 0.1, len(this.vel)); const r = 0.15 + 5 * smooth(0.3, 1.2, this.st); for (const b of this.b) { b.gdrag = q; b.angDamp = r; } } else for (const i of [0, 1, 2]) this.b[i].gdrag = 0.5;
     this.flush(dt, tone); const wantUp = hyp(this.want[0], this.want[1]) > 0.1; this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'збиває полум’я' : this.ko > 0 ? 'непритомний' : this.stun > 0 ? 'приголомшений' : this.pain > 0.45 ? 'корчиться від болю' : 'приходить до тями';
     let tc = 9; for (const b of this.b) tc = Math.min(tc, b.touch); if (len(this.relV()) > 1.6 || tc > 0.25) this.go('fall', 'падіння');
     else if (this.stun <= 0 && !this.nm.dead && !this.nm.busy && this.calm > 0.35 && this.st > ((wantUp ? 0.25 : this.opt.lazy ?? 0.7) + Math.min(1, this.pain || 0) * 1.6 + (this.tired || 0)) * (1 - 0.85 * this.ez)) this.startUp();
@@ -2948,18 +2988,19 @@ class Sim {
     for (const h of N) {
       if (h === me || h.off) continue; h.modeT += 8 * DT; const x = h.com[0], y = h.com[1], z = h.com[2], d = h.d = hyp(x - me.com[0], z - me.com[2]); this.sees(h); if (h.kin && h.shown && !h.kin.shown && !this.w.lazy) h.posed(); L.push(h);
       const busy = h.agent || h.foe || h.gun || h.saving || h.holding || h.lugBy || h.carry || h.towing || h.hasLoad || (this.test && this.ctx.o.includes(h)) || (this.drag && this.drag.b.human === h) || h.held || h.npc.fear > 0;
-      if (over && h.npc.fear > 0 && d > 3) h.npc.fear = 0; h.thrift = this.w.tight; h.easy = h.kin || (h.state === 'stand' && h.calm > (over ? 0.55 : 0.92) && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < (over ? 0.5 : 0.15) && h.woundT <= 0 && !h.airT && h.noSup === 0 && (over || !(h.threatW > 0)) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2); h.may = this.lodOn && this.hold <= 0 && !busy && h.easy; if (!h.may) must++;
+      if (over && h.npc.fear > 0 && d > 3) h.npc.fear = 0; h.thrift = this.w.tight; h.easy = h.kin || (h.state === 'stand' && h.calm > (over ? 0.55 : 0.92) && !h.nm.stag && !h.nm.fire && !h.nm.zap && !h.nm.dead && !h.nm.drunk && h.pain < (over ? 0.5 : 0.15) && h.woundT <= 0 && !h.airT && h.noSup === 0 && (over || !(h.threatW > 0)) && Math.max(h.limp[0], h.limp[1]) < 0.1 && hyp(h.vel[0], h.vel[2]) < 1.9 && hyp(h.want[0], h.want[1]) < 2); h.may = this.lodOn && this.hold <= 0 && !busy && h.easy; if (!h.may && !h.nap) must++;
     }
     L.sort((a, b) => a.d + (a.shown ? 0 : 6) - b.d - (b.shown ? 0 : 6)); let room = over ? 0 : Math.max(1, this.budget - must), ch = false, rank = 0; // тим, хто падає чи б'ється, фізика потрібна завжди; решті — лише скільки лишилось місця
     for (const h of L) {
       let near = h.may && h.shown && room > 0 && h.d < (h.kin ? 9 : 11.5); if (near) room--;
       if (!h.kin) { h.brainN = !h.easy ? 2 : hot && !h.want[0] && !h.want[1] ? 4 : hot || h.d > 7 ? 3 : 2; }
       if (h.kin) { if (!h.may || (near && h.modeT > 0.8)) h.toBody(); continue; }
-      const extra = over && ++rank > this.full, idle = h.may && !near && h.modeT > (extra ? 0.25 : stay) && (!over || extra || h.calm > 0.85); if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && (over ? hyp(h.com[0] - T.x, h.com[2] - T.z) > 3.4 && !this.inWay(h.com, 1.2) : hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4)) && (extra || !this.threat(h, 1.35))) { h.toKin(); ch = true; continue; }
+      const extra = over && !h.nap && ++rank > this.full, idle = h.may && !near && h.modeT > (extra ? 0.25 : stay) && (!over || extra || h.calm > 0.85); if (idle && !h.fz && this.flat(h.com[0], h.com[2], h.gy, 0.22) && (over ? hyp(h.com[0] - T.x, h.com[2] - T.z) > 3.4 && !this.inWay(h.com, 1.2) : hyp(h.com[0] - T.x, h.com[2] - T.z) > (T.speed > 0.8 ? 9 : 4)) && (extra || !this.threat(h, 1.35))) { h.toKin(); ch = true; continue; }
       const fz = idle && !h.shown && h.d > 7 ? 1 : 0; if (fz !== (h.fz || 0)) { h.fz = fz; h.sleep(!!fz); ch = true; } // стоїть невидимо на сходах чи помості: завмирає
     } if (ch) this.sync();
   }
-  pile() { const m = this.me.com; let n = this.w.humans.length; for (const h of this.w.far) if (hyp(h.com[0] - m[0], h.com[2] - m[2]) < 1.8) n++; return n; } // скільки людей довелося б рахувати повністю, якщо гравець зараз зачепить купу
+  live() { let n = 0; for (const h of this.w.humans) if (!h.nap) n++; return n; }
+  pile() { const m = this.me.com; let n = this.live(); for (const h of this.w.far) if (hyp(h.com[0] - m[0], h.com[2] - m[2]) < 1.8) n++; return n; } // скільки людей довелося б рахувати повністю, якщо гравець зараз зачепить купу
   posts() { // спрощена людина поруч із повною — одне тверде тіло: крізь неї не пройти, а поштовх зсуває її, як живу вагу
     const w = this.w, P = w.posts; P.length = 0; for (const h of w.far) {
       const c = h.com, k = h.kin; let on = false; for (const g of w.humans) if (hyp(g.com[0] - c[0], g.com[2] - c[2]) < 1.6) { on = true; break; } if (!on) { k.pr = 0.17; continue; }
@@ -3021,13 +3062,13 @@ class Sim {
     const t0 = performance.now(), me = this.me, o = this.humans[1], p = this.humans[2], ok = () => performance.now() - t0 < max, go = (n, x = 0, z = 0) => { for (let i = 0; i < n && ok(); i++) { this.in.x = x; this.in.z = z; this.tick(); } }, put = (h, x, z, a) => { this.free(h); h.teleport(x, 0, z, a); if (h.npc) h.npc.t = 9; h.want[0] = h.want[1] = 0; }; let r = 0; this.auto = false; this.view = { p: [0, 1.8, -5], d: [0, 0, 1], c: 0.6 };
     const acts = [() => { put(o, 0, 0, 3.1); put(me, 0, -2.6, 0); go(110, 0, 6.4); go(30); }, () => { put(p, 0, 0.8, 3.1); put(me, 0, 0, 0); this.on_shove(); go(40, 0, 1.4); this.on_punch(); go(40); }, () => { me.go('fall', 'падіння'); go(150); }, () => { put(o, 1, 0, 0); this.on_shoot({ o: [1, 1.2, -3], d: [0, 0, 1] }); go(40, 1.5); }, () => { put(me, -1, -1, 1.5); go(60, 6.4); this.on_jump(); go(70, 6.4); }, () => { this.w.tight = true; DT = 1 / 60; go(60, 0, 1.6); DT = 1 / 120; this.w.tight = false; }];
     while (ok() && r < 12) acts[r++ % acts.length]();
-    DT = 1 / 120; this.on_reset(); for (const h of this.humans) { h.want[0] = h.want[1] = 0; h.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); h.foe = null; h.steps = 0; } this.npcs.forEach((n, i) => { n.fear = 0; n.t = 1.5 + i; n.goal = null; }); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.k = 0; this.over = false; this.late = this.raw = 0; this.load = this.unit = 0; this.budget = 6; this.auto = true; this.lastHit = new WeakMap(); this.sync(); const c = []; for (let i = 0; i < 10; i++) c.push(this.run(2)); c.sort((a, b) => a - b); this.load = c[5]; this.raw = c[5]; this.unit = c[5] / (this.w.humans.length + 3); this.k = 0; this.ev = []; return performance.now() - t0; // швидкість пристрою вже відома: економія діє з першого кадру
+    DT = 1 / 120; this.on_reset(); for (const h of this.humans) { h.want[0] = h.want[1] = 0; h.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); h.foe = null; h.steps = 0; } this.npcs.forEach((n, i) => { n.fear = 0; n.t = 1.5 + i; n.goal = null; }); this.in = { x: 0, z: 0, grab: false }; this.view = null; this.k = 0; this.over = false; this.late = this.raw = 0; this.load = this.unit = 0; this.budget = 6; this.auto = true; this.lastHit = new WeakMap(); this.sync(); const c = []; for (let i = 0; i < 10; i++) c.push(this.run(2)); c.sort((a, b) => a - b); this.load = c[5]; this.raw = c[5]; this.unit = c[5] / (this.live() + 3); this.k = 0; this.ev = []; return performance.now() - t0; // швидкість пристрою вже відома: економія діє з першого кадру
   }
   // ---- один тік 1/120 с
   tick() {
     const w = this.w, me = this.me, I = this.in, k = this.k++; me.want[0] = I.x; me.want[1] = I.z; me.rawF = I.r || 0; { const c = !!me.lug || (!!me.carry && me.liftY > 0.6), d = !!I.tap; if (d && !this.wasTap && this.latch) { this.latch = false; this.untap = true; } else if (!d && this.wasTap && !this.untap && (c || me.pick || me.lugP || me.lug || (me.hold[0] && me.hold[1] && lifts(me.hold[0].A)))) { this.latch = true; this.latT = 2.6; } if (!d) this.untap = false; if (c) this.latT = 0; else if (this.latch && (this.latT = (this.latT || 0) - DT) <= 0) this.latch = false; this.wasTap = d; me.grab = I.grab || this.latch || (d && !this.untap); } this.control(I); if (me.grab && k % 8 === 0) this.reach(true); if (this.test && (I.x || I.z)) { this.stopTest(); this.emit('testCut'); } if (this.test) this.tickTest(); updateLevel(w, DT); this.truck.update(DT);
     for (let i = 0; i < this.npcs.length; i++) { const n = this.npcs[i], h = n.h, r = h.kin ? 12 : 4; if (!h.off && !h.fz && (k + i) % r === 0) n.update(DT * r, me, this.truck); }
-    for (let i = 0; i < w.humans.length; i++) { const h = w.humans[i]; h.update(DT); if (waterForces(h, DT) > 6) h.teleport(h === me ? 0 : -6 + Math.random() * 12, 0, -9 + Math.random() * 3, 0); } waterProps(w, DT);
+    for (let i = 0; i < w.humans.length; i++) { const h = w.humans[i]; h.update(DT); if (!h.nap && waterForces(h, DT) > 6) h.teleport(h === me ? 0 : -6 + Math.random() * 12, 0, -9 + Math.random() * 3, 0); } waterProps(w, DT);
     const g = this.drag; if (g) { const b = g.b, hm = b.human, a = add(b.p, qrot(b.q, g.l)), v = b.velAt(a), t = mad(g.R.o, g.R.d, g.depth); g.a = a.slice(); g.t = t.slice(); const M = hm ? 34 : Math.min(b.m, 60), e = sub(t, a); let F = V(e[0] * 70 * M - v[0] * 11 * M, e[1] * 70 * M - v[1] * 11 * M, e[2] * 70 * M - v[2] * 11 * M); const l = len(F), mx = hm ? 1500 : b.m * 70; if (l > mx) F = mul(F, mx / l); b.force(F, a); if (hm && hm.state === 'getup') hm.go('fall'); }
     const f = this.fire; if (f && (f.t -= DT) <= 0) { f.t = 0.115; let R = f.R; const h = w.ray(R.o, R.d, 60); if (!(h && h.body.im) && f.b) { const o = R.o, t = add(f.b.p, qrot(f.b.q, f.l)), k = 0.05; R = { o, d: norm(V(t[0] - o[0] + (Math.random() - 0.5) * k, t[1] - o[1] + (Math.random() - 0.5) * k, t[2] - o[2] + (Math.random() - 0.5) * k)).slice() }; } this.shoot(R, 30); } // ціль відійшла з-під курсора — черга йде за нею
     if (this.dirty) { this.dirty = false; this.park(); } this.hurled(); this.posts(); w.step(DT, w.subN = g || (this.pl && this.pl.gv) ? 4 : w.autoSub()); if (w.posts.length) this.pushed(); for (let i = 0; i < w.far.length; i++) w.far[i].kinStep(DT, w); this.impacts(); if (w.far.length && k % 4 === 2) this.alarms(); if (k % 8 === 0) this.lod();
@@ -3037,7 +3078,7 @@ class Sim {
   impacts() { const w = this.w; for (const c of w.hits) { { const a = c.A.kind === 2 && c.A.tag === 'c4', q = a ? c.A : c.B.kind === 2 && c.B.tag === 'c4' ? c.B : null, o = a ? c.B : c.A; if (q) { if (!q.go && !(o.human === this.me && q.byT > 0) && !(o.kind > 0)) this.stick(q, { body: o, p: add(c.A.p, c.ra).slice(), n: (a ? mul(c.n, -1) : c.n).slice() }); continue; } } if (this.fly.length) this.struck(c); const v = -c.vn0; if (c.A.tag === 'nade' || c.B.tag === 'nade') { const a = c.A.tag === 'nade'; if (v > 0.8) this.knockN(a ? c.A : c.B, v, a ? c.B : c.A); continue; } if (v < 1.6) continue; const b = c.A.im ? c.A : c.B, k = b.human || b; if (b.human && (c.sa.foot || c.sb.foot) && b.human.state === 'stand') continue; const t = this.lastHit.get(k) || -9; if (w.time - t < 0.09) continue; this.lastHit.set(k, w.time); this.emit('impact', Array.from(b.p), v, b.human ? 'man' : b.tag, c.A.tag === 'truck' || c.B.tag === 'truck' ? 3 : 0); } }
   mix(a) { return this.wide ? (1 + a) / 2 : a; } // після подвійного кроку кадр лежить у другій його половині
   run(n) { // пристрій не встигає — один подвійний крок (1/60 с) замість двох
-     const t = performance.now(); let i = 0; this.dbl = false; if (this.half || (this.over && !this.test && !this.drag && !this.fire && !(this.pl && this.pl.gv))) { DT = 1 / 60; try { for (; i + 1 < n; i += 2) this.tick(); } finally { DT = 1 / 120; } this.dbl = i > 0 && i === n; } for (; i < n; i++) this.tick(); if (n) this.wide = this.dbl; const ms = performance.now() - t; if (this.auto && n) { const c = ms / n * 2 * (this.dbl ? this.w.subN < 4 ? 2.1 : 1.8 : 1); this.load += (c - this.load) * 0.03; this.raw += (ms / n * 2 - this.raw) * 0.03; this.late = this.late * 0.994 + (ms / n * 2 > 12 ? 1 : 0); this.unit += (c / (this.w.humans.length + 3) - this.unit) * 0.01; // ціна кадру, якби крок був звичайний
+     const t = performance.now(); let i = 0; this.dbl = false; if (this.half || (this.over && !this.test && !this.drag && !this.fire && !(this.pl && this.pl.gv))) { DT = 1 / 60; try { for (; i + 1 < n; i += 2) this.tick(); } finally { DT = 1 / 120; } this.dbl = i > 0 && i === n; } for (; i < n; i++) this.tick(); if (n) this.wide = this.dbl; const ms = performance.now() - t; if (this.auto && n) { const c = ms / n * 2 * (this.dbl ? this.w.subN < 4 ? 2.1 : 1.8 : 1); this.load += (c - this.load) * 0.03; this.raw += (ms / n * 2 - this.raw) * 0.03; this.late = this.late * 0.994 + (ms / n * 2 > 12 ? 1 : 0); this.unit += (c / (this.live() + 3) - this.unit) * 0.01; // ціна кадру, якби крок був звичайний
       if ((this.lt = (this.lt || 0) + n) > (this.load > 6 ? 60 : 180)) { this.lt = 0; if (this.load > 4.5 && this.budget > 2) this.budget = Math.max(2, this.budget - (this.load > 6 ? 3 : 1)); else if (this.load < 3 && this.budget < 9) this.budget++; } } return ms; } // повних людей стільки, скільки тягне пристрій
   // ---- знімок світу для малювання: плоский масив чисел
   static BF = 10; // чисел на тіло
