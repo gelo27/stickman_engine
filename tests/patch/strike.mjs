@@ -3,7 +3,7 @@
 export default rep => {
   const between = (a, b, n) => { const s = rep.src(), i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('strike: немає ' + (i < 0 ? a : b).slice(0, 80)); rep(s.slice(i, j), n); };
   // T — тривалість; a…b — частка, коли кінцівка летить у ціль; d — відстань між людьми; F — сила руки чи ноги; J — імпульс влучання
-  const STR = { jab: { T: 0.42, a: 0.30, b: 0.58, d: 0.70, F: 230, J: 24 }, hook: { T: 0.66, a: 0.42, b: 0.64, d: 0.52, F: 340, J: 46 }, slap: { T: 0.56, a: 0.42, b: 0.66, d: 0.54, F: 200, J: 16 }, kick: { T: 0.82, a: 0.34, b: 0.54, d: 0.84, F: 560, J: 150 }, dec: 8, lead: 0.08, wy: 0.8, ay: 0.06, leg: 0.72, ll: 0.86, rk: 0.28 };
+  const STR = { jab: { T: 0.42, a: 0.30, b: 0.58, d: 0.55, F: 230, J: 24 }, hook: { T: 0.66, a: 0.42, b: 0.64, d: 0.52, F: 340, J: 46 }, slap: { T: 0.56, a: 0.42, b: 0.66, d: 0.54, F: 200, J: 16 }, kick: { T: 0.82, a: 0.34, b: 0.54, d: 0.84, F: 560, J: 150 }, dec: 8, lead: 0.08, wy: 0.8, ay: 0.06, leg: 0.72, ll: 0.86, rk: 0.28 };
   rep("const HEFT = {", `const STR = ${JSON.stringify(STR)};\nconst HEFT = {`);
   between("  punch(i = Math.random()", "  // ---- руки під завданням", `  punch(i = Math.random() < 0.5 ? 0 : 1, high = Math.random() < 0.6) { return this.strike('jab', i, high); },
   // кого бити: найближчий у той бік, куди людина йде чи дивиться
@@ -37,7 +37,7 @@ export default rep => {
   },
   // чи можна починати власне удар: ціль на відстані, для ноги — вага вже на опорній
   strikeTick(dt) {
-    const q = this.pu, K = STR[q.kind], u = q.t / q.T, hold = q.kind === 'kick' ? 0.1 : K.a * 0.8;
+    const q = this.pu, K = STR[q.kind], u = q.t / q.T, hold = q.kind === 'kick' ? 0.1 : K.a * 0.8; if (!q.foe && !q.prop && u < K.a * 0.7 && this.eye) q.foe = this.mark(q.kind === 'jab' ? 1.5 : 2.3); /* ціль, що з'явилась під час замаху */
     if (!q.go && u >= hold && q.kind !== 'jab') { q.wait += dt; const e = (q.near ?? 0) - Math.max(0, q.cv || 0) * STR.lead, F = this.feet, late = q.wait > 0.95, reach = o => q.D ? hyp(q.px - o.plant[0], q.pz - o.plant[2]) - q.D : 0; // нозі важливо, де стоїть опорна
       if (q.kind !== 'kick') q.go = e < 0.13 || late;
       else { for (const f of F) { const o = F[1 - f.i]; if (f.swing && f.t < 0.55 && o.on && !o.swing && (reach(o) < STR.rk || late)) { q.i = f.i; q.go = true; } } // б'є та нога, що вже в кроці

@@ -9,9 +9,9 @@ rep("<dt>F</dt><dd>штовхнути або кинути ящик</dd><dt>C</dt
 rep("<dd>утримуй: взяти ящик, людину, борт пікапа, перекладину</dd>", "<dd>утримуй: взяти ящик, борт пікапа, перекладину; непритомного — на руки</dd>");
 rep(`<button id="push">Штовхнути мене</button>`, `<button id="koB" title="Найближча людина непритомніє: підійди й тримай, щоб узяти на руки">Вимкнути найближчого</button><button id="push">Штовхнути мене</button>`);
 rep("on('push', pushMe);", "on('push', pushMe); on('koB', () => send('ko'));");
-// кнопка «Тримати» на телефоні: узяв — несе й без пальця; ще раз натиснув — кладе
+// «Взяти»: короткий натиск — сам підходить, піднімає й несе без утримання; ще раз натиснув — кладе
 rep("grab: !!key.KeyE || tb.grab };", "grab: !!key.KeyE, tap: tb.grab };");
-rep("me.grab = I.grab;", "{ const c = !!me.lug || (!!me.carry && me.liftY > 0.6), d = !!I.tap; if (d && !this.wasTap && this.latch) { this.latch = false; this.untap = true; } else if (!d && this.wasTap && c && !this.untap) this.latch = true; if (!d) this.untap = false; if (!c) this.latch = false; this.wasTap = d; me.grab = I.grab || this.latch || (d && !this.untap); }");
+rep("me.grab = I.grab;", "{ const c = !!me.lug || (!!me.carry && me.liftY > 0.6), d = !!I.tap; if (d && !this.wasTap && this.latch) { this.latch = false; this.untap = true; } else if (!d && this.wasTap && !this.untap && (c || me.pick || me.lugP || me.lug || (me.hold[0] && me.hold[1] && lifts(me.hold[0].A)))) { this.latch = true; this.latT = 2.6; } if (!d) this.untap = false; if (c) this.latT = 0; else if (this.latch && (this.latT = (this.latT || 0) - DT) <= 0) this.latch = false; this.wasTap = d; me.grab = I.grab || this.latch || (d && !this.untap); }");
 rep("this.in = { x: 0, z: 0, grab: false }; this.view = null; this.budget", "this.in = { x: 0, z: 0, grab: false, tap: false }; this.latch = this.untap = this.wasTap = false; this.view = null; this.budget");
 rep("if (I.grab && k % 8 === 0) this.reach(true);", "if (me.grab && k % 8 === 0) this.reach(true);");
 // гравець б'є з прицілом і розмахом
