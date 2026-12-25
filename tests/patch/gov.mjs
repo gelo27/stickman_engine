@@ -19,7 +19,7 @@ rep("if (!$('perf').hidden) perfAt(), $('perf').textContent =", "if (!$('perf').
 rep("addEventListener('resize', () => { size();", "addEventListener('resize', () => { size(); perfAt();");
 rep("{ const q = Math.round(me.calm * 100); if (q !== calmQ) {", "if (frames % 6 === 0) { const q = Math.round(me.calm * 100); if (q !== calmQ) {");
 // звуки: у купі-малій за мить народжуються десятки ударів — чути лише перші
-rep("  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004) return;", "  let vT = 0, vN = 0; const voice = v => { if (last - vT > 80) { vT = last; vN = 0; } return ++vN <= (v > 0.35 ? 12 : 6); };\n  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004 || !voice(v)) return;");
+rep("  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004) return;", "  let vT = 0, vN = 0, vL = 0; const voice = v => { const t = ac.currentTime * 1000; if (t - vT > 80 || t < vT) { vT = t; vN = vL = 0; } return v > 0.35 ? ++vL <= 10 : ++vN <= 6; }; /* гучні й тихі окремо: кроки натовпу не глушать пострілу */\n  const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004 || !voice(v)) return;");
 rep("const thud = (v, f = 85) => { if (!ac || mute || v < 0.01) return;", "const thud = (v, f = 85) => { if (!ac || mute || v < 0.01 || !voice(v)) return;");
 // роздільність знижується вже за 5% пропущених кадрів (два вікна поспіль), а не за 12%
 rep("if (f > 18.8 && busy < 13", "pf.bad = f > 17.6 ? (pf.bad || 0) + 1 : 0; const chip = hs.gp * 2 >= hs.al; hs.gp = hs.al = 0; if ((f > 18.8 || pf.bad > 1) && chip && busy < 13"); // і лише коли гальмує саме відеочип: інакше зміна роздільності — зайвий ривок

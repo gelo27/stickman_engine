@@ -33,8 +33,8 @@ rep("if (!q.go && u >= hold && q.kind !== 'jab') {", "if (!q.go && u >= hold && 
 rep("class Gunman { constructor(", src('arms.js') + "class Gunman { constructor(");
 // --- симуляція
 rep("this.ctx = { w, truck: this.truck,", "this.fly = []; this.ctx = { w, truck: this.truck,");
-rep("this.me = this.humans[0]; this.me.player = true;", "this.me = this.humans[0]; this.me.player = true; this.me.wpn = 0; this.me.mag = ARMS.map(a => a.mag || 0); this.me.onLob = (p, v) => this.nade(p, v); this.me.onThrow = b => this.thrown(b); this.me.onPellet = p => this.emit('spark', p.slice());");
-rep("h.onShot = (m, hit) => this.emit('shot', { p: Array.from(m.p), d: Array.from(m.d) }, hit ? { t: hit.t, p: hit.p.slice() } : null);", "h.onShot = (m, hit, w) => this.emit('shot', { p: Array.from(m.p), d: Array.from(m.d) }, hit ? { t: hit.t, p: hit.p.slice() } : null, w || 1, h.id);");
+rep("this.me = this.humans[0]; this.me.player = true;", "this.me = this.humans[0]; this.me.player = true; this.me.wpn = 0; this.me.mag = ARMS.map(a => a.mag || 0); this.me.onLob = (p, v, d) => this.nade(p, v, d); this.me.onThrow = b => this.thrown(b); this.me.onPellet = r => this.emit('pellet', this.face(r));");
+rep("h.onShot = (m, hit) => this.emit('shot', { p: Array.from(m.p), d: Array.from(m.d) }, hit ? { t: hit.t, p: hit.p.slice() } : null);", "h.onShot = (m, hit, w) => this.emit('shot', { p: Array.from(m.p), d: Array.from(m.d) }, hit ? this.face(hit) : null, w || 1, h.id); h.onSwing = k => this.emit('swing', Array.from(h.com), k, h.id); h.onPin = p => this.emit('pin', Array.from(p)); h.onReload = (w, T) => this.emit('reload', Array.from(h.com), w, T, h.id);");
 rep("if (I.grab && k % 8 === 0) this.reach(true);", "this.control(I); if (I.grab && k % 8 === 0) this.reach(true);");
 rep("this.dirty = false; this.park(); } this.posts();", "this.dirty = false; this.park(); } this.hurled(); this.posts();");
 rep("for (const c of w.hits) { const v = -c.vn0;", "for (const c of w.hits) { if (this.fly.length) this.struck(c); const v = -c.vn0;");
