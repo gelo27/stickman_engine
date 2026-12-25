@@ -17,6 +17,9 @@ rep("if (I.grab && k % 8 === 0) this.reach(true);", "if (me.grab && k % 8 === 0)
 // гравець б'є з прицілом і розмахом
 rep("on_punch() { this.reach(); this.me.punch(); }", "on_punch() { this.reach(); this.me.strike('hook'); }");
 rep("const me = this.me, h = (this.reach(), me.mark(2.5)); if (h) h.blackout(20);", "const me = this.me; this.reach(); let h = me.mark(2.5), bd = 12; if (!h) for (const o of this.humans) { const d = hyp(o.com[0] - me.com[0], o.com[2] - me.com[2]); if (o !== me && !o.off && !(o.ko > 0) && d < bd) { bd = d; h = o; } } if (h) { this.free(h); h.blackout(25); }");
+// натовп меншає (легкий режим, кнопка «Людей»): того, кого несуть, не забирати, і рук не розтискати, якщо в них не прибрана людина
+rep("const off = i >= n; if (!!h.off === off) return;", "const off = i >= n && !(this.me.lug && this.me.lug.h === h); if (!!h.off === off) return;");
+rep("if (!h.off) { h.release(); h.foe = h.saving = null; }", "if (!h.off) { for (let k = 0; k < 2; k++) { const j = h.hold[k], o = j && (j.a.human === h ? j.b.human : j.a.human); if (o && o.off) h.drop(k); } if (h.lug && h.lug.h.off) h.unlug(); h.foe = h.saving = null; }");
 // випробування
 const D = (o, dx, dz) => `h.want = [clamp((${dx}) * 2, -0.8, 0.8), clamp((${dz}) * 2, -0.8, 0.8)]`; void D;
 rep("  // --- хитка опора\n", `  // --- удари з прицілом і носіння людини
