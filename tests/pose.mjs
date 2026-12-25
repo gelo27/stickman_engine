@@ -2,6 +2,7 @@
 import { load } from './load.mjs'; const [f = 'index.html', only = '', seed = 1] = process.argv.slice(2), M = await load(f), DT = 1 / 120;
 const rot = (q, v) => { const [x, y, z, s] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + s * a + y * c - z * b, v[1] + s * b + z * a - x * c, v[2] + s * c + x * b - y * a]; };
 export const MOVES = {
+  flat: { at: [8, 0, -14, 0], T: 3.4, f: h => { h.want = [0, +(process.env.V || 6.4)]; } }, // рівний хід зі швидкістю V
   walkStart: { at: [8, 0, -14, 0], T: 3, f: (h, t) => { h.want = t < 0.5 ? [0, 0] : [0, 1.6]; } },
   runStart: { at: [8, 0, -14, 0], T: 2.5, f: (h, t) => { h.want = t < 0.5 ? [0, 0] : [0, 6.4]; } },
   walkRun: { at: [8, 0, -14, 0], T: 4, f: (h, t) => { h.want = [0, t < 1.5 ? 1.6 : t < 3 ? 6.4 : 1.6]; } },
