@@ -11,12 +11,12 @@ rep(`<button id="push">Штовхнути мене</button>`, `<button id="koB" 
 rep("on('push', pushMe);", "on('push', pushMe); on('koB', () => send('ko'));");
 // кнопка «Тримати» на телефоні: узяв — несе й без пальця; ще раз натиснув — кладе
 rep("grab: !!key.KeyE || tb.grab };", "grab: !!key.KeyE, tap: tb.grab };");
-rep("me.grab = I.grab;", "{ const c = !!me.lug || (!!me.carry && me.liftY > 0.6), d = !!I.tap; if (!d) this.untap = false; if (d && !this.wasTap && this.latch) { this.latch = false; this.untap = true; } else if (!d && this.wasTap && c && !this.untap) this.latch = true; if (!c) this.latch = false; this.wasTap = d; me.grab = I.grab || this.latch || (d && !this.untap); }");
+rep("me.grab = I.grab;", "{ const c = !!me.lug || (!!me.carry && me.liftY > 0.6), d = !!I.tap; if (d && !this.wasTap && this.latch) { this.latch = false; this.untap = true; } else if (!d && this.wasTap && c && !this.untap) this.latch = true; if (!d) this.untap = false; if (!c) this.latch = false; this.wasTap = d; me.grab = I.grab || this.latch || (d && !this.untap); }");
 rep("this.in = { x: 0, z: 0, grab: false }; this.view = null; this.budget", "this.in = { x: 0, z: 0, grab: false, tap: false }; this.latch = this.untap = this.wasTap = false; this.view = null; this.budget");
 rep("if (I.grab && k % 8 === 0) this.reach(true);", "if (me.grab && k % 8 === 0) this.reach(true);");
 // гравець б'є з прицілом і розмахом
 rep("on_punch() { this.reach(); this.me.punch(); }", "on_punch() { this.reach(); this.me.strike('hook'); }");
-rep("const me = this.me, h = (this.reach(), me.mark(2.5)); if (h) h.blackout(20);", "const me = this.me; this.reach(); let h = me.mark(2.5), bd = 6; if (!h) for (const o of this.humans) { const d = hyp(o.com[0] - me.com[0], o.com[2] - me.com[2]); if (o !== me && !o.off && !(o.ko > 0) && d < bd) { bd = d; h = o; } } if (h) { this.free(h); h.blackout(25); }");
+rep("const me = this.me, h = (this.reach(), me.mark(2.5)); if (h) h.blackout(20);", "const me = this.me; this.reach(); let h = me.mark(2.5), bd = 12; if (!h) for (const o of this.humans) { const d = hyp(o.com[0] - me.com[0], o.com[2] - me.com[2]); if (o !== me && !o.off && !(o.ko > 0) && d < bd) { bd = d; h = o; } } if (h) { this.free(h); h.blackout(25); }");
 // випробування
 const D = (o, dx, dz) => `h.want = [clamp((${dx}) * 2, -0.8, 0.8), clamp((${dz}) * 2, -0.8, 0.8)]`; void D;
 rep("  // --- хитка опора\n", `  // --- удари з прицілом і носіння людини
