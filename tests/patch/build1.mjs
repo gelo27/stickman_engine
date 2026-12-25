@@ -60,6 +60,7 @@ rep.src = () => s; (await import('./flow.mjs')).default(rep);
 (await import('./ref.mjs')).default(rep);
 (await import('./fall.mjs')).default(rep);
 (await import('./arm.mjs')).default(rep);
+(await import('./ladder.mjs')).default(rep);
 fs.writeFileSync('index.html', s);
 const f2 = 'tests/patch/ui.mjs'; if (fs.existsSync(f2)) await import('./ui.mjs');
 await import('./worker.mjs');

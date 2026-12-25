@@ -57,7 +57,7 @@ rep("canvas.dataset.tool = t; send('gun', t === 'gun'); }", "canvas.dataset.tool
   { const i = $('t-sens'), o = $('o-sens'); try { const v = +localStorage.getItem('sens'); if (v >= 30 && v <= 250) i.value = v; } catch (_) { } const f = () => { pl.sens = i.value / 100; o.textContent = i.value + '%'; }; f(); i.addEventListener('input', () => { f(); try { localStorage.setItem('sens', i.value); } catch (_) { } }); }` + s.slice(b); }
 // ---------------------------------------------------------------- намір → симуляція
 rep("sp = m > 0.08 ? (run ? 6.4 : 1.6) * Math.min(1, m) : 0,", "sp = m > 0.08 ? run ? 6.4 : stick.id >= 0 ? m < 0.6 ? 1.6 * m / 0.6 : lerp(1.6, 3.2, (Math.min(1, m) - 0.6) / 0.4) : 1.6 * Math.min(1, m) : 0,");
-rep("grab: !!key.KeyE, tap: tb.grab };", "grab: false, tap: tb.grab || !!key.KeyE, R: tool === 'play' ? pl.R : null, aim: pl.A > 0.35 || pl.aim, fire: pl.fire, n: pl.n, as: phone ? 0.8 : 0.12 };");
+rep("grab: !!key.KeyE, tap: tb.grab };", "r: f / m * sp, grab: false, tap: tb.grab || !!key.KeyE, R: tool === 'play' ? pl.R : null, aim: pl.A > 0.35 || pl.aim, fire: pl.fire, n: pl.n, as: phone ? 0.8 : 0.12 };");
 // ---------------------------------------------------------------- камера
 rep("idle += dt; const mv = hyp(me.want[0], me.want[1]); if (idle > 1.4 && mv > 0.5 && !drag) {", "idle += dt; const P_ = playHud(dt), mv = hyp(me.want[0], me.want[1]); if (idle > (P_ ? 2.4 : 1.4) && mv > 0.5 && !drag && !(P_ && (pl.lock || pl.soft || pl.A > 0.1 || pl.fire))) {");
 rep("k = 1 - Math.exp(-dt * 9), ky = 1 - Math.exp(-dt * 5); foc.x", "k = 1 - Math.exp(-dt * lerp(9, 18, pl.A)), ky = 1 - Math.exp(-dt * lerp(5, 12, pl.A)); foc.x");
