@@ -2,7 +2,7 @@
 //  УДАРИ: ключові пози всього тіла, між ними — суцільна крива; поза удару підтягується до справжньої цілі
 // ============================================================================
 // Канали пози (для сторони, що б'є; друга сторона — дзеркало): 0 таз (+ — бік удару назад), 1 груди (+ — назад), 2 нахил уперед, 3 нахил убік удару, 4 присід, 5 вага вперед, 6 вага вбік удару,
-//   7–9 рука, що б'є: назовні, вгору, вперед від центру грудей; 10–12 друга рука; 13 лікоть (−1 — вниз, +1 — вгору й назовні); 14–16 стопа від стегна (назовні, вгору, вперед)
+//   7–9 рука, що б'є: назовні, вгору, вперед від центру грудей; 10–12 друга рука; 13 лікоть (−1 — вниз, +1 — вгору й назовні); 14–16 стопа від стегна (назовні, вгору, вперед); 17–19 куди дивиться бита (назовні, вгору, вперед), окремо в B
 // h — номер пози, де рука чи нога торкається цілі; T — тривалість; a…b — коли б'є; c — звідки можна почати наступний удар; d — відстань між людьми; dir — куди летить у мить удару; ft — на скільки проходить крізь ціль
 // J — імпульс, F — сила, v — швидкість; dz — скільки запаморочення дає в голову; st — чи хитає жертву
 const G_L = [0.10, 0.17, 0.34], G_R = [0.10, 0.15, 0.21]; // захист: передня (ліва) і задня рука
@@ -36,23 +36,37 @@ const MV = {
     [0.55, -0.42, -0.08, 0.04, -0.06, 0.01, 0.07, -0.08, 0.13, -0.08, 0.22, 0.13, -0.08, 0.22, -0.8, -0.02, -0.44, 0.10], [0.78, -0.08, -0.10, 0.10, 0, 0.08, 0.04, -0.02, 0.12, 0.12, 0.26, 0.12, 0.14, 0.26, -0.8, 0.02, -0.68, 0.12], [1]] },
   stomp: { T: 0.76, a: 0.38, h: 2, b: 0.60, c: 0.76, d: 0.40, F: 600, v: 7, J: 120, leg: 1, dir: [0, -1, 0.1], ft: 0.04, dz: 0.8, st: 0, sp: 0, hs: 0.07, K: [
     [0], [0.34, 0.05, 0.10, 0.10, -0.08, -0.02, 0.02, -0.08, 0.36, 0.12, 0.14, 0.34, 0.14, 0.16, 0.1, 0.02, -0.34, 0.34], [0.50, -0.10, -0.10, 0.42, 0, 0.12, 0.06, -0.04, 0.30, -0.02, 0.10, 0.30, 0, 0.12, -0.2, 0.02, -0.74, 0.34], [0.62, -0.10, -0.10, 0.44, 0, 0.14, 0.06, -0.03, 0.28, -0.04, 0.10, 0.28, -0.02, 0.12, -0.2, 0.02, -0.74, 0.34], [0.82, 0, -0.05, 0.18, 0, 0.09, 0.02, 0, 0.16, 0.08, 0.20, 0.14, 0.10, 0.22, -0.6, 0.02, -0.72, 0.20], [1]] },
+  // бита: завжди справа, обома руками; B — куди дивиться бита в кожній позі
+  batH: { T: 0.74, a: 0.30, h: 3, b: 0.60, c: 0.68, d: 0.96, F: 420, v: 9, J: 120, bat: 1, dir: [-0.80, 0.04, 0.60], ft: 0, dz: 0.75, st: 1, sp: 1.6, hs: 0.08, K: [
+    [0], [0.24, 0.60, 1.05, 0.04, 0.12, 0.12, -0.06, 0.05, 0.24, 0.10, 0.02], [0.36, 0.05, 0.35, 0.10, 0.04, 0.11, 0.04, 0.02, 0.28, 0.06, 0.24], [0.45, -0.55, -0.60, 0.16, -0.10, 0.11, 0.12, -0.02, 0.04, 0.04, 0.44], [0.58, -0.90, -1.30, 0.18, -0.18, 0.12, 0.14, -0.04, -0.22, 0.10, 0.34], [0.72, -0.72, -1.10, 0.10, -0.08, 0.09, 0.09, -0.02, -0.24, 0.17, 0.18], [1]],
+    B: [0, [0.30, 0.62, -0.72], [0.92, 0.14, -0.10], [0.10, 0, 1], [-0.96, 0.10, 0.20], [-0.62, 0.50, -0.60], 0] },
+  batB: { T: 0.66, a: 0.24, h: 3, b: 0.58, c: 0.68, d: 0.96, F: 400, v: 8, J: 100, bat: 1, dir: [0.84, 0.06, 0.55], ft: 0, dz: 0.6, st: 1, sp: 1.4, hs: 0.07, K: [
+    [0], [0.20, -0.62, -1.15, 0.08, -0.08, 0.11, 0.04, -0.03, -0.24, 0.10, 0.16], [0.32, -0.20, -0.45, 0.10, -0.02, 0.11, 0.08, 0, -0.22, 0.05, 0.28], [0.42, 0.25, 0.25, 0.12, 0.04, 0.11, 0.10, 0.02, -0.02, 0.04, 0.44], [0.57, 0.55, 0.95, 0.08, 0.12, 0.11, 0.08, 0.04, 0.28, 0.10, 0.30], [0.74, 0.40, 0.75, 0.05, 0.08, 0.10, 0.03, 0.03, 0.26, 0.12, 0.16], [1]],
+    B: [0, [-0.68, 0.42, -0.60], [-0.95, 0.12, 0.05], [-0.08, 0, 1], [0.94, 0.14, 0.25], [0.45, 0.70, -0.55], 0] },
+  batO: { T: 0.80, a: 0.32, h: 3, b: 0.58, c: 0.76, d: 0.92, F: 460, v: 8, J: 130, bat: 1, dir: [-0.06, -0.86, 0.50], ft: 0, dz: 0.85, st: 0.8, sp: 1.0, hs: 0.09, K: [
+    [0], [0.25, 0.25, 0.35, -0.16, 0.05, 0.02, -0.05, 0.02, 0.10, 0.42, 0.02], [0.37, 0.05, 0.05, -0.04, 0, 0.03, 0.04, 0, 0.06, 0.46, 0.22], [0.46, -0.15, -0.20, 0.34, -0.03, 0.12, 0.13, 0, 0.03, 0.10, 0.44], [0.60, -0.22, -0.30, 0.50, -0.05, 0.18, 0.14, 0, -0.02, -0.18, 0.36], [0.80, -0.05, -0.10, 0.22, 0, 0.12, 0.06, 0, 0.06, -0.02, 0.28], [1]],
+    B: [0, [0.05, 0.45, -0.90], [0.03, 0.96, 0.28], [0, 0, 1], [-0.05, -0.80, 0.60], [0.10, 0.30, 0.90], 0] },
+  batR: { T: 0.84, a: 0.36, h: 3, b: 0.62, c: 0.80, d: 1.00, F: 480, v: 11, J: 165, bat: 1, dir: [-0.62, 0.10, 0.78], ft: 0, dz: 1.1, st: 1, sp: 2.0, hs: 0.10, K: [
+    [0], [0.28, 0.80, 1.30, -0.02, 0.16, 0.13, -0.09, 0.05, 0.26, 0.14, -0.06], [0.40, 0.10, 0.45, 0.10, 0.06, 0.12, 0.05, 0.02, 0.32, 0.06, 0.22], [0.49, -0.60, -0.65, 0.20, -0.12, 0.12, 0.15, -0.02, 0.04, 0.04, 0.45], [0.62, -1.00, -1.45, 0.22, -0.22, 0.14, 0.17, -0.05, -0.24, 0.12, 0.32], [0.78, -0.70, -1.05, 0.12, -0.08, 0.11, 0.09, -0.02, -0.24, 0.20, 0.16], [1]],
+    B: [0, [0.22, 0.52, -0.82], [0.90, 0.06, -0.25], [0.12, 0, 1], [-0.95, 0.16, 0.10], [-0.55, 0.55, -0.62], 0] },
 };
+const BAT = { grip: 0.095, len: 0.80, sweet: 0.56, r: 0.085, arm: 0.45 }; // відстань між кистями, довжина від правої кисті, місце удару, товщина для влучання, виліт руки
 const STR = { dec: 8, lead: 0.08, leg: 0.74, ll: 0.86, rk: 0.28, ko: 70, pl: 1.35, reach: 0.64, kp: 1500, kd: 42 }; // гальмування підходу, відстані ноги, поштовх нокауту, сила гравця, ведення кулака
 const FT = { up: 6, dn: 3.5, hy: -0.22, cy: -0.36, pit: 0.10, dip: 0.07, bl: 0.24, hold: 2.4, lagB: 0.055, lagA: 0.035, lagL: 0.04 }; // бойова стійка: лівий бік уперед; lag — на скільки крива випереджає м'язи
 // поза захисту для сторони s (1 — ліва): нею починається й закінчується кожен удар
-function guardPose(s, out, off) { const l = s > 0, a = l ? G_L : G_R, b = l ? G_R : G_L; out[off] = s * FT.hy; out[off + 1] = s * FT.cy; out[off + 2] = FT.pit; out[off + 3] = 0; out[off + 4] = FT.dip; out[off + 5] = out[off + 6] = 0; for (let k = 0; k < 3; k++) { out[off + 7 + k] = a[k]; out[off + 10 + k] = b[k]; } out[off + 13] = -1; out[off + 14] = 0.02; out[off + 15] = -0.80; out[off + 16] = 0; }
-const NCH = 17, NP = 15; for (const n in MV) { const M = MV[n]; M.n = M.K.length; for (const s of [1, -1]) { const A = M[s > 0 ? 'L' : 'R'] = new Float64Array(M.n * NCH); M.K.forEach((k, i) => { if (k.length === 1) guardPose(s, A, i * NCH); else for (let c = 0; c < NCH; c++) A[i * NCH + c] = k[c + 1] ?? 0; }); } M.U = Float64Array.from(M.K, k => k[0]); M.hu = M.U[M.h]; }
+function guardPose(s, out, off, bat) { const l = s > 0, a = l ? G_L : G_R, b = l ? G_R : G_L; out[off] = s * FT.hy; out[off + 1] = s * FT.cy; out[off + 2] = FT.pit; out[off + 3] = 0; out[off + 4] = FT.dip; out[off + 5] = out[off + 6] = 0; for (let k = 0; k < 3; k++) { out[off + 7 + k] = a[k]; out[off + 10 + k] = b[k]; } out[off + 13] = -1; out[off + 14] = 0.02; out[off + 15] = -0.80; out[off + 16] = 0; if (bat) { out[off + 7] = 0.17; out[off + 8] = 0.03; out[off + 9] = 0.18; } out[off + 17] = s > 0 ? -0.16 : 0.16; out[off + 18] = 0.92; out[off + 19] = -0.34; }
+const NCH = 20, NP = 18; for (const n in MV) { const M = MV[n]; M.n = M.K.length; for (const s of [1, -1]) { const A = M[s > 0 ? 'L' : 'R'] = new Float64Array(M.n * NCH); M.K.forEach((k, i) => { guardPose(s, A, i * NCH, M.bat); if (k.length > 1) for (let c = 0; c < 17; c++) A[i * NCH + c] = k[c + 1] ?? 0; const b = M.B && M.B[i]; if (b) for (let c = 0; c < 3; c++) A[i * NCH + 17 + c] = b[c]; }); } M.U = Float64Array.from(M.K, k => k[0]); M.hu = M.U[M.h]; }
 // крива крізь усі пози без зупинок у жодній; T — ціль у координатах пози удару (канал c0…c0+2), після неї кінцівка проходить крізь ціль за напрямом dir
-function sampleMove(M, s, u, out, c0, T) {
+function sampleMove(M, s, u, out, c0, T, D) {
   const U = M.U, n = M.n, A = s > 0 ? M.L : M.R; let i = 0; while (i < n - 2 && u >= U[i + 1]) i++; const u0 = U[i], du = U[i + 1] - u0, x = clamp((u - u0) / du, 0, 1), x2 = x * x, x3 = x2 * x, h00 = 2 * x3 - 3 * x2 + 1, h10 = x3 - 2 * x2 + x, h01 = 3 * x2 - 2 * x3, h11 = x3 - x2;
-  const y = (k, c) => { const v = A[k * NCH + c]; if (!T || c < c0 || c > c0 + 2) return v; const e = c - c0; return k === M.h ? T[e] : k === M.h + 1 ? T[e] + M.dir[e] * M.ft : v; };
+  const y = (k, c) => { const v = A[k * NCH + c]; if (D && c > 16 && k === M.h) return D[c - 17]; if (!T || c < c0 || c > c0 + 2) return v; const e = c - c0; return k === M.h ? T[e] : k === M.h + 1 && !M.bat ? T[e] + M.dir[e] * M.ft : v; };
   for (let c = 0; c < NCH; c++) { const p1 = y(i, c), p2 = y(i + 1, c), m1 = i > 0 ? (p2 - y(i - 1, c)) / (U[i + 1] - U[i - 1]) * du : 0, m2 = i < n - 2 ? (y(i + 2, c) - p1) / (U[i + 2] - U[i]) * du : 0; out[c] = h00 * p1 + h10 * m1 + h01 * p2 + h11 * m2; } return out;
 }
 // поза удару для сторони s → поза тіла «як є»: 0 таз, 1 груди, 2 нахил, 3 крен, 4 присід, 5 вага вперед, 6 вага вліво, 7–9 ліва кисть (вліво, вгору, вперед), 10–12 права, 13–14 лікті
-function absPose(S, s, out) { const a = s > 0 ? 7 : 10, b = 17 - a; out[0] = s * S[0]; out[1] = s * S[1]; out[2] = S[2]; out[3] = -s * S[3]; out[4] = S[4]; out[5] = S[5]; out[6] = s * S[6]; out[a] = s * S[7]; out[a + 1] = S[8]; out[a + 2] = S[9]; out[b] = -s * S[10]; out[b + 1] = S[11]; out[b + 2] = S[12]; out[s > 0 ? 13 : 14] = S[13]; out[s > 0 ? 14 : 13] = -1; return out; }
-const S1_ = new Float64Array(NCH), S2_ = new Float64Array(NCH), PA_ = new Float64Array(NP), PB_ = new Float64Array(NP), GD_ = (() => { guardPose(1, S1_, 0); return absPose(S1_, 1, new Float64Array(NP)); })();
+function absPose(S, s, out) { const a = s > 0 ? 7 : 10, b = 17 - a; out[0] = s * S[0]; out[1] = s * S[1]; out[2] = S[2]; out[3] = -s * S[3]; out[4] = S[4]; out[5] = S[5]; out[6] = s * S[6]; out[a] = s * S[7]; out[a + 1] = S[8]; out[a + 2] = S[9]; out[b] = -s * S[10]; out[b + 1] = S[11]; out[b + 2] = S[12]; out[s > 0 ? 13 : 14] = S[13]; out[s > 0 ? 14 : 13] = -1; out[15] = s * S[17]; out[16] = S[18]; out[17] = S[19]; return out; }
+const S1_ = new Float64Array(NCH), S2_ = new Float64Array(NCH), PA_ = new Float64Array(NP), PB_ = new Float64Array(NP), GD_ = (() => { guardPose(1, S1_, 0); return absPose(S1_, 1, new Float64Array(NP)); })(), GB_ = (() => { guardPose(-1, S1_, 0, 1); return absPose(S1_, -1, new Float64Array(NP)); })();
 const COMBO = [['jab', 'cross', 'hook', 'round'], ['jab', 'jab', 'cross', 'upper'], ['cross', 'hook', 'kick'], ['jab', 'hook', 'cross', 'knee'], ['slap', 'cross', 'upper', 'kick'], ['hook', 'cross', 'round']];
-const L3 = Z3();
+const L3 = Z3(), D3 = Z3();
 Object.assign(Human.prototype, {
   punch(i, high = Math.random() < 0.6) { if (i == null) i = this.lastArm === 0 ? 1 : 0; return this.strike(i ? 'cross' : 'jab', i, high); },
   // кого бити: гравець — туди, куди веде стік, інакше куди дивиться камера; інші — найближчого в той бік, куди йдуть чи дивляться
@@ -63,12 +77,12 @@ Object.assign(Human.prototype, {
   },
   strike(kind, i, high = true) {
     const q0 = this.pu, F = this.feet; if ((q0 && q0.t < q0.T * MV[q0.kind].c) || this.state !== 'stand' || (!q0 && this.punchCd > 0) || this.calm < 0.45 || this.holding || this.jumpT > 0 || this.airT > 0.05) return false; // серія: наступний удар виростає з проведення попереднього
-    const foe = this.mark(kind === 'jab' && !this.eye ? 1.5 : 2.3); if (foe && foe.b[HEAD].p[1] - this.gy < 0.75 && MV[kind].leg !== 1) { if (this.foe) return false; kind = 'stomp'; } else if (foe && kind === 'round' && foe.state !== 'stand') kind = 'kick'; // лежачого — ногою
+    const foe = this.mark(kind === 'jab' && !this.eye ? 1.5 : 2.3); if (MV[kind].bat) { if (foe && foe.b[HEAD].p[1] - this.gy < 0.9) kind = 'batO'; } else if (foe && foe.b[HEAD].p[1] - this.gy < 0.75 && MV[kind].leg !== 1) { if (this.foe) return false; kind = 'stomp'; } else if (foe && kind === 'round' && foe.state !== 'stand') kind = 'kick'; // лежачого — ногою
     const M = MV[kind], last = q0 ? q0.i : -1; if (M.leg) i = F[0].swing ? 0 : F[1].swing ? 1 : (F[0].plant[0] - F[1].plant[0]) * this.fwd[0] + (F[0].plant[2] - F[1].plant[2]) * this.fwd[2] < 0.03 ? 0 : 1;
-    else { if (M.lead) i = 0; else if (kind === 'cross') i = 1; else if (i == null) i = last >= 0 && !q0.leg ? 1 - last : 1; if (this.armOff[i] > 0.2) i = 1 - i; if (this.armOff[i] > 0.2) return false; this.lastArm = i; }
-    const q = this.pu = { i, s: i ? -1 : 1, t: 0, T: M.T, foe, high, hit: false, sw: false, pk: 0, kind, leg: M.leg | 0, wait: 0, back: false, go: false, low: false, p0: null, el: 0, tb: q0 ? 0.12 : 0.09, b0: this.fp ? Float64Array.from(this.fp) : null, hs: 0, tp: null, at: null, v: Z3(), k: -1, D: 0, near: 0, cv: 0, px: 0, pz: 0, prop: null };
+    else { if (M.lead) i = 0; else if (kind === 'cross' || M.bat) i = 1; else if (i == null) i = last >= 0 && !q0.leg ? 1 - last : 1; if (this.armOff[i] > 0.2) i = 1 - i; if (this.armOff[i] > 0.2) return false; this.lastArm = i; }
+    const q = this.pu = { i, s: i ? -1 : 1, t: 0, T: M.T, foe, high, hit: false, sw: false, pk: 0, kind, leg: M.leg | 0, wait: 0, back: false, go: false, low: false, p0: null, el: 0, tb: q0 ? 0.12 : 0.09, b0: this.fp ? Float64Array.from(this.fp) : null, hs: 0, tp: null, at: null, v: Z3(), k: -1, D: 0, near: 0, cv: 0, px: 0, pz: 0, prop: null, hl: null, wall: false };
     if (foe) { const x = foe.com[0] - this.com[0], z = foe.com[2] - this.com[2], l = hyp(x, z) || 1; q.back = (x * foe.fwd[0] + z * foe.fwd[2]) / l > 0.35 && foe.state === 'stand'; }
-    else if (M.leg === 1) { let bd = 1.25; for (const b of this.w.props) if (b.im && b.m < 60 && b.kind !== 9) { const x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z); if (l < bd && b.p[1] - this.gy < 1.1 && (x * this.fwd[0] + z * this.fwd[2]) > 0.5 * l) { bd = l; q.prop = b; } } }
+    else if (M.leg === 1 || M.bat) { let bd = M.bat ? 1.7 : 1.25; for (const b of this.w.props) if (b.im && b.m < 60 && b.kind !== 9) { const x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z); if (l < bd && b.p[1] - this.gy < 1.1 && (x * this.fwd[0] + z * this.fwd[2]) > 0.5 * l) { bd = l; q.prop = b; } } }
     return true;
   },
   // куди цілить нога чи коліно: лежачому — в найближчу частину тулуба, зігнутому — в голову, стоячому — в живіт, у бік або під зад
@@ -79,14 +93,14 @@ Object.assign(Human.prototype, {
   },
   // куди цілить кулак: веде голову чи живіт, а після влучання точка застигає — рука проходить крізь неї
   fistAt(q) {
-    const f = q.foe, M = MV[q.kind], u = q.t / q.T; if (q.tp && (q.hit || u > M.hu)) return q.tp; const b = f.b[q.high ? HEAD : ABD], k = Math.min(0.12, Math.max(0, M.hu - u) * q.T), s = q.s, o = M.leg ? 0 : -0.04, d = M.dir;
+    const f = q.foe, M = MV[q.kind], u = q.t / q.T; if (q.tp && (q.hit || u > M.hu)) return q.tp; if (M.bat && f.state !== 'stand' && f.state !== 'kneel') { const p = this.kickAt(q).slice(); return q.tp = p; } const b = f.b[q.high ? HEAD : M.bat ? CHEST : ABD], k = Math.min(0.12, Math.max(0, M.hu - u) * q.T), s = q.s, o = M.leg ? 0 : -0.04, d = M.dir;
     return q.tp = V(b.p[0] + b.v[0] * k + (this.left[0] * s * d[0] + this.fwd[0] * d[2]) * o, b.p[1] + b.v[1] * k + (q.high ? 0 : 0.10), b.p[2] + b.v[2] * k + (this.left[2] * s * d[0] + this.fwd[2] * d[2]) * o).slice();
   },
   // бойова стійка й удар: одна поза всього тіла, що плавно переходить з удару в удар і назад у захист; повертає, куди розвернутись
   fight(dt, X, st, ok) {
     let q = this.pu, yaw = null; if (q && (!st || !ok)) q = this.pu = null; this.fgT = Math.max(0, (this.fgT || 0) - dt); const sp = hyp(this.vel[0], this.vel[2]), rdy = st && ok && (this.guard || this.fgT > 0) && !this.holding && !this.carry && !this.gun && !this.lob && !(this.rt < 0.75), g = q ? 1 : rdy ? 1 - smooth(2, 3.2, sp) : 0;
-    this.fgt = (this.fgt || 0) + clamp(g - (this.fgt || 0), -FT.dn * dt, (q ? 14 : FT.up) * dt); this.wf = this.wl = 0; if (this.fgt <= 0.001 && !q) { this.fp = null; return null; } const P = this.fp || (this.fp = Float64Array.from(GD_));
-    if (q) yaw = this.strikeBody(dt, X, P); else { const a = damp(7, dt), t = this.t, b = Math.sin(t * 5.2), c = Math.sin(t * 2.6 + this.noise); for (let k = 0; k < NP; k++) P[k] += (GD_[k] + (k === 4 ? 0.012 * b : k === 6 ? 0.018 * c : k === 1 ? 0.05 * c : k === 8 || k === 11 ? 0.010 * Math.sin(t * 5.2 + k) : k === 9 ? 0.015 * c : 0) - P[k]) * a; // погойдується
+    this.fgt = (this.fgt || 0) + clamp(g - (this.fgt || 0), -FT.dn * dt, (q ? 14 : FT.up) * dt); this.wf = this.wl = 0; if (this.fgt <= 0.001 && !q) { this.fp = null; return null; } const GD = this.vis > 0 && ARMS[this.vis].mode === 'bat' ? GB_ : GD_, P = this.fp || (this.fp = Float64Array.from(GD));
+    if (q) yaw = this.strikeBody(dt, X, P); else { const a = damp(7, dt), t = this.t, b = Math.sin(t * 5.2), c = Math.sin(t * 2.6 + this.noise); for (let k = 0; k < NP; k++) P[k] += (GD[k] + (k === 4 ? 0.012 * b : k === 6 ? 0.018 * c : k === 1 ? 0.05 * c : k === 8 || k === 11 ? 0.010 * Math.sin(t * 5.2 + k) : k === 9 ? 0.015 * c : 0) - P[k]) * a; // погойдується
       if (this.eye && this.fgT > 0 && hyp(this.want[0], this.want[1]) < 0.1) { const f = this.mark(2.4); if (f && f.state === 'stand') yaw = Math.atan2(f.com[0] - this.com[0], f.com[2] - this.com[2]); } }
     const w = this.fgt * smooth(0.15, 0.5, this.calm); X.hp = P[0] * w; X.tw += P[1] * w; X.pit += P[2] * w; X.roll += P[3] * w; X.dip += P[4] * w; this.wf = P[5] * w; this.wl = P[6] * w; return yaw;
   },
@@ -94,21 +108,22 @@ Object.assign(Human.prototype, {
     const q = this.pu, M = MV[q.kind], f = q.foe, s = q.s, leg = M.leg === 1, C = this.b[CHEST].p; let u = q.t / q.T, yaw = null;
     if (f) { const p = M.leg ? this.kickAt(q) : this.fistAt(q), x = p[0] - this.com[0], z = p[2] - this.com[2], l = hyp(x, z) || 1, dh = p[1] - this.gy - 0.86, e = l - (leg && q.kind !== 'stomp' ? Math.sqrt(Math.max(0.06, (q.low ? STR.ll : STR.leg) ** 2 - dh * dh)) : M.d); if (l > 0.15) yaw = Math.atan2(x, z);
       if (u < M.hu) { const v = e > 0 ? Math.min(3.8, Math.sqrt(STR.dec * e)) : Math.max(-1.4, e * 7), k = leg && u > 0.12 ? 0 : 1; this.want = Math.abs(e) > 0.05 && k ? [x / l * v + f.vel[0], z / l * v + f.vel[2]] : [f.vel[0] * 0.7 * k, f.vel[2] * 0.7 * k]; q.px = p[0] + f.vel[0] * 0.3; q.pz = p[2] + f.vel[2] * 0.3; q.D = l - e; q.near = e; q.cv = (x * (this.vel[0] - f.vel[0]) + z * (this.vel[2] - f.vel[2])) / l; }
-      if (!M.leg) { const dy = C[1] + 0.02 - p[1]; if (dy > 0.05) { X.pit += Math.min(0.75, (dy - 0.05) * 1.1); X.dip += clamp(dy - 0.2, 0, 0.32); } } // ціль нижча — нахилитись до неї
+      if (M.bat) { const dy = C[1] - 0.30 - p[1]; if (dy > 0) { X.pit += Math.min(0.62, dy * 0.85); X.dip += clamp(dy * 0.45, 0, 0.30); } } else if (!M.leg) { const dy = C[1] + 0.02 - p[1]; if (dy > 0.05) { X.pit += Math.min(0.75, (dy - 0.05) * 1.1); X.dip += clamp(dy - 0.2, 0, 0.32); } } // ціль нижча — нахилитись до неї
     } else if (q.prop) { // річ під ногою: підступити так, щоб нога її діставала, хоч де вона лежить
-      const b = q.prop, x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z) || 1, dh = b.p[1] - this.gy - 0.86, vx = clamp(b.v[0], -3, 3), vz = clamp(b.v[2], -3, 3), e = l - Math.sqrt(Math.max(0.06, STR.ll ** 2 - dh * dh)) - (b.size || 0.3) * 0.4; q.low = b.p[1] - this.gy < 0.45; if (l > 0.25) yaw = Math.atan2(x, z);
+      const b = q.prop, x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z) || 1, dh = b.p[1] - this.gy - 0.86, vx = clamp(b.v[0], -3, 3), vz = clamp(b.v[2], -3, 3), e = l - (M.bat ? M.d - 0.04 : Math.sqrt(Math.max(0.06, STR.ll ** 2 - dh * dh))) - (b.size || 0.3) * 0.4; if (M.bat && C[1] - 0.30 > b.p[1]) { const dy = C[1] - 0.30 - b.p[1]; X.pit += Math.min(0.62, dy * 0.85); X.dip += clamp(dy * 0.45, 0, 0.30); } q.low = b.p[1] - this.gy < 0.45; if (l > 0.25) yaw = Math.atan2(x, z);
       if (u < M.b) { const v = e > 0 ? Math.min(3, Math.sqrt(STR.dec * e)) : Math.max(-1, e * 5), k = u > 0.12 ? 0 : 1; this.want = Math.abs(e) > 0.05 && k ? [x / l * v + vx, z / l * v + vz] : [vx * 0.5 * k, vz * 0.5 * k]; q.px = b.p[0] + vx * 0.25; q.pz = b.p[2] + vz * 0.25; q.D = l - e; q.near = e; q.cv = (x * (this.vel[0] - vx) + z * (this.vel[2] - vz)) / l; }
     } else if (u < M.b) { q.near = 0; if (this.eye) yaw = Math.atan2(this.eye[0], this.eye[1]); this.want = [this.want[0] * 0.5, this.want[1] * 0.5]; }
-    if (f && !M.leg && !q.hit && u < M.a && f.state !== 'stand' && f.b[HEAD].p[1] - this.gy < 1.0) { this.pu = null; this.punchCd = 0.05; if (this.player) this.fgT = FT.hold; return yaw; } // ціль уже падає — рукою не доганяти
-    if (!this.strikeTick(dt)) return yaw; u = q.t / q.T; const lim = q.go ? 1 : M.leg ? M.U[1] : M.a, uB = Math.min(lim, u + FT.lagB / q.T), uA = Math.min(lim, u + FT.lagA / q.T); let T = null;
-    if (!M.leg && f) { const S = add(C, qrot(this.b[CHEST].q, V(s * SHO_X, SHO_Y - 1.33, 0))).slice(), d = sub(this.fistAt(q), S), l = len(d), e = add(S, mul(d, Math.min(1, STR.reach / Math.max(l, 0.01)))), x = e[0] - C[0], y = e[1] - C[1], z = e[2] - C[2]; T = L3; T[0] = s * (x * this.left[0] + z * this.left[2]); T[1] = y; T[2] = x * this.fwd[0] + z * this.fwd[2]; }
-    absPose(sampleMove(M, s, uB, S1_), s, PA_); absPose(sampleMove(M, s, uA, S1_, 7, T), s, PB_); if (!M.leg) { sampleMove(M, s, Math.min(1, uA + 0.01), S2_, 7, T); const k = q.go ? 100 / q.T : 0; q.v[0] = (S2_[7] - S1_[7]) * s * k; q.v[1] = (S2_[8] - S1_[8]) * k; q.v[2] = (S2_[9] - S1_[9]) * k; }
+    if (f && !M.leg && !M.bat && !q.hit && u < M.a && f.state !== 'stand' && f.b[HEAD].p[1] - this.gy < 1.0) { this.pu = null; this.punchCd = 0.05; if (this.player) this.fgT = FT.hold; return yaw; } // ціль уже падає — рукою не доганяти
+    if (!this.strikeTick(dt)) return yaw; u = q.t / q.T; const lim = q.go ? 1 : M.leg ? M.U[1] : M.a, uB = Math.min(lim, u + FT.lagB / q.T), uA = Math.min(lim, u + FT.lagA / q.T); let T = null, D = null;
+    if (M.bat && (f || q.prop)) { const t = f ? this.fistAt(q) : q.prop.p, S = add(C, V(0, 0.02, 0)).slice(), d = sub(t, S).slice(), l = len(d) || 1, r = clamp(l - BAT.sweet, 0.26, BAT.arm), h = mad(S, d, r / l).slice(), e = norm(sub(t, h)).slice(), x = h[0] - C[0], z = h[2] - C[2]; T = L3; D = D3; T[0] = s * (x * this.left[0] + z * this.left[2]) + 0.05; T[1] = h[1] - C[1]; T[2] = x * this.fwd[0] + z * this.fwd[2]; D[0] = s * (e[0] * this.left[0] + e[2] * this.left[2]); D[1] = e[1]; D[2] = e[0] * this.fwd[0] + e[2] * this.fwd[2]; }
+    else if (!M.leg && f) { const S = add(C, qrot(this.b[CHEST].q, V(s * SHO_X, SHO_Y - 1.33, 0))).slice(), d = sub(this.fistAt(q), S), l = len(d), e = add(S, mul(d, Math.min(1, STR.reach / Math.max(l, 0.01)))), x = e[0] - C[0], y = e[1] - C[1], z = e[2] - C[2]; T = L3; T[0] = s * (x * this.left[0] + z * this.left[2]); T[1] = y; T[2] = x * this.fwd[0] + z * this.fwd[2]; }
+    absPose(sampleMove(M, s, uB, S1_), s, PA_); absPose(sampleMove(M, s, uA, S1_, 7, T, D), s, PB_); if (!M.leg) { sampleMove(M, s, Math.min(1, uA + 0.01), S2_, 7, T, D); const k = q.go ? 100 / q.T : 0; q.v[0] = (S2_[7] - S1_[7]) * s * k; q.v[1] = (S2_[8] - S1_[8]) * k; q.v[2] = (S2_[9] - S1_[9]) * k; }
     const w = q.b0 ? smooth(0, q.tb, q.el) : 1; for (let k = 0; k < NP; k++) { const v = k < 7 ? PA_[k] : PB_[k]; P[k] = w < 1 ? lerp(q.b0[k], v, w) : v; }
     if (leg) { const e = smooth(0.1, M.a, u) * (1 - smooth(M.b + 0.05, 0.95, u)); X.pit -= 0.30 * clamp((this.kickY || 0) - 0.75, 0, 0.7) * e; } return yaw; // що вища ціль, то далі корпус відхиляється від неї
   },
   // чи можна починати власне удар: ціль на відстані, для ноги — вага вже на опорній
   strikeTick(dt) {
-    const q = this.pu, M = MV[q.kind], u = q.t / q.T, hold = M.leg ? 0.1 : M.a * 0.8; q.el += dt; if (!q.foe && !q.prop && u < M.a * 0.7 && this.eye) { q.foe = this.mark(2.3); if (q.foe && q.foe.b[HEAD].p[1] - this.gy < 0.75 && !M.leg) q.foe = null; } /* ціль, що з'явилась під час замаху */
+    const q = this.pu, M = MV[q.kind], u = q.t / q.T, hold = M.leg ? 0.1 : M.a * 0.8; q.el += dt; if (!q.foe && !q.prop && u < M.a * 0.7 && this.eye) { q.foe = this.mark(2.3); if (q.foe && q.foe.b[HEAD].p[1] - this.gy < 0.75 && !M.leg && !M.bat) q.foe = null; } /* ціль, що з'явилась під час замаху */
     if (!q.go && u >= hold) { q.wait += dt; const e = q.near - Math.max(0, q.cv) * STR.lead, F = this.feet, late = q.wait > 0.8, rk = STR.rk + (!q.low && q.near - Math.max(0, q.cv) * 0.15 < 0.06 ? q.wait * 1.5 : 0), reach = o => q.D ? hyp(q.px - o.plant[0], q.pz - o.plant[2]) - q.D : 0; // нозі важливо, де стоїть опорна; ціль уже на відстані ноги — ідеальної постави довго не чекає
       if (!M.leg) q.go = e < 0.09 || late;
       else { for (const f of F) { const o = F[1 - f.i]; if (f.swing && f.t < 0.55 && o.on && !o.swing && (reach(o) < rk || late)) { q.i = f.i; q.go = true; } } // б'є та нога, що вже в кроці
@@ -119,6 +134,7 @@ Object.assign(Human.prototype, {
   // найближча частина тіла цілі, якої торкнулась рука чи нога
   touches(f, p, r, L) { for (const k of L) { const b = f.b[k], a = b.shapes[0], c = a.type === CAP ? mix3(a.a, a.b, clamp(dot(sub(p, a.a), sub(a.b, a.a)) / Math.max(1e-6, dot(sub(a.b, a.a), sub(a.b, a.a))), 0, 1)) : a.a; if (len(sub(p, c)) < a.r + r) return k; } return -1; },
   fightArms(dt, used, C) {
+    if (this.vis > 0 && ARMS[this.vis].mode === 'bat') return this.batArms(dt, used, C);
     const P = this.fp, w = this.fgt * smooth(0.2, 0.5, this.calm); if (!P || w < 0.02) return; const fw = this.fwd, lf = this.left;
     for (let i = 0; i < 2; i++) {
       const q = this.pu, hit = q && !q.leg && q.i === i; if (used[i] || this.hold[i] || this.armOff[i] > 0.5) { if (hit) this.pu = null; continue; }
@@ -167,7 +183,8 @@ Object.assign(Human.prototype, {
   // одна кнопка атаки: який удар доречний саме зараз
   smart() {
     const q = this.pu; if (this.state !== 'stand' || this.shoveT > 0 || (q ? q.t < q.T * MV[q.kind].c : this.punchCd > 0)) return false; const f = this.mark(2.3), v = hyp(this.vel[0], this.vel[2]), T = this.w.time, n = this.cmb = T - (this.cmbT ?? -9) < 1.5 ? this.cmb + 1 : 0; let k; if (!n || !this.cmbL) this.cmbL = COMBO[Math.random() * COMBO.length | 0]; const L = this.cmbL; k = L[n % L.length];
-    if (!f) { for (const b of this.w.props) if (b.im && b.m < 60 && b.kind !== 9) { const x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z); if (l < 1.2 && b.p[1] - this.gy < 1.1 && x * this.fwd[0] + z * this.fwd[2] > 0.5 * l) { k = 'kick'; break; } } }
+    if (this.vis > 0 && ARMS[this.vis].mode === 'bat') { const hy = f ? f.b[HEAD].p[1] - this.gy : 2, d = f ? hyp(f.com[0] - this.com[0], f.com[2] - this.com[2]) : 9; k = hy < 0.9 ? 'batO' : v > 3 && d > 1.2 ? 'batR' : ['batH', 'batB', 'batO', 'batH', 'batB', 'batR'][n % 6]; }
+    else if (!f) { for (const b of this.w.props) if (b.im && b.m < 60 && b.kind !== 9) { const x = b.p[0] - this.com[0], z = b.p[2] - this.com[2], l = hyp(x, z); if (l < 1.2 && b.p[1] - this.gy < 1.1 && x * this.fwd[0] + z * this.fwd[2] > 0.5 * l) { k = 'kick'; break; } } }
     else {
       const x = f.com[0] - this.com[0], z = f.com[2] - this.com[2], l = hyp(x, z) || 1, hy = f.b[HEAD].p[1] - this.gy, back = f.state === 'stand' && (x * f.fwd[0] + z * f.fwd[2]) / l > 0.45, r = Math.random();
       if (hy < 0.9) k = l < 0.8 ? 'stomp' : 'kick'; // лежачого — ногою
@@ -177,6 +194,6 @@ Object.assign(Human.prototype, {
       else if ((f.dz || 0) > 0.55) k = l > 0.95 ? r < 0.6 ? 'round' : 'hay' : r < 0.45 ? 'upper' : r < 0.75 ? 'hook' : 'round'; // ледь стоїть — добити гарно
       else if (l > 1.5) k = r < 0.5 ? 'kick' : r < 0.8 ? 'round' : 'hay'; else if (l < 0.55 && r < 0.35) k = r < 0.15 ? 'knee' : 'upper';
     }
-    const ok = this.strike(k); if (ok) this.cmbT = T + MV[k].T * 0.5; else if (n) this.cmb--; return ok;
+    const ok = this.strike(k, null, MV[k].bat ? k === 'batO' || Math.random() < 0.5 : true); if (ok) this.cmbT = T + MV[k].T * 0.5; else if (n) this.cmb--; return ok;
   },
 });
