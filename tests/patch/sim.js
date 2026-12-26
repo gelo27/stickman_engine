@@ -196,13 +196,13 @@ function simWorker() { // тіло окремого потоку: сам рах�
   const sim = new Sim({ auto: true }); sim.w.lazy = true; const pool = [], ch = new MessageChannel(); let owe = 0, on = false, t = 0, C = 2, dbg = false, err = null, last = 0; const bad = x => { err = String(x && x.stack || x); };
   const go = () => {
     if (owe < C) { on = false; return; } owe -= C; t += C; last = 0; try { last = sim.run(C); } catch (x) { bad(x); }
-    let b = pool.pop(); const need = Sim.size(sim.humans.length) * 4; if (!b || b.byteLength < need) b = new ArrayBuffer(need); sim.write(new Float32Array(b)); const ev = sim.ev; sim.ev = []; self.postMessage({ buf: b, t, n: C, ms: last, ev, info: sim.info(dbg), wasm: !!WK, err }, [b]); err = null;
+    let b = pool.pop(); const need = Sim.size(sim.humans.length) * 4; if (!b || b.byteLength < need) b = new ArrayBuffer(need); sim.write(new Float32Array(b)); const ev = sim.ev; sim.ev = []; self.postMessage({ buf: b, t, n: C, ms: last, ev, info: sim.info(dbg), wasm: WK ? WK.name : '', err }, [b]); err = null;
     if (owe >= C) ch.port2.postMessage(0); else on = false;
   };
   ch.port1.onmessage = go; self.onmessage = e => {
     const m = e.data; for (const b of m.bufs) if (pool.length < 8) pool.push(b); sim.in = m.in; sim.view = m.view; dbg = m.dbg; C = m.c; for (const c of m.cmds) try { sim.cmd(...c); } catch (x) { bad(x); }
     owe = Math.min(owe + m.n, 6); if (!on && owe >= C) { on = true; go(); } // не встигає — світ сповільнюється, а не копить борг
-  }; try { sim.warm(); } catch (x) { bad(x); } self.postMessage({ ready: true, wasm: !!WK, err });
+  }; try { sim.warm(); } catch (x) { bad(x); } self.postMessage({ ready: true, wasm: WK ? WK.name : '', err });
 }
 class Clock { // годинник показу: екран рівномірно йде між готовими знімками й тримається позаду останнього з запасом на довгі кроки
   constructor() { this.rt = 0; this.want = 0; this.r = 1; this.w = []; this.idle = 0; this.was = 0; this.E = 1e9; this.v = 1; this.h = 0; this.g = 0; }

@@ -1,6 +1,7 @@
-// ДОСЛІД, гра цього ще не використовує. Той самий порядок дій, що в solver.c, але суглоби йдуть пачками по L людей (f32x4, з -DF64 — f64x2). Вхід і вихід — та сама пам'ять f64, тож це пряма заміна.
+// Ядро фізики на SIMD: той самий порядок дій, що в solver.c, але суглоби йдуть пачками по L людей (f32x4). Вхід і вихід — та сама пам'ять f64, тож ядра взаємозамінні; solver.c лишається запасом для браузерів без SIMD.
 // Людина — 13 суглобів у сталому порядку: чотири людини рахуються разом, а порядок усередині кожної не змінюється. Усе нестандартне (хват, вимкнений суглоб) іде пачками без спільних тіл.
-// Перевірка й заміри: node tests/wasm/simd.mjs. Число в усі смуги — лише через s1 зі списком: цикл компілятор робить через пам'ять, і ядро стає вдвічі повільнішим за звичайне.
+// Збірка: node tests/wasm/build.mjs, перевірка й заміри: node tests/wasm/simd.mjs. З -DF64 — той самий код на f64x2: мусить збігатися з solver.c біт у біт (перевіряє, що пачки складено правильно).
+// Число в усі смуги — лише через s1 зі списком: цикл компілятор робить через пам'ять, і ядро стає вдвічі повільнішим за звичайне.
 #define N __attribute__((noinline))
 #define I static inline __attribute__((always_inline))
 typedef double d;
@@ -24,8 +25,12 @@ typedef struct { V p[3], q[4], v[3], w[3], J[6], im, ii[3], f[3], t[3], damp, ld
 typedef struct { V side, acc, ax, ay, az, C, m; M on; } VR;
 typedef struct { V la[3], lb[3], min, max, cone, coneC[3], axis[3], twist, qt[4], wt[3], kp, kd, tmax, fmax, pi[3], mi[3]; VR r[3]; V ra[3], rb[3], Ki[6], C[3], Mi[6], e[3], gam, bet; M hm; VB *A, *Q; int type, n, any, lim, ga, gb, jx[L], xa[L], xb[L]; } VJ;
 typedef struct { S n[3], u[3], t[3], ra[3], rb[3], la[3], lb[3], adj, mn, mu, mt, fr, cap, in, iu, it, max; S *A, *Q; } SC;
-static VB P[NB]; static VJ G[NJ + 16]; static SC C4[NC]; static VB Ta, Tb, An[NP]; static int bm[NB], last[NB], np, ng, nblk;
-int misc = 0; __attribute__((export_name("m"))) void setMisc(int m) { misc = m; } __attribute__((export_name("n"))) int groups(void) { return ng; }
+static VB P[NB / L + 16]; static VJ G[NJ + 16]; static SC C4[NC]; static VB Ta, Tb, An[NP]; static int bm[NB], last[NB], np, ng, nblk;
+#ifdef F64
+static int misc = 0; __attribute__((export_name("m"))) void setMisc(int m) { misc = m; } // 1 — усі суглоби як нестандартні: порядок розв'язування дослівно той самий
+#else
+enum { misc = 0 };
+#endif
 
 #ifdef F64
 I V s1(S a) { return (V){ a, a }; }
@@ -35,16 +40,10 @@ I V s1(S a) { return (V){ a, a, a, a }; }
 #define K(a) s1((S)(a))
 I V sel(M m, V a, V b) { return (V)((m & (M)a) | (~m & (M)b)); }
 I V vsq(V a) { return __builtin_elementwise_sqrt(a); }
-I V vabs(V a) { return __builtin_elementwise_abs(a); }
 #ifdef F64
-#ifdef OWN
-I V vatan2(V y, V x) { const V ax = vabs(x), ay = vabs(y); const M sw = ay > ax; const V mx = sel(sw, ay, ax), mn = sel(sw, ax, ay); V t = sel(mx > K(0), mn / sel(mx > K(0), mx, K(1)), K(0)); const M big = t > K(0.4142135623730951); t = sel(big, (t - K(1)) / (t + K(1)), t); const V z = t * t;
-  const V p = (((K(-8.750608600031904122785E-1) * z + K(-1.615753718733365076637E1)) * z + K(-7.500855792314704667340E1)) * z + K(-1.228866684490136173410E2)) * z + K(-6.485021904942025371773E1), q = ((((z + K(2.485846490142306297962E1)) * z + K(1.650270098316988542046E2)) * z + K(4.328810604912902668951E2)) * z + K(4.853903996359136964868E2)) * z + K(1.945506571482613964425E2);
-  V r = t * z * (p / q) + t; r = sel(big, r + K(PI / 4), r); r = sel(sw, K(PI / 2) - r, r); r = sel(x < K(0), K(PI) - r, r); return sel(y < K(0), -r, r); }
-#else
 I V vatan2(V y, V x) { return (V){ atan2_(y[0], x[0]), atan2_(y[1], x[1]) }; }
-#endif
 #else
+I V vabs(V a) { return __builtin_elementwise_abs(a); }
 I V vatan2(V y, V x) { const V ax = vabs(x), ay = vabs(y); const M sw = ay > ax; const V mx = sel(sw, ay, ax), mn = sel(sw, ax, ay); V t = sel(mx > K(0), mn / sel(mx > K(0), mx, K(1)), K(0)); const M big = t > K(0.41421356f); t = sel(big, (t - K(1)) / (t + K(1)), t); const V z = t * t;
   V r = (((K(8.05374449538e-2f) * z - K(1.38776856032e-1f)) * z + K(1.99777106478e-1f)) * z - K(3.33329491539e-1f)) * z * t + t; r = sel(big, r + K(PI / 4), r); r = sel(sw, K(PI / 2) - r, r); r = sel(x < K(0), K(PI) - r, r); return sel(y < K(0), -r, r); }
 #endif
@@ -140,7 +139,13 @@ static void putB(VB *o, int l, const Body *b) {
   for (int i = 0; i < 3; i++) { LN(o->p[i], l) = b->p[i] - pv[i]; LN(o->v[i], l) = b->v[i]; LN(o->w[i], l) = b->w[i]; LN(o->ii[i], l) = b->ii[i]; LN(o->f[i], l) = b->f[i]; LN(o->t[i], l) = b->t[i]; } for (int i = 0; i < 4; i++) LN(o->q[i], l) = b->q[i];
   LN(o->J[0], l) = b->J[0]; LN(o->J[1], l) = b->J[1]; LN(o->J[2], l) = b->J[2]; LN(o->J[3], l) = b->J[4]; LN(o->J[4], l) = b->J[5]; LN(o->J[5], l) = b->J[8]; LN(o->im, l) = b->im; LN(o->damp, l) = b->damp; LN(o->ld, l) = b->ld; ((MI *)&o->act)[l] = b->act ? -1 : 0; ((MI *)&o->mov)[l] = b->mov ? -1 : 0; }
 static void getB(const VB *o, int l, Body *b) {
-  for (int i = 0; i < 3; i++) { b->p[i] = LN(o->p[i], l) + pv[i]; b->v[i] = LN(o->v[i], l); b->w[i] = LN(o->w[i], l); } for (int i = 0; i < 4; i++) b->q[i] = LN(o->q[i], l); b->J[0] = LN(o->J[0], l); b->J[1] = b->J[3] = LN(o->J[1], l); b->J[2] = b->J[6] = LN(o->J[2], l); b->J[4] = LN(o->J[3], l); b->J[5] = b->J[7] = LN(o->J[4], l); b->J[8] = LN(o->J[5], l); }
+  for (int i = 0; i < 3; i++) { 
+#ifdef F64
+    b->p[i] = LN(o->p[i], l);
+#else
+    b->p[i] += (d)LN(o->p[i], l) - (d)(S)(b->p[i] - pv[i]); // додаємо лише зсув: нерухоме тіло не дрейфує від округлення
+#endif
+    b->v[i] = LN(o->v[i], l); b->w[i] = LN(o->w[i], l); } for (int i = 0; i < 4; i++) b->q[i] = LN(o->q[i], l); b->J[0] = LN(o->J[0], l); b->J[1] = b->J[3] = LN(o->J[1], l); b->J[2] = b->J[6] = LN(o->J[2], l); b->J[4] = LN(o->J[3], l); b->J[5] = b->J[7] = LN(o->J[4], l); b->J[8] = LN(o->J[5], l); }
 static void putJ(VJ *o, int l, const Joint *j) {
   for (int i = 0; i < 3; i++) { LN(o->la[i], l) = j->la[i]; LN(o->lb[i], l) = j->lb[i]; LN(o->coneC[i], l) = j->coneC[i]; LN(o->axis[i], l) = j->axis[i]; LN(o->wt[i], l) = j->wt[i]; LN(o->pi[i], l) = j->pi[i]; LN(o->r[i].side, l) = j->r[i].side; LN(o->r[i].acc, l) = j->r[i].acc; ((MI *)&o->r[i].on)[l] = j->r[i].on ? -1 : 0; }
   for (int i = 0; i < 4; i++) LN(o->qt[i], l) = j->qt[i]; LN(o->min, l) = j->min; LN(o->max, l) = j->max; LN(o->cone, l) = j->cone; LN(o->twist, l) = j->twist; LN(o->kp, l) = j->kp; LN(o->kd, l) = j->kd; LN(o->tmax, l) = j->tmax; LN(o->fmax, l) = j->fmax;

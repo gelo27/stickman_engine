@@ -1,9 +1,10 @@
-// Підключення ядра на WebAssembly. Дані копіюються в пам'ять ядра на початку кроку й назад у кінці; якщо браузер забороняє WASM — працює попередній шлях на JavaScript
+// Підключення ядра на WebAssembly. Дані копіюються в пам'ять ядра на початку кроку й назад у кінці. Перше — SIMD (суглоби по 4 людини), якщо браузер його не знає — звичайне, якщо забороняє WASM — шлях на JavaScript
 import fs from 'node:fs';
 export default rep => {
-const b64 = fs.readFileSync(new URL('../wasm/solver.wasm', import.meta.url)).toString('base64');
-rep("class World {\n", `// ---- ядро на WebAssembly (tests/wasm/solver.c)
-let WK = null; try { const { instance: { exports: X } } = await WebAssembly.instantiate(Uint8Array.from(atob('${b64}'), c => c.charCodeAt(0)), { m: { a: Math.atan2 } }); WK = { on: true, s: X.s, F: new Float64Array(X.memory.buffer), b: X.b() / 8, j: X.j() / 8, c: X.c() / 8 }; } catch (e) { WK = null; }
+const b64 = n => fs.readFileSync(new URL('../wasm/' + n + '.wasm', import.meta.url)).toString('base64');
+rep("class World {\n", `// ---- ядро на WebAssembly: tests/wasm/simd.c, запас — tests/wasm/solver.c
+const KERN = { SIMD: '${b64('simd')}', WASM: '${b64('solver')}' };
+let WK = null; for (const name of ['SIMD', 'WASM']) if (!WK) try { const { instance: { exports: X } } = await WebAssembly.instantiate(Uint8Array.from(atob(KERN[name]), c => c.charCodeAt(0)), { m: { a: Math.atan2 } }); WK = { on: true, name, s: X.s, F: new Float64Array(X.memory.buffer), b: X.b() / 8, j: X.j() / 8, c: X.c() / 8 }; } catch (e) { WK = null; }
 const JT = { ball: 0, hinge: 1, motor: 2, point: 3 }, wB = [], wJ = []; let wStamp = 0;
 const wBody = (b, h, act, mov) => { // записує тіло в пам'ять ядра й повертає його номер
   const i = wB.length, F = WK.F; let o = WK.b + i * 36; wB.push(b); b.wi = i; b.ws = wStamp; const p = b.p, q = b.q, v = b.v, w = b.w, f = b.f, t = b.t, J = b.J, I = b.ii;
