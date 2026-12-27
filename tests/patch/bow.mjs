@@ -82,5 +82,6 @@ rep("--r:min(39vmin,208px);--s:min(17.200vmin,88px)", "--r:min(40vmin,216px);--s
 rep("зі зброєю — вогонь; з ношею", "зі зброєю — вогонь; лук — тримай, щоб натягти, відпусти — постріл; з ношею");
 rep("<dd>перезарядити</dd>", "<dd>перезарядити; лук — опустити, не стріляючи</dd>");
 { const m = s.match(/const drawArc = [^\n]*/)[0]; const n = m.replace("h = 0.045;", "h = q.h || 0.045;").replace("else { for (let k = 0; k < 3; k++) p[k] += w[k] * h; v[1] -= 9.81 * h; }", "else { for (let k = 0; k < 3; k++) p[k] += w[k] * h; v[1] -= 9.81 * h; if (q.k) { const z = 1 - q.k * l * h; v[0] *= z; v[1] *= z; v[2] *= z; } }"); if (n.length < m.length + 60) throw new Error('bow: drawArc'); rep(m, n); }
+rep('heavy: { pyres,', 'heavy: { bowR, pyres,');
 fs.writeFileSync('index.html', s);
 console.log('ok bow');
