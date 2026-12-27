@@ -24,4 +24,9 @@ rep(" : i.fo && !far && !pl.blkd ? 'Права кнопка — блок: спе
 rep("+ (i.bw > 0.05 ? 'b' : '') + i.c4; if (key_", "+ (i.bw > 0.05 ? 'b' : '') + (phone ? 'f' + i.fg : '') + i.c4; if (key_");
 rep("if (phone) { set($('b-hit'), 'textContent', i.ld || i.gv ? 'Кинути' :", "if (phone) { set($('b-jump'), 'textContent', i.fg === 3 ? 'Вирвись' : i.fg === 1 ? 'Ухил' : 'Стрибок'); set($('b-hit'), 'textContent', i.fg === 3 ? 'Вирвись' : i.ld || i.gv ? 'Кинути' :");
 rep("set($('b-grab'), 'textContent', i.ld ? 'Покласти' :", "set($('b-grab'), 'textContent', i.fg === 2 ? 'Пусти' : i.fg === 4 ? 'Встати' : i.ld ? 'Покласти' :");
+// після нокауту гравця певний час можна лише похитнути: лежати не довше, ніж грати
+rep("if (this.dz >= 1) { this.blackout(this.player ? 3 :", "if (this.dz >= 1 && this.player) { const t = this.w.time; if (t >= this.koAt && t - this.koAt < 25) { this.dz = 0.95; return false; } this.koAt = t; } if (this.dz >= 1) { this.blackout(this.player ? 3 :");
+rep("this.spn = 0;", "this.spn = 0; this.koAt = -99;");
+// вузький екран: підказка нижче за кнопки, довгий стан — двома рядками, а не під «Налаштування»
+rep("@media(pointer:coarse){#tip{bottom:auto;top:192px;", "@media(pointer:coarse) and (max-width:480px){#state{max-width:calc(100vw - 212px);font-size:20px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}}@media(pointer:coarse){#tip{bottom:auto;top:212px;");
 fs.writeFileSync('index.html', s); console.log('ok hints');
