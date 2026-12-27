@@ -77,5 +77,7 @@ await import('./focus.mjs');
 await import('./life.mjs');
 await import('./bat.mjs');
 await import('./spin.mjs');
+await import('./block.mjs');
+await import('./hp.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
 await import('./lint.mjs');
