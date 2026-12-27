@@ -1,7 +1,7 @@
 // Прийоми бійки: ухил із контрударом, перехоплення, підсічка, захвати, дії з лежачим, розбіг, стилі
 import fs from 'node:fs';
 let s = fs.readFileSync('index.html', 'utf8'); const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error('combat: ' + n + ' збігів: ' + a.slice(0, 90)); s = s.replace(a, () => b); };
-rep("// ---- поведінка статистів: боєць, стрілець", ['combat', 'grapple', 'ground'].map(n => fs.readFileSync(new URL('./' + n + '.js', import.meta.url), 'utf8')).join('') + "// ---- поведінка статистів: боєць, стрілець");
+rep("// ---- поведінка статистів: боєць, стрілець", ['combat', 'grapple', 'ground', 'rush'].map(n => fs.readFileSync(new URL('./' + n + '.js', import.meta.url), 'utf8')).join('') + "// ---- поведінка статистів: боєць, стрілець");
 rep("this.gh = 1; this.inj = new Float64Array(4);", "this.gh = 1; this.inj = new Float64Array(4); this.ev = this.ctF = this.pry = this.gr = this.grBy = this.rsh = this.kdn = this.mtBy = null; this.mt_ = null; this.evCd = this.ct = this.opn = this.blCd = this.grCd = this.tug = this.kdCd = 0; this.anc = this.kArm = null; this.blT = 9; this.sty = '';");
 rep("this.xp = this.xd = this.xw = this.xr = 0; this.saving = this.pu = this.carry = null;", "this.ev = this.pry = this.rsh = this.kdn = null; this.ct = this.opn = 0; this.xp = this.xd = this.xw = this.xr = 0; this.saving = this.pu = this.carry = null;");
 // ---- нові удари
@@ -94,5 +94,18 @@ rep("if (me.gr) { if (!me.gr.mv) me.unseize(1); return true; }", "if (me.mt_) { 
 rep("h.noGrab = 0; h.release(); h.unseize(); }", "h.noGrab = 0; h.release(); h.unseize(); h.unmount(); h.kdn = null; }");
 rep("this.release(); this.unseize(); if (this.grBy) { this.grBy.unseize(); this.grBy = null; }", "this.release(); this.unseize(); if (this.grBy) { this.grBy.unseize(); this.grBy = null; } if (this.mt_) { const m = this.mt_; this.mt_ = null; if (m.f.mtBy === this) m.f.mtBy = null; } if (this.mtBy) { this.mtBy.unmount(); this.mtBy = null; } this.kdn = this.anc = null;");
 rep("  Object.assign(BLOW, { sweep: [", "  Object.assign(BLOW, { pound: ['swish', 0.95, 0, 0.8, [['punch', 0.9, 0.9], ['flesh', 0.8, 0.8]], [['punch', 1, 0.95], ['crack', 0.5, 1]]], kickup: ['swoosh', 1.1, 0, 0.8, [['kick', 0.8, 1.1], ['flesh', 0.6, 0.9]]], roll: ['swoosh', 0.8, 0, 0.6, [['kick', 0.6, 0.8], ['body', 0.7, 0.8]]] });\n  Object.assign(BLOW, { sweep: [");
+// ---- розбіг
+rep("const gz = this.gr ? this.grTick(dt, X, st, ok) : null,", "const rz = this.rsh ? this.rushTick(dt, X) : null; if (rz) { yawTo = rz[0]; cap = rz[1]; } const gz = this.gr ? this.grTick(dt, X, st, ok) : null,");
+rep("    if (this.dv !== null && this.dv.go) { this.diving(dt); if (this.dv !== null) return; }", "    if (this.dv !== null && this.dv.go) { this.diving(dt); if (this.dv !== null) return; } if (this.rsh) { if (this.rsh.on) { this.rushFall(dt); if (this.rsh || this.state !== 'fall') return; } else this.rsh = null; }");
+rep("const E = this.dv !== null && this.dv.go ?", "const E = this.dv !== null && this.dv.go || this.rsh && this.rsh.on ?");
+rep("    if (this.gr) this.seizeArms(used);", "    if (this.rsh) { if (this.state === 'stand' || this.rsh.on) this.rushArms(used); if (this.rsh && this.state !== 'stand' && this.state !== 'fall') this.rsh = null; } if (this.gr) this.seizeArms(used);");
+rep("    if (this.mt_) return this.pound();", "    if (this.rsh) { this.rsh.ask = true; return true; } if (this.mt_) return this.pound();");
+rep("if (this.state !== 'stand' || this.shoveT > 0 || (q ? q.t", "if (this.player && this.state === 'stand' && !(this.vis > 0) && !(this.limp[0] > 0.45 || this.limp[1] > 0.45)) { const u = hyp(this.vel[0], this.vel[2]), air = this.airT > 0.05 || this.jumpT > 0; if (air && u > 2.4) return this.rush('fly', this.rushMark(3.4)); if (u > RSH.v && !air && !q) { const f = this.rushMark(); if (big) return this.rush('fly', f); if (f && hyp(f.com[0] - this.com[0], f.com[2] - this.com[2]) > 0.8) return this.rush('ram', f); } } if (this.state !== 'stand' || this.shoveT > 0 || (q ? q.t");
+rep("this.reach(true); const h = me.seizeNear();", "this.reach(true); if (me.vel[0] * me.vel[0] + me.vel[2] * me.vel[2] > RSH.v * RSH.v) { const f = me.rushMark(3.2); if (f && me.rush('tackle', f)) return true; } const h = me.seizeNear();");
+rep("const busy = h.gr ||", "const busy = h.rsh || h.gr ||");
+rep("me.fgT = FT.hold; if (P.held > LONG) {", "me.fgT = FT.hold; const u = hyp(me.vel[0], me.vel[2]), air = u > 2.4 && (me.airT > 0.05 || me.jumpT > 0); if (P.held > (air ? 0 : u > RSH.v ? 0.13 : LONG)) { /* на бігу вирішує швидше, у стрибку — одразу */");
+rep("h.unmount(); h.kdn = null; }", "h.unmount(); h.kdn = h.rsh = null; h.blk = false; }");
+rep("const q = this.gr ? this.gr.mv ?", "const q = this.rsh ? { ram: 'біжить плечем уперед', fly: 'розбігається', tackle: 'кидається в ноги' }[this.rsh.k] : this.gr ? this.gr.mv ?");
+rep("  Object.assign(BLOW, { sweep: [", "  Object.assign(BLOW, { ram: ['swoosh', 0.8, 0.05, 1.0, [['body', 1.1, 0.85], ['kick', 0.6, 0.8]]], fly: ['swoosh', 0.7, 0.08, 1.3, [['kick', 1.1, 0.8], ['body', 1, 0.8]], [['crack', 0.9, 0.85], ['kick', 1, 0.75]]], tackle: ['swoosh', 0.8, 0.04, 1.0, [['body', 1.1, 0.75], ['flesh', 0.8, 0.8]]] });\n  Object.assign(BLOW, { sweep: [");
 fs.writeFileSync('index.html', s);
 console.log('ok combat');
