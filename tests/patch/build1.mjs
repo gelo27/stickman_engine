@@ -88,5 +88,6 @@ await import('./armed.mjs');
 await import('./push.mjs');
 await import('./butt.mjs');
 await import('./wound.mjs');
+await import('./combat.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
 await import('./lint.mjs');
