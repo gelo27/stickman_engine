@@ -9,7 +9,7 @@ function buildRoad(w, { box, top, prop, label, crate }) {
   deco(-22.2, 0.003, -3.2, 3.6, 0.003, 6.6, { col: A }); for (const z of [-9.6, -5.6, -1.9, 0.6, 3.1]) deco(-22.2, 0.007, z, 2.6, 0.003, 0.05, { col: L }); label('ТРАНСПОРТ', -18.2, -4, 0.7);
   // трамплін із приземленням, менший — для велосипеда, хвилі
   const wedge = (x, z, len_, h, hx, yaw, col) => { const a = Math.atan2(h, len_), l = hyp(len_, h) / 2, T = 0.5, sn = Math.sin(yaw), cs = Math.cos(yaw), k = -Math.sin(a) * -T; box(x + sn * k, h / 2 - Math.cos(a) * T, z + cs * k, hx, T, l, { yaw, pitch: -a, col }); };
-  wedge(-52, 12, 6, 1.25, 2.1, 0, COL.teal); wedge(-52, 27, 7, 1.25, 2.4, Math.PI, COL.teal); label('ТРАМПЛІН', -52, 6.6, 0.8); wedge(-43, 10, 3.2, 0.75, 1.3, 0, COL.sand); wedge(-43, 19, 3.6, 0.75, 1.4, Math.PI, COL.sand);
+  wedge(-52, 12, 6, 1.25, 2.1, 0, COL.teal); label('ТРАМПЛІН', -52, 6.6, 0.8); wedge(-43, 10, 3.2, 0.75, 1.4, 0, COL.sand); box(-43, 0.375, 13.4, 1.4, 0.375, 1.82, { col: COL.sand }); wedge(-43, 17, 3.6, 0.75, 1.4, Math.PI, COL.sand); /* стіл: перелетів чи ні — приземлення рівне */
   for (let i = 0; i < 4; i++) { wedge(-43, 27.2 + i * 3.4, 1.3, 0.22, 1.6, 0, COL.blue); wedge(-43, 28.5 + i * 3.4, 1.3, 0.22, 1.6, Math.PI, COL.blue); }
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) crate(-52 + (i - 1 + j * 0.5) * 0.66, j * 0.625, 40, 0.62, 0, [COL.sand, COL.rust, COL.teal][j]);
 }

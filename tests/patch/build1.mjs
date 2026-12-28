@@ -96,7 +96,7 @@ await import('./keepgun.mjs');
 await import('./elbow.mjs');
 await import('./rider.mjs');
 await import('./tumble.mjs');
-if (process.env.VEH) await import('./vehicle.mjs'); // ще в роботі: VEH=1 node tests/patch/build1.mjs
+if (process.env.VEH) { await import('./vehicle.mjs'); await import('./ride.mjs'); await import('./vehart.mjs'); } // ще в роботі: VEH=1 node tests/patch/build1.mjs
 await import('./pointblank.mjs');
 await import('./zapchain.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
