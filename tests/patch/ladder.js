@@ -12,6 +12,7 @@ Object.assign(Human.prototype, {
   ladRung(k, s) { const i = Math.floor(s + 1e-6), u = s - i, p = k === 0 || k === 3 ? 0 : 1, mv = (i & 1) === p, G = this.hg.G, b = k < 2 ? i + G.hb - (mv ? 1 : 0) : i - G.fb + (mv ? 0 : 1); return mv ? b + 2 * (k < 2 ? smooth(0.03, 0.76, u) : smooth(0.08, 0.86, u)) : b; },
   // чи є поруч драбина: want — куди людина хоче йти
   findLadder(mode) {
+    if (this.gr || this.grBy) return null; // руки зайняті людиною
     const P = this.b[PELVIS].p, C = this.b[CHEST].p, W = this.want, wl = hyp(W[0], W[1]); let best = null, bd = 9;
     for (const G of this.w.grips) {
       if (G.kind !== 'ladder') continue; const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), x = G.p[0] - P[0], z = G.p[1] - P[2]; if (x * x + z * z > 2.6) continue; const a = x * fx + z * fz, l = Math.abs(x * fz - z * fx), wf = (W[0] * fx + W[1] * fz) / (wl || 1), v = this.vel[0] * fx + this.vel[2] * fz;
