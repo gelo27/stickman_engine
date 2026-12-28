@@ -11,6 +11,6 @@
     for (const q of this.w.props) { if (q === b || q.asleep || (!q.im && !q.moving) || q.veh !== null && q.veh.gh) continue; const x = p[0] - q.p[0], y = p[1] - q.p[1], z = p[2] - q.p[2], d = hyp(x, y, z), r = (q.rad || 0.5) + R, s = hyp(q.v[0] - b.v[0], q.v[1], q.v[2] - b.v[2]); if (d < r + s * 0.15) { h.toBody(); return; } }
   }
   runOver(c, v) { // транспорт ударив людину: шкода за швидкістю, а винен той, хто за кермом
-    const a = c.A.veh !== null, V_ = (a ? c.A : c.B).veh, b = a ? c.B : c.A, m = b.human; if (!m || m === V_.rider || m.rd !== null && m.rd.v === V_) return; const w = this.w, D = V_.rider, sp = hyp(V_.b.v[0], V_.b.v[1], V_.b.v[2]); if (w.time - (m.trT || -9) < 0.4 || sp < 1.6) return; m.trT = w.time; const two = V_.T.two, k = two ? 0.35 : 1, e = Math.min(v, sp + 0.5);
+    const a = c.A.veh !== null, V_ = (a ? c.A : c.B).veh, b = a ? c.B : c.A, m = b.human; if (!m || m === V_.rider || m.rd !== null && m.rd.v === V_) return; const w = this.w, D = V_.rider, sp = hyp(V_.b.v[0], V_.b.v[1], V_.b.v[2]); if (w.time - (m.trT || -9) < 0.4 || sp < 1.6) return; m.trT = w.time; const two = V_.T.two && !V_.T.fly && !V_.T.sea, k = two ? 0.35 : 1, e = Math.min(v, sp + 0.5);
     if (e > HP.truck) { m.harm((e - HP.truck) * HP.truckK * k, 'груди', 1.3); m.maim(b.part >= UARM ? b.part : THIGH + (Math.random() * 4 | 0), Math.min(0.6, (e - HP.truck) * WND.truck * k)); } if (m.npc && D && D !== m) m.npc.hurt(D, clamp((e - 1) * 0.15 * k, 0.1, 1)); if (two && e > 3 && D && D.rd && D.rd.ph === 'on' && Math.random() < 0.5) D.thrown('hit');
   }

@@ -3,7 +3,7 @@
 //  Той самий якір, що садовить, веде таз водія назовні дугою, а далі летить звичайний регдол.
 // ============================================================================
 // T — за скільки витягає; lean, dip — як нахиляється всередину; near — наскільки ближче підступає; out — звідки падає [убік, назад, висота]; v — з якою швидкістю кидає; max — на якому ходу ще можна
-const JACK = { T: { car: 0.66, bike: 0.46, kick: 0.42 }, lean: { car: 0.62, bike: 0.16, kick: 0.12 }, dip: { car: 0.26, bike: 0.03, kick: 0.02 }, near: { car: 0.24, bike: 0, kick: 0 }, out: [0.10, -0.62, 0.66], v: [1.5, -1.5, 0.5], max: 4.2, hold: 0.16, npc: 0.30 };
+const JACK = { T: { heli: 0.6, car: 0.66, bike: 0.46, kick: 0.42 }, lean: { heli: 0.35, car: 0.62, bike: 0.16, kick: 0.12 }, dip: { heli: 0.05, car: 0.26, bike: 0.03, kick: 0.02 }, near: { heli: 0.1, car: 0.24, bike: 0, kick: 0 }, out: [0.10, -0.62, 0.66], v: [1.5, -1.5, 0.5], max: 4.2, hold: 0.16, npc: 0.30 };
 Object.assign(Human.prototype, {
   jackArms(used) { // тримає за плече й комір
     const f = this.brd.f; if (!f) return; const C = f.b[CHEST], s = this.brd.s, a = add(C.p, qrot(C.q, V(s * 0.13, 0.10, 0.09))).slice(), b = add(C.p, qrot(C.q, V(s * 0.17, -0.06, -0.02))).slice(), i = s > 0 ? 0 : 1; this.armTo(i, a, 1, 1.7); this.armTo(1 - i, b, 1, 1.7); used[0] = used[1] = 1;

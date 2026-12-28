@@ -7,5 +7,5 @@ rep("    { lerpBody(truck.b, a, tm.G.position, tm.G.quaternion);", "    va.draw(
 // ---- потік: те, чого не видно з самого тіла
 rep("o = this.arrowsWrite(F, o); }\n", "o = this.arrowsWrite(F, o); } for (const v of this.vehs) o = v.write(F, o);\n");
 rep("o = this.arrowsRead(F, o); }\n", "o = this.arrowsRead(F, o); } for (const v of this.vehs) o = v.read(F, o, this.humans);\n");
-rep("return 56 + 10 * ARW.max", "return 56 + 24 * GARAGE.length + 10 * ARW.max");
+rep("return 56 + 10 * ARW.max", "return 58 + 24 * GARAGE.length + 10 * ARW.max");
 fs.writeFileSync('index.html', s); console.log('ok vehart');

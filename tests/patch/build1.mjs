@@ -96,7 +96,7 @@ await import('./keepgun.mjs');
 await import('./elbow.mjs');
 await import('./rider.mjs');
 await import('./tumble.mjs');
-await import('./vehicle.mjs'); await import('./ride.mjs'); await import('./traffic.mjs'); await import('./vehart.mjs'); await import('./drive.mjs'); await import('./gravveh.mjs'); // транспорт: фізика, їзда, рух на дорозі й витягування, моделі, кермо з екраном і звуком, гравіпушка
+await import('./vehicle.mjs'); await import('./ride.mjs'); await import('./traffic.mjs'); await import('./vehart.mjs'); await import('./craft.mjs'); await import('./drive.mjs'); await import('./gravveh.mjs'); await import('./craftui.mjs'); // транспорт: фізика, їзда, рух на дорозі й витягування, моделі, кермо з екраном і звуком, гравіпушка
 await import('./pointblank.mjs');
 await import('./zapchain.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
