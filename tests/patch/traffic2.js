@@ -1,0 +1,16 @@
+  // ---- рух на дорозі: хто за кермом, що кинуто, що пора повернути на місце — лише поза очима
+  unseen(p, r) { const m = this.me.com, d = hyp(p[0] - m[0], p[2] - m[2]), V_ = this.view; if (d < r) return false; if (!V_ || d > 75) return true; const a = p[0] - V_.p[0], b = p[1] - V_.p[1], c = p[2] - V_.p[2]; return (a * V_.d[0] + b * V_.d[1] + c * V_.d[2]) / (hyp(a, b, c) || 1) < V_.c - 0.05; }
+  traffic(dt) {
+    const N = this.npcs.filter(q => !q.h.off), n = N.length, first = !this.trOn; this.trOn = true; const want = this.traf ?? (n >= 11 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0); for (let i = 0; i < this.vehs.length; i++) {
+      const v = this.vehs[i], H = v.b.home[0], p = v.b.p; if (v.rider || v.claim || this.pl && this.pl.gv && this.pl.gv.b === v.b) { v.idle = 0; continue; } v.idle = (v.idle || 0) + dt; const away = hyp(p[0] - H[0], p[2] - H[2]) > 1.5 || v.fallen || v.Y[1] < 0.7; if (away && ((v.idle > (i < 3 ? 90 : 20) || p[1] < -0.6 && v.idle > 8) && this.unseen(p, 22) && this.unseen(H, 16) || p[1] < -0.6 && v.idle > 45)) { v.reset(); v.idle = 0; continue; }
+      if (i < 3) continue; const q = i - 3 < want ? N[n - 1 - (i - 3)] : null; if (!q) continue; const h = q.h; for (const o of N) if (o !== q && o.own === v) o.own = null; if (h.rd === null) q.own = v; if (away || h.rd !== null || h.brd !== null || q.mode !== '' || q.cool > 0 || h.lugBy || h.held || h.mourn || h.nm.dead || h.state !== 'stand' || !first && (hyp(h.com[0] - p[0], h.com[2] - p[2]) < TRAF.own - 4 || !this.unseen(H, 18) || !this.unseen(h.com, 9))) continue; this.free(h); const g = v.spot(v.T.two ? 1 : 1, Z3()), L = v.Z; h.teleport(g[0] - L[0] * 0.6 + v.H[0] * 0.5, g[1], g[2] - L[2] * 0.6 + v.H[2] * 0.5, v.yaw); h.modeT = 0; q.goal = null; q.noV = 0; this.sync(); if (first) h.mount(v, 1);
+    }
+  }
+  alarmV(h) { // хтось чи щось ось-ось торкнеться спрощеного водія
+    const v = h.kin.v, b = v.b, p = b.p, R = v.T.two ? 1.3 : 2.5; for (const g of this.w.humans) { const x = g.com[0] - p[0], z = g.com[2] - p[2], d = hyp(x, z); if (d < R + 0.25 * hyp(g.vel[0] - b.v[0], g.vel[2] - b.v[2]) && Math.abs(g.com[1] - p[1]) < 2.2) { h.toBody(); return; } }
+    for (const q of this.w.props) { if (q === b || q.asleep || (!q.im && !q.moving) || q.veh !== null && q.veh.gh) continue; const x = p[0] - q.p[0], y = p[1] - q.p[1], z = p[2] - q.p[2], d = hyp(x, y, z), r = (q.rad || 0.5) + R, s = hyp(q.v[0] - b.v[0], q.v[1], q.v[2] - b.v[2]); if (d < r + s * 0.15) { h.toBody(); return; } }
+  }
+  runOver(c, v) { // транспорт ударив людину: шкода за швидкістю, а винен той, хто за кермом
+    const a = c.A.veh !== null, V_ = (a ? c.A : c.B).veh, b = a ? c.B : c.A, m = b.human; if (!m || m === V_.rider || m.rd !== null && m.rd.v === V_) return; const w = this.w, D = V_.rider, sp = hyp(V_.b.v[0], V_.b.v[1], V_.b.v[2]); if (w.time - (m.trT || -9) < 0.4 || sp < 1.6) return; m.trT = w.time; const two = V_.T.two, k = two ? 0.35 : 1, e = Math.min(v, sp + 0.5);
+    if (e > HP.truck) { m.harm((e - HP.truck) * HP.truckK * k, 'груди', 1.3); m.maim(b.part >= UARM ? b.part : THIGH + (Math.random() * 4 | 0), Math.min(0.6, (e - HP.truck) * WND.truck * k)); } if (m.npc && D && D !== m) m.npc.hurt(D, clamp((e - 1) * 0.15 * k, 0.1, 1)); if (two && e > 3 && D && D.rd && D.rd.ph === 'on' && Math.random() < 0.5) D.thrown('hit');
+  }

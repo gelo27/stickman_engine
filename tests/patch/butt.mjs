@@ -41,7 +41,7 @@ rep("stomp: 'топче' }[this.pu.kind]", "stomp: 'топче', whip: \"б'є �
 rep("      if (I.aim || fire || n || P.gv || (md === 'grav' && P.gvW > 0)) { const A =", "      if (!fire) P.bt = false; let bt = !!me.pu; if (!bt && (n || fire) && md !== 'grav' && me.gun) { const h = me.tooClose(n ? BUTT.near : BUTT.held); if (h && me.buttHit(h)) { bt = true; if (n) P.bt = true; if (me.aim) me.aim.shots = 0; } }\n      if (I.aim || fire || n || P.gv || (md === 'grav' && P.gvW > 0)) { const A =");
 rep("else { if (n) { if (me.mag[P.w] <= 0)", "else { if (n && !bt) { if (me.mag[P.w] <= 0)");
 rep("A.trig = fire && P.held > G.auto; }", "A.trig = fire && P.held > G.auto && !bt && !P.bt; }");
-rep("on = A && (A.trig || A.shots > 0) && me.gunU > 0.6", "on = A && !me.pu && (A.trig || A.shots > 0) && me.gunU > 0.6");
+rep("on = A && (A.trig || A.shots > 0) && me.gunU > 0.6", "on = A && A.at && !me.pu && (A.trig || A.shots > 0) && me.gunU > 0.6");
 // ---- звук
 rep("  const BLOW = { jab:", "  const BLOW = { whip: ['swoosh', 1.0, -0.05, 1.1, [['punch', 0.9, 0.9], ['wood', 0.3, 1.5]], [['crack', 1, 0.95], ['wood', 0.4, 1.4]]], butt: ['swoosh', 0.85, -0.06, 1.3, [['punch', 1, 0.75], ['wood', 0.5, 1.0]], [['crack', 1, 0.85], ['wood', 0.6, 1.1], ['punch', 0.5, 0.8]]], jab:");
 fs.writeFileSync('index.html', s);
