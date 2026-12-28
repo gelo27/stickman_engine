@@ -32,7 +32,7 @@ rep("me.b[CHEST].impulse(mul(norm(v), -24)); this.emit('gvfire', o, norm(v).slic
 rep("gv: P.gv && P.gv.a ? P.gv.a : null,", "gv: P.gv && P.gv.a ? P.gv.a : null, gm: P.gv ? P.gv.m : 0, gs: P.gv ? P.gv.st : 0,");
 // ---- машина в промені: колеса вільні, рівновагу двоколісний втрачає, водій лякається й зіскакує
 rep("this.gh = false; this.ge = this.ii0 = null;", "this.gh = false; this.hv = 0; this.by = null; this.byT = -9; this.ge = this.ii0 = null;");
-rep("th = dr ? this.th : 0; let go = 0, br = 0;", "th = dr && !(this.hv > 0) ? this.th : 0; if (this.hv > 0) this.hv -= dt; let go = 0, br = 0;");
+rep("th = dr ? this.th : 0, mine = dr && h.player;", "th = dr && !(this.hv > 0) ? this.th : 0, mine = dr && h.player; if (this.hv > 0) this.hv -= dt;");
 rep("J.tmax = on ? T.bal[2] : lf ? 260 : 46;", "J.tmax = (on ? T.bal[2] : lf ? 260 : 46) * (this.hv > 0 ? on ? 0.22 : 0 : 1);");
 rep("    if (this.mode === '') this.set('drive', 9); const m = this.mode,", "    if (v.hv > 0) { D.hv = (D.hv || 0) + dt; v.drive(0, 0, 0); if ((D.hk -= dt) < 0) { v.horn = 0.25; D.hk = 0.45 + 0.4 * Math.random(); } if (D.hv > (T.two ? TRAF.react[this.wit] * 1.6 : 9) && (T.two || v.b.p[1] - h.gy < 1.6)) { this.by = me; h.alight(); this.scare(me.com, 5); } return; } if (D.hv > 0) { D.hv = 0; this.by = me; this.scare(me.com, 5); }\n    if (this.mode === '') this.set('drive', 9); const m = this.mode,");
 rep("if (m.npc && D && D !== m) m.npc.hurt(D,", "const C_ = V_.by && w.time - V_.byT < 3.5 ? V_.by : D; if (m.npc && C_ && C_ !== m) m.npc.hurt(C_,");

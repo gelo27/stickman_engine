@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 let s = fs.readFileSync('index.html', 'utf8'); const rep = (a, b, m = 1) => { const n = s.split(a).length - 1; if (n !== m) throw new Error('ride: ' + n + ' збігів: ' + a.slice(0, 90)); s = s.split(a).join(b); };
 { const i = s.indexOf('\nclass Truck {'); if (i < 0) throw new Error('ride: місце'); s = s.slice(0, i + 1) + fs.readFileSync('tests/patch/ride.js', 'utf8') + fs.readFileSync('tests/patch/jack.js', 'utf8') + s.slice(i + 1); }
-rep("this.elb = this.tmb = null; this.elI = 0;", "this.elb = this.tmb = this.rd = this.brd = null; this.elI = 0;");
-rep("    const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release();", "    this.unboard(); this.unride(); const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release();");
+rep("this.elb = this.tmb = null; this.elI = 0;", "this.elb = this.tmb = this.rd = this.brd = this.shut = null; this.elI = 0;");
+rep("    const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release();", "    this.unboard(); this.unride(); this.shut = null; const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release();");
 rep("const STATES = ['stand', 'fall', 'down', 'getup', 'kneel', 'climb', 'hang', 'swim'];", "const STATES = ['stand', 'fall', 'down', 'getup', 'kneel', 'climb', 'hang', 'swim', 'ride'];");
 rep("hang: 1, swim: 1 }, V0_", "hang: 1, swim: 1, ride: 1 }, V0_");
 rep("  go(s, sub = '') { ", "  go(s, sub = '') { if (this.rd !== null && s !== 'ride') this.unride(); ");
@@ -11,8 +11,8 @@ rep("  knock() { ", "  knock() { if (this.rd !== null && !this.rd.v.T.two && thi
 rep("      case 'swim': this.swimming(dt); break;\n", "      case 'swim': this.swimming(dt); break;\n      case 'ride': this.riding(dt); break;\n");
 rep("this.state === 'climb' || this.state === 'hang' ? this.pairsArm", "this.state === 'climb' || this.state === 'hang' || this.state === 'ride' ? this.pairsArm");
 rep("if (this.state === 'climb' || this.state === 'hang' || this.state === 'swim') return;\n    const C = this.b[CHEST], fwC", "if (this.state === 'climb' || this.state === 'hang' || this.state === 'swim' || this.state === 'ride') return;\n    const C = this.b[CHEST], fwC");
-rep("this.armActs(dt, used, C, fwC, lfC);\n", "if (this.brd !== null) this.boardArm(used); this.armActs(dt, used, C, fwC, lfC);\n");
-rep("if (tz_) { yawTo = tz_[0]; cap = tz_[1]; }", "if (tz_) { yawTo = tz_[0]; cap = tz_[1]; } const bz_ = this.brd !== null ? this.boardTick(dt, X) : null; if (bz_) { yawTo = bz_[0]; cap = bz_[1]; }");
+rep("this.armActs(dt, used, C, fwC, lfC);\n", "if (this.brd !== null) this.boardArm(used); else if (this.shut !== null) this.shutArm(dt, used); this.armActs(dt, used, C, fwC, lfC);\n");
+rep("if (tz_) { yawTo = tz_[0]; cap = tz_[1]; }", "if (tz_) { yawTo = tz_[0]; cap = tz_[1]; } const bz_ = this.brd !== null ? this.boardTick(dt, X) : this.shut !== null ? this.shutTick() : null; if (bz_) { yawTo = bz_[0]; cap = bz_[1]; }");
 rep("const p = P[q], PS = p.shapes; if (p.kind === 5 || p.kind === 6) continue;", "const p = P[q], PS = p.shapes; if (p.kind === 5 || p.kind === 6 || h.passP === p || (h.rd !== null && h.rd.v.b === p)) continue;");
 rep("|| h.state !== 'stand' || h.calm < 0.75 ||", "|| (h.state !== 'stand' && h.state !== 'ride') || h.calm < 0.75 ||");
 rep("if (b.im && !b.asleep && b.im < 1 && len(b.v) > 2.5", "if (b.im && !b.asleep && b.im < 1 && b.tag !== 'veh' && len(b.v) > 2.5");

@@ -9,13 +9,13 @@
 // seat — таз, bar — кисті, foot — кінці ніг; F — на скільки ньютонів вистачає сидіння; let — на скільки сантиметрів може зсунути, перш ніж викине
 const VEH = {
   car: { m: 1050, I: [1450, 1600, 430], y: 0.50, rad: 2.2, L: 2.46, w: [[0.71, -0.19, 1.22, 0.31, 1, 1], [-0.71, -0.19, 1.22, 0.31, 1, 1], [0.71, -0.19, -1.24, 0.31, 0, 1], [-0.71, -0.19, -1.24, 0.31, 0, 1]],
-    sag: 0.085, up: 0.13, z: 0.42, mu: 1.12, top: 19, rev: 6, acc: 7.2, brk: 11, lat: 9.2, st: 0.62, sr: 2.6, hi: 0.62, roll: 0.35, air: 900, two: false,
+    sag: 0.085, up: 0.13, z: 0.42, mu: 1.6, top: 19, rev: 6, acc: 7.2, brk: 11, lat: 13.5, rmin: 5, st: 0.62, sr: 2.6, hi: 0.62, roll: 0.35, air: 900, two: false,
     seat: [0.34, 0.02, -0.16], F: 9500, let: 0.42, out: 1.42, door: [0.80, 0.62] },
   bike: { m: 17, I: [2.6, 2.9, 0.9], y: 0.52, rad: 0.95, L: 1.06, w: [[0, -0.18, 0.55, 0.34, 1, 0], [0, -0.18, -0.51, 0.34, 0, 1]],
-    sag: 0.02, up: 0.05, z: 0.75, mu: 1.05, top: 10.5, rev: 1.1, acc: 3.4, brk: 6.2, lat: 6.2, st: 0.75, sr: 5, hi: 0.72, roll: 0.08, two: true, bal: [5200, 1250, 950], stand: 0.10,
+    sag: 0.02, up: 0.05, z: 0.75, mu: 1.4, top: 10.5, rev: 1.1, acc: 3.4, brk: 6.2, lat: 8, rmin: 3.2, st: 0.75, sr: 5, hi: 0.72, roll: 0.08, two: true, bal: [5200, 1250, 950], stand: 0.10,
     seat: [0, 0.42, -0.20], F: 3400, let: 0.17, out: 0.62 },
   kick: { m: 17, I: [1.9, 2.1, 0.55], y: 0.30, rad: 0.75, L: 0.96, w: [[0, -0.19, 0.50, 0.11, 1, 0], [0, -0.19, -0.46, 0.11, 0, 1]],
-    sag: 0.012, up: 0.04, z: 0.8, mu: 1.0, top: 8.6, rev: 0.9, acc: 3.0, brk: 5.4, lat: 5, st: 0.6, sr: 5, hi: 0.75, roll: 0.10, two: true, bal: [5200, 1250, 900], stand: 0.14,
+    sag: 0.012, up: 0.04, z: 0.8, mu: 1.35, top: 8.6, rev: 0.9, acc: 3.0, brk: 5.4, lat: 7, rmin: 2.8, st: 0.6, sr: 5, hi: 0.75, roll: 0.10, two: true, bal: [5200, 1250, 900], stand: 0.14,
     seat: [0, 0.70, -0.10], F: 2400, let: 0.16, out: 0.6 },
 };
 const VKIND = ['car', 'bike', 'kick'], VG_ = { y: 0, body: null, n: [0, 1, 0], mu: 1 }, VS_ = [-0.86, -0.5, 0, 0.5, 0.86], VCAP = 11000;
@@ -51,10 +51,11 @@ class Veh {
   tick(dt) {
     const b = this.b, T = this.T, w = this.w, W = this.wh, h = this.rider, on = h !== null, dr = on && (!h.rd || h.rd.ph === 'on' && !h.rd.limp); this.t += dt; if (this.hop > 0) this.hop -= dt; if (this.horn > 0) this.horn -= dt;
     for (let i = 0; i < 2; i++) { const d = this.dw[i] - this.door[i]; if (d) this.door[i] += clamp(d, -4.2 * dt, 5.2 * dt); } // дверцята
+    if ((this.door[0] > 0 || this.door[1] > 0) && this.claim === null && (Math.abs(this.v) > 2.5 || h !== null && h.kin)) this.dw[0] = this.dw[1] = 0; // на ходу захряснуться самі
     if (b.asleep && !on && this.lift <= 0) { this.v = this.skid = 0; this.quiet = 1; return; } if (on || this.lift > 0) { b.asleep = false; b.still = 0; }
     this.axes(); const X = this.X, Y = this.Y, Z = this.Z, v = b.v, vf = v[0] * Z[0] + v[1] * Z[1] + v[2] * Z[2], sp = Math.abs(vf), M = T.m + (on ? h.mass : 0), n = W.length, up = Y[1]; this.v = vf; this.jolt = hyp(v[0] - this.pv[0], v[1] - this.pv[1], v[2] - this.pv[2]); set3(this.pv, v);
-    { const lim = Math.min(T.st, Math.atan(T.L * T.lat / Math.max(1, sp * sp)) * 1.2), d = this.wish * lim - this.steer; this.steer += clamp(d, -T.sr * dt, T.sr * dt); }
-    const tip = T.two ? 0.35 : 0.25, th = dr ? this.th : 0; let go = 0, br = 0; if (!dr) br = 0.6; else if (th > 0) { if (vf < -0.6) br = th; else go = th * this.pw * Math.max(0, 1 - (vf / (T.two && !this.bst ? T.top * 0.74 : T.top)) ** 2); } else if (th < 0) { if (vf > 0.6) br = -th; else go = th * Math.max(0, 1 + vf / T.rev) * (T.two ? 0.6 : 0.8); } this.brk = on && (br > 0 || this.hb > 0);
+    { const lim = Math.min(T.st, Math.atan(T.L * T.lat / Math.max(1, sp * sp)) * (T.two ? 0.9 : 1.2)), d = this.wish * lim - this.steer; this.steer += clamp(d, -T.sr * dt, T.sr * dt); }
+    const tip = T.two ? 0.35 : 0.25, th = dr ? this.th : 0, mine = dr && h.player; const hold = mine && T.two && th < -0.05 && !this.bkOk; if (th > -0.05) this.bkOk = Math.abs(vf) < 0.5; this.back = T.two && dr && th < -0.05 && !hold && vf < 0.3; let go = 0, br = 0; if (!dr) br = 0.6; else if (hold) br = -th; else if (th > 0) { if (vf < -0.6) br = th; else go = th * this.pw * Math.max(0, 1 - (vf / (T.two && !this.bst ? T.top * 0.74 : T.top)) ** 2); } else if (th < 0) { if (vf > 0.6) br = -th; else go = th * Math.max(0, 1 + vf / T.rev) * (T.two ? 0.6 : 0.8); } /* крутий поворот на швидкості: гра сама скидає хід, щоб вписатися */ if (mine && go > 0 && !this.hb) { const a = Math.abs(this.wish); if (a > 0.3) { const vt = Math.sqrt(T.lat * T.rmin / (a * a)); if (vf > vt) { go = 0; br = clamp((vf - vt) / 5, 0, 0.75); } } } this.brk = on && (br > 0 || this.hb > 0);
     const N0 = M * 9.81 / n, k = N0 / T.sag, c0 = 2 * T.z * Math.sqrt(k * M / n), Ms = M / n; let hit = 0, sk = 0; const S = b.shapes; for (const s of S) { s.w_ = s.walk; s.walk = false; }
     for (let i = 0; i < n; i++) {
       const q = W[i], c = this.at(V(q.x, q.y, q.z)).slice(), was = q.on; q.on = false; q.N = 0; q.sl = 0;
@@ -80,12 +81,14 @@ class Veh {
       if (!q.on) { q.c += (-T.sag * 1.4 - q.c) * Math.min(1, dt * 14); q.il = q.is = 0; if (go && q.dr) q.v += (go * T.top - q.v) * dt * 3; q.a += q.v * dt / q.R; }
     }
     for (const s of S) s.walk = s.w_; this.air = hit ? 0 : this.air + dt; this.skid += (sk - this.skid) * Math.min(1, dt * 12); this.yr = b.w[1]; this.rpm += ((on ? 0.18 + 0.82 * clamp(sp / T.top, 0, 1) + (go ? 0.16 * Math.abs(go) : 0) : 0) - this.rpm) * Math.min(1, dt * 5);
+    // не розкручує: тулуб повертає з тим темпом, який задає кермо (ручник лишає занос)
+    if (dr && hit && !this.hb && up > 0.6 && Math.abs(vf) > 0.5) { const want = vf * Math.tan(this.steer) / T.L, e = clamp(want - b.w[1], -3, 3); b.t[1] += e * (T.two ? T.I[1] * 14 + M * 1.2 : T.I[1] * 5); }
     { const g = 0.34, e = b.v, s = hyp(e[0], e[1], e[2]) * g * (T.two ? 0.35 : 1.1); b.f[0] -= e[0] * s; b.f[1] -= e[1] * s * 0.3; b.f[2] -= e[2] * s; } // опір повітря
     if (T.two) this.balance(dt, on, hit, up, dr); else this.upright(dt, on, hit, up);
   }
   balance(dt, on, hit, up, dr) { // мотор крену: лише навколо поздовжньої осі, решту вирішують шини
     const J = this.mot, T = this.T, b = this.b, Z = this.Z; J.kp = J.kd = J.tmax = 0; if (this.lift > 0) this.lift -= dt; const lf = this.lift > 0; if (up < (lf ? -0.4 : on ? 0.45 : 0.72) || Math.abs(Z[1]) > 0.9) { this.fallen = !lf; return; } this.fallen = false;
-    let L = cross(UP, Z); L = mul(L, 1 / (len(L) || 1)).slice(); const U = cross(Z, L).slice(), a = dr ? (hit || this.air < 0.06 ? 1 : 0.15) * clamp(Math.atan(this.v * this.v * Math.tan(this.steer) / T.L / 9.81) * 0.92, -0.62, 0.62) + 0.075 * this.foot : on ? 0.05 : lf ? 0 : T.stand, c = Math.cos(a), s = Math.sin(a), y = V(U[0] * c + L[0] * s, U[1] * c + L[1] * s, U[2] * c + L[2] * s).slice(), x = cross(y, Z); this.lean = a;
+    let L = cross(UP, Z); L = mul(L, 1 / (len(L) || 1)).slice(); const U = cross(Z, L).slice(), a = dr ? (hit || this.air < 0.06 ? 1 : 0.15) * clamp(Math.atan(this.v * this.v * Math.tan(this.steer) / T.L / 9.81) * 0.92, -0.74, 0.74) + 0.075 * this.foot : on ? 0.05 : lf ? 0 : T.stand, c = Math.cos(a), s = Math.sin(a), y = V(U[0] * c + L[0] * s, U[1] * c + L[1] * s, U[2] * c + L[2] * s).slice(), x = cross(y, Z); this.lean = a;
     set4(J.qt, qbasis(x, y, Z)); const w = b.w, d = dot(w, Z); if (on && !dr) { J.wt.fill(0); const e = this.hz || (this.hz = [Z[0], Z[2]]), l = hyp(e[0], e[1]) || 1, f = V(e[0] / l, 0, e[1] / l), k = cross(UP, f).slice(), u2 = V(UP[0] * c + k[0] * s, UP[1] * c, UP[2] * c + k[2] * s).slice(); set4(J.qt, qbasis(norm(cross(u2, f)), u2, f)); const g = Math.min(1, dt * 14); b.v[0] *= 1 - g; b.v[2] *= 1 - g; } else { this.hz = null; J.wt[0] = w[0] - Z[0] * d; J.wt[1] = w[1] - Z[1] * d; J.wt[2] = w[2] - Z[2] * d; } /* поки сідає чи злазить — тримає машину руками й ногами */ const k = on ? 1 : lf ? 0.25 : 0.06; J.kp = T.bal[0] * k; J.kd = T.bal[1] * k; J.tmax = on ? T.bal[2] : lf ? 260 : 46;
     if (on && !hit) { const p = Math.asin(clamp(Z[1], -1, 1)), t = clamp(Math.atan2(b.v[1], Math.max(3, Math.abs(this.v))) * 0.5, -0.4, 0.4), q = clamp((t - p) * 260 - dot(w, L) * -60, -220, 220); b.t[0] -= L[0] * q; b.t[1] -= L[1] * q; b.t[2] -= L[2] * q; } // у повітрі рівняє ніс за польотом
   }
