@@ -95,5 +95,6 @@ await import('./under.mjs');
 await import('./keepgun.mjs');
 await import('./elbow.mjs');
 await import('./rider.mjs');
+await import('./tumble.mjs');
 const { execFileSync } = await import('node:child_process'); process.stdout.write(execFileSync(process.execPath, ['--expose-internals', 'tests/patch/split.mjs']));
 await import('./lint.mjs');
