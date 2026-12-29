@@ -1,5 +1,5 @@
 // node tests/track.mjs [файл] [вид,вид] — гоночна траса: кнопка садить у спорткар, автопілот проїжджає повний круг кожною машиною, гребінь не перекидає, покриття під колесами правильне
-import { load } from './load.mjs'; const f = process.argv[2] || 'index.html', kinds = (process.argv[3] || 'sport,car,suv,pickup,scooter').split(','), M = await load(f, 1), H = Math.hypot; let bad = 0; const ok = (c, n, x = '') => { if (!c) bad++; console.log(c ? 'ок ' : 'НІ ', n, x); };
+import { load } from './load.mjs'; const f = process.argv[2] || 'index.html', kinds = (process.argv[3] || 'sport,car,suv,pickup,scooter,drift').split(','), M = await load(f, 1), H = Math.hypot; let bad = 0; const ok = (c, n, x = '') => { if (!c) bad++; console.log(c ? 'ок ' : 'НІ ', n, x); };
 const T = M.RACE, near = (x, z) => { const t = M.trackAt(x, z); return t && [...t]; };
 for (const k of kinds) {
   const S = new M.Sim({}), me = S.me, I = S.in = { x: 0, z: 0, r: 0, grab: false, tap: false, R: { o: [0, 2, -4], d: [0, 0, 1] }, aim: false, fire: false, n: 0, as: 0.4, f: 0, s: 0, hb: 0, b: 0 }; for (const n of S.npcs) n.h.off = true; S.sync(); S.traf = 0;

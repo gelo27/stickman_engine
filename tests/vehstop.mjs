@@ -1,6 +1,6 @@
 // node tests/vehstop.mjs [файл] — зупинився, то стоїть: двоколісні й авто після накату та гальма не ковзають, на рівному й на схилі, з одинарним і подвійним кроком
 import { load } from './load.mjs'; const f = process.argv[2] || 'index.html', M = await load(f, 1), H = Math.hypot, F = (x, n = 2) => (+x).toFixed(n); let bad = 0;
-for (const half of [false, true]) for (const k of (process.env.K || 'bike,kick,car,scooter,suv,pickup,sport').split(',')) for (const how of ['накат', 'гальмо', 'кермо', 'схил']) {
+for (const half of [false, true]) for (const k of (process.env.K || 'bike,kick,car,scooter,suv,pickup,sport,drift').split(',')) for (const how of ['накат', 'гальмо', 'кермо', 'схил']) {
   if (M.VEH[k].car && how === 'схил') continue; // авто без гальма зі схилу котиться
   const S = new M.Sim({}), me = S.me, tilt = how === 'схил' ? 0.12 : 0; for (const n of S.npcs) n.h.off = true; S.sync(); S.half = half; const I = S.in = { x: 0, z: 0, r: 0, grab: false, tap: false, R: { o: [0, 2, -4], d: [0, 0, 1] }, aim: false, fire: false, n: 0, as: 0.4, f: 0, s: 0, hb: false, b: false };
   const go = (t, q) => { for (let i = 0; i < t * (half ? 60 : 120); i++) { if (half) S.run(2); else S.tick(); q && q(); } }, v = S.vehs.find(v => v.kind === k), [x, z] = [37, 38]; v.b.wake(); v.b.place([x, v.T.y + 0.01, z], [0, 0, 0, 1]); v.axes(); me.teleport(x + v.T.out, 0, z, 0); go(0.3); me.mount(v, 1); go(1.8); if (tilt) { const o = v.tick; v.tick = function (dt) { for (const b of [this.b, ...me.b]) b.f && (b.f[2] -= b.m * 9.81 * Math.sin(tilt)); return o.call(this, dt); }; }
