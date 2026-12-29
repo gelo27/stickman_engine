@@ -27,10 +27,10 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #bar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#calm{height:100%;background:var(--teal);transform-origin:0 0}
 #top small{font-size:15px;display:block;margin-top:4px}
 </style>
-<div id="top" class="hud"><h1>Стікман: полігон Euphoria</h1><div id="state">Стоїть</div><div id="bar"><div id="calm"></div></div><small>самовладання</small><div id="hpw" hidden><div id="hpbar"><div id="hp"></div></div><small>здоров’я</small></div></div>
+<div id="top" class="hud"><h1>Стікман: полігон Euphoria</h1><div id="state">Стоїть</div><div id="bar"><div id="calm"></div></div><small>самовладання</small><div id="hpw" hidden><div id="hpbar"><div id="hp"></div></div><small>здоров’я</small><small id="inj"></small></div></div>
 
 <style>
-#hpw{margin-top:7px}#hpbar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#hp{height:100%;background:var(--rust);transform-origin:0 0}
+#hpw{margin-top:7px}#inj{color:var(--rust);font-weight:700;max-width:230px;line-height:1.15}#inj:empty{display:none}#hpbar{height:8px;background:#e3e7e6;border-radius:4px;overflow:hidden}#hp{height:100%;background:var(--rust);transform-origin:0 0}
 #left{left:16px;top:150px;bottom:86px;width:270px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}#left>*{pointer-events:auto}
 #lab{background:var(--paper);border-radius:6px;padding:12px 14px 14px;width:100%;overflow-y:auto}#lab[hidden]{display:none}#lab h2{font-size:18px;font-weight:800;margin:14px 0 6px;line-height:1.1}#lab h2:first-child{margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}.grid button,#all{background:#eef1f0;min-height:36px;padding:4px 9px;font-size:16px;line-height:1.1;text-align:left}.grid button:hover,#all:hover{background:#dfe6e5}.grid button.run{background:var(--rust);color:#fff}.grid button[aria-pressed=true]{background:var(--ink);color:#fff}#all{width:100%;text-align:center;margin-top:8px;font-weight:700}
@@ -63,7 +63,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:1
 <label class="sl">Відновлення самовладання<output id="o-recover">100%</output><input id="t-recover" type="range" min="20" max="300" value="100"></label>
 <button id="defs">Повернути 100%</button>
 <h2>Керування</h2>
-<dl><dt>WASD</dt><dd>рух, Shift — біг</dd><dt>Пробіл</dt><dd>стрибок</dd><dt>E</dt><dd>триматись (утримуй)</dd><dt>F</dt><dd>штовхнути того, хто попереду</dd><dt>Q</dt><dd>впасти</dd><dt>1 2 3</dt><dd>рука, м'яч, постріл (утримуй: черга)</dd><dt>4 5 6</dt><dd>дробовик, тейзер, вибух</dd><dt>K</dt><dd>впасти на коліна</dd><dt>X V B</dt><dd>поштовх, пікап, м'яч у мене</dd><dt>T G R</dt><dd>сповільнення, скелет, спочатку</dd></dl>
+<dl><dt>WASD</dt><dd>рух, Shift — біг</dd><dt>Пробіл</dt><dd>стрибок</dd><dt>E</dt><dd>триматись (утримуй)</dd><dt>F</dt><dd>штовхнути того, хто попереду</dd><dt>Q</dt><dd>впасти</dd><dt>1 2 3</dt><dd>рука, м'яч, постріл (утримуй: черга)</dd><dt>4 5 6</dt><dd>дробовик, тейзер, вибух</dd><dt>K</dt><dd>впасти на коліна</dd><dt>X V B</dt><dd>поштовх, пікап, м'яч у мене</dd><dt>C</dt><dd>сісти за кермо або вийти; у русі — вистрибнути</dd><dt>За кермом</dt><dd>WASD — їхати, Пробіл — ручне гальмо</dd><dt>Y</dt><dd>кінокамера й автосповільнення</dd><dt>T G R</dt><dd>сповільнення, скелет, спочатку</dd></dl>
 <h2>Свій скін</h2>
 <label id="glbl">Підключити .glb<input id="glb" type="file" accept=".glb,model/gltf-binary"></label><p id="glbmsg">Модель стоїть у T- або A-позі обличчям у +Z.</p>
 </div></div>
@@ -79,9 +79,18 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:1
 </style>
 <div id="bot" class="hud">
 <div id="tools" role="group" aria-label="Що робить клік"><button data-t="hand" aria-pressed="true">Рука</button><button data-t="ball" aria-pressed="false">М'яч</button><button data-t="shot" aria-pressed="false">Постріл</button><button data-t="shotgun" aria-pressed="false">Дробовик</button><button data-t="taser" aria-pressed="false">Тейзер</button><button data-t="boom" aria-pressed="false">Вибух</button></div>
-<button id="push">Штовхнути мене</button><button id="ram">Пікап на мене</button><button id="ball">М'яч у мене</button><button id="slow" aria-pressed="false">Сповільнення</button><button id="dbg" aria-pressed="false">Скелет</button><button id="snd" aria-pressed="true">Звук</button><button id="reset">Спочатку</button>
+<button id="push">Штовхнути мене</button><button id="ram">Пікап на мене</button><button id="ball">М'яч у мене</button><button id="slow" aria-pressed="false">Сповільнення</button><button id="cine" aria-pressed="true" title="Сповільнювати видовищні моменти й показувати їх кінокамерою">Кіно</button><button id="car" hidden>Сісти (C)</button><button id="dbg" aria-pressed="false">Скелет</button><button id="snd" aria-pressed="true">Звук</button><button id="reset">Спочатку</button>
 </div>
-<div id="touch" class="hud"><button id="b-grab">Тримати</button><button id="b-jump">Стрибок</button><button id="b-shove">Поштовх</button><button id="b-run" aria-pressed="false">Біг</button></div>
+<div id="touch" class="hud"><button id="b-grab">Тримати</button><button id="b-jump">Стрибок</button><button id="b-shove">Поштовх</button><button id="b-car" hidden>Сісти</button><button id="b-run" aria-pressed="false">Біг</button></div>
+<style>
+#car{background:var(--rust);color:#fff;font-weight:700}[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;height:9vh;background:#0c1214;transform:scaleY(0);transition:transform .22s;pointer-events:none}.bar.t{top:0;transform-origin:0 0}.bar.b{bottom:0;transform-origin:0 100%}
+.cine .bar{transform:none}
+#dead{position:fixed;inset:0;display:grid;place-content:center;font-weight:800;font-size:clamp(54px,10vw,120px);line-height:1;color:#fff;text-shadow:0 2px 0 #7d2115,0 0 36px rgba(12,18,20,.75);background:rgba(12,18,20,.28);opacity:0;visibility:hidden;transition:opacity .5s .5s;pointer-events:none}#dead.on{opacity:1;visibility:visible}
+.ready.cine .hud{opacity:0;transition-duration:.12s}.ready.cine #touch{opacity:.55}
+</style>
+<div id="dead" role="status">Загинув</div>
+<div class="bar t"></div><div class="bar b"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="load"><b>Стікман: полігон Euphoria</b><span id="loadmsg">Вантажу three.js і ліплю персонажа…</span></div>
 
@@ -201,7 +210,7 @@ class Body {
     this.p0 = [0, 0, 0]; this.q0 = [0, 0, 0, 1]; // стан попереднього тіку для інтерполяції
     this.shapes = []; this.human = null; this.part = -1; this.gdrag = 0; this.angDamp = 0.15; this.asleep = false;
     this.load = 0; this.touch = 0; this.tipT = 0; // імпульс контакту зі світом і час від останнього торкання
-    this.noStatic = false; this.tag = '';
+    this.noStatic = false; this.tag = ''; this.imp = 0; this.press = 0; // імпульс зовнішніх контактів за тік (Н·с) і згладжений тиск на кістку (Н)
   }
   add(type, o) { const s = new Shape(type, this, o); this.shapes.push(s); return s; }
   place(p, q) { set3(this.p, p); if (q) set4(this.q, q); set3(this.p0, this.p); set4(this.q0, this.q); this.updJ(); for (const s of this.shapes) s.update(); }
@@ -351,15 +360,17 @@ class Joint {
   }
 }
 
+const VEH_HARD = 1.5; // метал машини не піддається: на кістку тисне сильніше, ніж рівна земля
 const newContact = () => ({ A: null, B: null, sa: null, sb: null, n: [0, 0, 0], u: [0, 0, 0], t: [0, 0, 0], ra: [0, 0, 0], rb: [0, 0, 0], la: [0, 0, 0], lb: [0, 0, 0], adj: 0, mn: 0, mu: 0, mt: 0, fr: 0, rest: 0, vn0: 0, in: 0, iu: 0, it: 0, max: 0, key: 0 });
 
 class World {
   constructor() {
     this.g = 9.81; this.bodies = []; this.statics = []; this.joints = []; this.props = []; this.humans = [];
     this.ground = new Body(0); this.ground.place([0, 0, 0]);
-    this.pool = []; this.nc = 0; this.cache = new Map(); this.cache2 = new Map(); this.hits = []; this.h = 1 / 480; this.time = 0;
+    this.pool = []; this.nc = 0; this.cache = new Map(); this.cache2 = new Map(); this.hits = []; this.events = []; this.h = 1 / 480; this.time = 0;
   }
   addStatic(c, h, q, o = {}) { const s = new Shape(BOX, this.ground, { a: c, h, q: q || [0, 0, 0, 1], mu: 0.95, ...o }); this.statics.push(s); return s; }
+  emit(e) { if (this.events.length < 32) this.events.push(e); } // помітні події для режисера
   addBody(b) { this.bodies.push(b); return b; }
   addProp(b) { this.bodies.push(b); this.props.push(b); return b; }
   addJoint(j) { this.joints.push(j); return j; }
@@ -376,7 +387,7 @@ class World {
     set3(c.la, qirot(A.q, ra)); set3(c.lb, qirot(B.q, rb));
     c.adj = sep - ((B.p[0] - A.p[0] + rb[0] - ra[0]) * nx + (B.p[1] - A.p[1] + rb[1] - ra[1]) * ny + (B.p[2] - A.p[2] + rb[2] - ra[2]) * nz);
     c.mn = this.effm(A, B, ra, rb, n); c.mu = this.effm(A, B, ra, rb, c.u); c.mt = this.effm(A, B, ra, rb, c.t);
-    c.fr = Math.sqrt(sa.mu * sb.mu); c.rest = Math.max(sa.rest, sb.rest); c.max = 0;
+    c.fr = Math.sqrt(sa.mu * sb.mu); c.rest = Math.max(sa.rest, sb.rest); c.max = c.sum = 0;
     c.vn0 = this.relv(c, n);
     c.key = (sa.id * 4096 + sb.id) * 32 + feat;
     const old = this.cache.get(c.key); if (old) { c.in = old.in; c.iu = old.iu; c.it = old.it; } else c.in = c.iu = c.it = 0;
@@ -468,10 +479,10 @@ class World {
     }
     for (let i = 0; i < H.length; i++) {
       const h = H[i], lo = h.lo, hi = h.hi;
-      for (const p of P) for (const s of p.shapes) {
+      for (const p of P) { if (p.veh && (p.veh.driver === h || h.ghostV === p.veh)) continue; for (const s of p.shapes) {
         const m0 = 0.35; if (s.lo[0] - m0 > hi[0] || lo[0] - m0 > s.hi[0] || s.lo[1] - m0 > hi[1] || lo[1] - m0 > s.hi[1] || s.lo[2] - m0 > hi[2] || lo[2] - m0 > s.hi[2]) continue;
         for (const b of h.b) { if ((h.skipProp === p && h.isHand(b.part)) || (b.noTruck && p.tag === 'truck')) continue; const m = 0.02 + len(sub(b.v, p.v)) * dt * 1.2; const n0 = this.nc; for (const t of b.shapes) this.pair(s, t, m); if (p.asleep && this.nc > n0) p.wake(); }
-      }
+      } }
       for (let j = i + 1; j < H.length; j++) {
         const g = H[j]; if (g.lo[0] > hi[0] || lo[0] > g.hi[0] || g.lo[1] > hi[1] || lo[1] > g.hi[1] || g.lo[2] > hi[2] || lo[2] > g.hi[2]) continue;
         for (const a of h.b) for (const b of g.b) { const m = 0.02 + len(sub(a.v, b.v)) * dt; for (const s of a.shapes) if (!s.foot) for (const t of b.shapes) if (!t.foot) this.pair(s, t, m); }
@@ -521,7 +532,7 @@ class World {
         if (b.im) b.updJ();
       }
       for (const j of J) if (j.on && !j.zz) j.solve(h, false, sj);
-      this.solveContacts(h, false, sc);
+      this.solveContacts(h, false, sc); for (let i = 0; i < this.nc; i++) { const c = this.pool[i]; c.sum += c.in; }
     }
     // запобіжник для суглобів: якщо тіло затисло й суглоб розтягло понад 2 см, стягуємо його геометрично
     for (const j of J) if (j.on && j.d) for (let k = 0; k < 2; k++) { const A = j.A, B = j.B, a = qrot(A.q, j.la), b = qrot(B.q, j.lb), e = V(B.p[0] + b[0] - A.p[0] - a[0], B.p[1] + b[1] - A.p[1] - a[1], B.p[2] + b[2] - A.p[2] - a[2]), l = len(e); if (l < 0.02) break; const q = 0.6 * (1 - 0.02 / l) / (A.im + B.im); for (let i = 0; i < 3; i++) { A.p[i] += e[i] * q * A.im; B.p[i] -= e[i] * q * B.im; } }
@@ -533,7 +544,7 @@ class World {
     for (let i = 0; i < this.nc; i++) {
       const c = this.pool[i]; c2.set(c.key, c);
       if (c.max > 0) {
-        if (!(c.A.human && c.A.human === c.B.human)) { c.A.load += c.in; c.B.load += c.in; c.A.touch = 0; c.B.touch = 0; if (c.sa.foot) c.A.tipT = 0; if (c.sb.foot) c.B.tipT = 0; }
+        if (!(c.A.human && c.A.human === c.B.human)) { const q = c.sum * (c.A.veh || c.B.veh ? VEH_HARD : 1); c.A.imp += q; c.B.imp += q; c.A.load += c.in; c.B.load += c.in; c.A.touch = 0; c.B.touch = 0; if (c.sa.foot) c.A.tipT = 0; if (c.sb.foot) c.B.tipT = 0; }
         if (c.vn0 < -0.8 && (c.A.human !== c.B.human || !c.A.human)) this.hits.push(c);
       }
     }
@@ -564,7 +575,7 @@ class World {
       if (disc < 0) return; const t = -bb - Math.sqrt(disc); if (t > 0 && t < (best ? best.t : max)) best = { t, n: norm(sub(mad(o, d, t), c)).slice(), s, body: s.body };
     };
     if (!opt.noStatic) for (const s of this.statics) test(s);
-    if (!opt.staticOnly) { for (const b of this.props) for (const s of b.shapes) test(s); if (!opt.noHuman) for (const h of this.humans) if (h !== opt.skip) for (const b of h.b) for (const s of b.shapes) test(s); }
+    if (!opt.staticOnly || opt.veh) { for (const b of this.props) if ((b.veh || !opt.veh) && b !== opt.skipB && !(opt.skipBs && opt.skipBs.includes(b))) for (const s of b.shapes) test(s); if (!opt.noHuman && !opt.veh) for (const h of this.humans) if (h !== opt.skip) for (const b of h.b) for (const s of b.shapes) test(s); }
     if (best) best.p = mad(o, d, best.t).slice();
     return best;
   }
@@ -608,6 +619,10 @@ const RIG = { hipX: 0.085, hipY: 0.92, kneeY: 0.50, shoX: 0.150, shoY: 1.42, elb
 const HIP_Y = RIG.hipY, KNEE_Y = RIG.kneeY, SHO_Y = RIG.shoY, ELB_Y = RIG.elbY, HIP_X = RIG.hipX, SHO_X = RIG.shoX, TIP = RIG.tip;
 const L_TH = HIP_Y - KNEE_Y, L_SH = KNEE_Y - TIP, L_UA = SHO_Y - ELB_Y, L_FA = ELB_Y - RIG.handY, LEG = L_TH + L_SH;
 const UP = [0, 1, 0];
+// Міцність кісток: скільки ньютонів (згладжених за ~20 мс) витримує кістка, і яку частку здоров'я коштує перевантаження.
+// Замір: біг 3 кН на гомілку, невдале падіння з росту 3–5 кН, 3 м — 6–12 кН, 6 м — 12–16 кН, машина на 12 м/с — 10–25 кН.
+const BONES = [['таз', 9000, 0.5], ['живіт', 6300, 0.6], ['ребра', 9000, 0.75], ['череп', 7000, 1], ['ліве плече', 4500, 0.12], ['ліве передпліччя', 5000, 0.1], ['праве плече', 4500, 0.12], ['праве передпліччя', 5000, 0.1], ['ліве стегно', 8500, 0.35], ['ліва гомілка', 7000, 0.22], ['праве стегно', 8500, 0.35], ['права гомілка', 7000, 0.22], ['шия', 12000, 1], ['внутрішні органи', 14, 3]]; // останнє — не тиск, а перепад швидкості центра мас (м/с) за 80 мс
+const NECK = 12, ORGANS = 13, SAFE = 0.5; // нижче половини межі — лише синці
 const GAIN = { save: 8, terr: 3.2, man: 1.8, kp: 75, kd: 14, wa: 5, kvDown: 0.12, aDown: 0.12, capUp: 0.95, capDn: 0.35, over: 2, stag: 0.55, tl: 1.45, runCap: 1.4, rT0: 0.40, rT1: 0.41, rP: 0.29, rF: 9, rK: 12, rL: 1.3 }; // внутрішні коефіцієнти, підібрані автотестом
 const RUN = { half: 0.42, tf: 0.16, y: 0.90, kp: 130, kd: 20, slip: 1, kv: 10, lean: 0.12, kf: 0.22, bud: 2 }; // біг: пів довжини опори, політ, висота таза, жорсткість
 const PATCH = 0.05;   // радіус невидимої плями контакту на кінці ноги: замінює стопу, дає «гомілковостопний» момент до ~40 Н·м
@@ -667,7 +682,7 @@ class Human {
     const S = (a, l) => l.map(i => [this.b[a], this.b[i]]), rF = FARM + 2, rT = THIGH + 2, rS = SHIN + 2;
     const arms = [...S(UARM, [0, 1, 2]), ...S(UARM + 2, [0, 1, 2]), ...S(FARM, [0, 1, 2, 3, THIGH, rT, rF]), ...S(rF, [0, 1, 2, 3, THIGH, rT])]; this.pairsUp = [...arms, ...S(THIGH, [rT]), ...S(SHIN, [rS, rT]), ...S(rS, [THIGH])]; this.pairsArm = arms;
     this.pairsAll = this.pairsUp; this.selfPairs = this.pairsUp;
-    this.mass = this.b.reduce((s, b) => s + b.m, 0);
+    this.mass = this.b.reduce((s, b) => s + b.m, 0); this.fract = new Uint8Array(14); this.safeT = 0;
     this.com = [0, 0, 0]; this.vel = [0, 0, 0]; this.icp = [0, 0, 0]; this.vs = [0, 0, 0];
     this.want = [0, 0]; this.vt = [0, 0]; this.look = null; this.state = 'stand'; this.sub = 'idle'; this.st = 0; this.t = Math.random() * 10;
     this.calm = 1; this.stun = 0; this.noSup = 0; this.gy = this.y0; this.unstable = 0; this.last = 0; this.dwell = 0; this.lean = [0, 0]; this.jolt = 0;
@@ -688,7 +703,7 @@ class Human {
     for (const b of this.b) for (const s of b.shapes) for (let i = 0; i < 3; i++) { if (s.lo[i] < lo[i]) lo[i] = s.lo[i]; if (s.hi[i] > hi[i]) hi[i] = s.hi[i]; }
   }
   teleport(x, y, z, yaw) {
-    const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release();
+    const q = qY(yaw).slice(), org = [x, y + 0.01, z]; this.release(); this.unride(); this.ghostV = null; this.heal();
     this.b.forEach((b, i) => { b.v.fill(0); b.w.fill(0); b.place(add(org, qrot(q, PARTS[i][1])), q); this.pv[i].fill(0); }); this.pvel.fill(0);
     this.yaw = yaw; this.vt[0] = this.vt[1] = 0; this.state = 'stand'; this.calm = 1; this.stun = 0; this.gy = y; this.noSup = 0; this.woundT = 0; this.legWeak.fill(0); this.armOff.fill(0); this.limp.fill(0); this.pain = 0; this.rx = null; this.stagD = 0; this.over = 0; this.sup = 0; this.nm.reset();
     for (const f of this.feet) { f.swing = false; f.yaw = yaw; set3(f.plant, add(org, qrot(q, V(f.s * HIP_X, 0, 0)))); }
@@ -705,7 +720,7 @@ class Human {
   }
   sense(dt) {
     // різка зміна швидкості центра мас = удар; він з'їдає «самовладання» (calm)
-    const pv = this.pvel, dv = hyp(this.vel[0] - pv[0], this.vel[1] - pv[1], this.vel[2] - pv[2]) - 0.24; let d = Math.max(0, dv) * (this.state === 'stand' ? 0.17 : this.state === 'kneel' ? 0.05 : 0.3); if (dv > 1.15 && this.jumpT <= 0) this.nm.pushed(this.vel[0] - pv[0], this.vel[2] - pv[2], dv); if (TUNE.mortal && dv > 3.4) { this.nm.health -= (dv - 3.4) * 0.16; if (this.nm.health <= 0) this.nm.die(); } set3(pv, this.vel);
+    const pv = this.pvel, dv = hyp(this.vel[0] - pv[0], this.vel[1] - pv[1], this.vel[2] - pv[2]) - 0.24; let d = Math.max(0, dv) * (this.state === 'stand' ? 0.17 : this.state === 'kneel' ? 0.05 : 0.3); if (dv > 3.2 && !this.ride) this.w.emit({ k: 'smash', h: this, dv: dv }); if (dv > 1.15 && this.jumpT <= 0) this.nm.pushed(this.vel[0] - pv[0], this.vel[2] - pv[2], dv); set3(pv, this.vel);
     const H = this.b[HEAD].v, hv = this.pv[HEAD], hj = hyp(H[0] - hv[0], H[1] - hv[1], H[2] - hv[2]); set3(hv, H);
     if (hj > 2.2) { d += (hj - 2.2) * 0.12; if (hj > 6.5) this.stun = Math.max(this.stun, Math.min(2.2, (hj - 5) * 0.35)); }
     if (dv > 0.06 && this.state === 'stand' && this.jumpT <= 0) this.react = Math.max(this.react || 0, (0.07 + 0.05 * Math.random()) / TUNE.reflex); // мозок ще не знає про удар
@@ -724,6 +739,25 @@ class Human {
     const h = Math.max(0.4, this.com[1] - this.gy), k = Math.sqrt(h / 9.81), I = this.icp;
     this.w0 = 1 / k; I[0] = this.com[0] + (vp[0] - this.vs[0]) * k; I[2] = this.com[2] + (vp[2] - this.vs[2]) * k; I[1] = this.gy;
   }
+  // Травми. Кожна кістка має свою межу тиску: до половини — нічого, далі біль і втрата здоров'я, за межею — перелом,
+  // а перевантажений череп, шия чи грудна клітка вбивають одразу.
+  injure(dt) {
+    const k = Math.exp(-dt / 0.02), hold = Math.exp(-dt / 0.5), P = this.pk || (this.pk = new Float64Array(14)), F = this.fract; this.pressN = (this.pressN || 0) * k + len(this.j[J_NECK].pi) * 4 / 0.02;
+    const H = this.vh || (this.vh = Array.from({ length: 10 }, () => this.vel.slice())), vq = H[this.vi = ((this.vi || 0) + 1) % 10], dV = this.ride ? 0 : hyp(this.vel[0] - vq[0], this.vel[1] - vq[1], this.vel[2] - vq[2]); set3(vq, this.vel);
+    for (let i = 0; i <= ORGANS; i++) {
+      let p = i === ORGANS ? dV : this.pressN; if (i < NECK) { const b = this.b[i]; p = b.press = b.press * k + b.imp / 0.02; b.imp = 0; } const B = BONES[i], x = p / B[1], o = P[i]; if (x <= o) { P[i] = o * hold; continue; } P[i] = x;
+      if (!TUNE.mortal || this.nm.dead || x < SAFE || this.t < this.safeT) continue; const dm = q => B[2] * Math.pow(Math.max(0, q - SAFE), 1.35); const d = dm(x) - dm(o); this.nm.health -= d; this.hurtT = 0; this.pain = Math.min(1.6, this.pain + d * 1.4);
+      if (x > 1 && i < ORGANS && !F[i]) { F[i] = 1; this.pain = Math.min(1.6, Math.max(this.pain, 0.6) + 0.2); this.onBreak && this.onBreak(B[0], i); if (i >= THIGH && i < NECK && this.state === 'stand') this.knock(); if (i === HEAD) this.stun = Math.max(this.stun, 2.5); }
+      if (this.nm.health <= 0) { this.nm.cause = B[0]; this.nm.die('голова'); }
+    }
+    if (!TUNE.mortal || this.nm.dead) return; this.hurtT = (this.hurtT || 0) + dt; let n = 0; for (let i = 0; i <= NECK; i++) n += F[i]; const L = F[THIGH] || F[SHIN], R = F[THIGH + 2] || F[SHIN + 2]; this.cripple = !!(L && R);
+    if (this.nm.fire) { this.nm.health -= dt * 0.08; this.hurtT = 0; } else if (this.cripple) { this.nm.health -= dt * 0.03; if (this.state === 'stand' || this.state === 'getup') this.knock(); } else if (!n && this.hurtT > 5 && this.nm.health < 0.5) this.nm.health = Math.min(0.5, this.nm.health + dt * 0.04); if (this.nm.health <= 0) { this.nm.cause = this.nm.fire ? 'опіки' : 'втрата крові'; this.nm.die('голова'); return; }
+    if (n) { // переломи не минають самі: нога кульгає, рука висить, ребра й таз не дають розігнатися
+      this.pain = Math.max(this.pain, F[CHEST] || F[PELVIS] || F[ABD] ? 0.5 : 0.3); for (let i = 0; i < 2; i++) { if (i ? R : L) this.limp[i] = Math.max(this.limp[i], 0.85); const a = UARM + i * 2; if (F[a] || F[a + 1]) { this.armOff[i] = Math.max(this.armOff[i], 0.6); for (const j of [J_SHO + i * 2, J_ELB + i * 2]) this.j[j].weak = Math.max(this.j[j].weak, F[a] || j === J_ELB + i * 2 ? 0.9 : 0.5); } }
+    }
+  }
+  heal() { this.fract.fill(0); this.cripple = false; this.pressN = 0; this.safeT = this.t + 0.15; if (this.pk) this.pk.fill(0); for (const b of this.b) b.imp = b.press = 0; this.vh = null; }
+
   // Влучання. Реакція залежить від зони, боку та від того, котре це влучання поспіль.
   hit(part, at, imp) {
     const b = this.b[part], J = len(imp), n = this.series = this.w.time - (this.lastHit ?? -9) < 1.4 ? Math.min(6, this.series + 1) : 0; this.lastHit = this.w.time; const mv = part === HEAD ? 0.5 : 1; this.nm.bullet(b, mul(imp, mv), at); this.react = Math.max(this.react || 0, 0.06 + 0.04 * Math.random());
@@ -816,7 +850,7 @@ class Human {
 
   // ---------------------------------------------------------------- головний тік
   update(dt) {
-    this.t += dt; this.st += dt; this.measure(); this.sense(dt); this.reflexes(dt); this.nm.update(dt); const want0 = this.want; if (this.nm.want) this.want = this.nm.want;
+    this.t += dt; this.st += dt; this.measure(); this.sense(dt); this.injure(dt); this.reflexes(dt); this.nm.update(dt); const want0 = this.want; if (this.nm.want) this.want = this.nm.want;
     for (const b of this.b) b.gdrag = 0;
     this.rootSet(this.root, this.root.qt, 0, 0, 0); this.rootSet(this.rootC, this.rootC.qt, 0, 0, 0);
     for (const b of this.b) b.noStatic = b.noTruck = false; for (const f of this.feet) f.b.shapes[0].ghost = this.b[THIGH + f.i * 2].shapes[0].ghost = this.state === 'stand' && this.calm > 0.55 && !f.wall; // поки баланс під контролем, гомілка не чіпляє ребра сходинок, стоїть лише кінчик
@@ -827,15 +861,18 @@ class Human {
       case 'down': this.down(dt); break;
       case 'getup': this.getup(dt); break;
       case 'kneel': this.kneel(dt); break;
+      case 'ride': this.riding(dt); break;
     }
     this.want = want0;
-    this.hands(dt);
+    if (this.ghostV) { let q = 9; for (const b of this.b) q = Math.min(q, this.ghostV.dist(b.p)); if (q > 0.12) this.ghostV = null; } // виліз або вилетів: машина знову тверда
+    if (this.state !== 'ride') this.hands(dt);
   }
-  go(s, sub = '') { this.state = s; this.sub = sub; this.st = 0; if (s === 'fall') { this.falls++; this.grounded = 0; this.slow = 0; } }
-  knock() { if (this.state !== 'fall' && this.state !== 'down') this.go('fall', 'падіння'); this.calm = Math.min(this.calm, 0.15); }
+  go(s, sub = '') { if (this.ride && s !== 'ride') this.unride(); this.state = s; this.sub = sub; this.st = 0; if (s === 'fall') { this.falls++; this.grounded = 0; this.slow = 0; } }
+  knock() { if (this.ride && !this.ride.v.c.ride) { this.calm = Math.min(this.calm, 0.15); return; } if (this.state !== 'fall' && this.state !== 'down') this.go('fall', 'падіння'); this.calm = Math.min(this.calm, 0.15); }
 
   // загроза: щось важке швидко летить у нас
   reflexes(dt) {
+    if (this.ride) { this.threat = null; this.threatW = 0; return; }
     let best = null, bt = 0.75 * TUNE.reflex; const c = this.b[CHEST].p;
     for (const p of this.w.props) {
       if (p.calm) continue; const v = sub(p.v, this.vel), s = len(v); if (s < 3.2) continue; const d = sub(c, p.p), ex = p.rad || 0.3, tt = (dot(d, v) / s - ex) / s; if (tt < 0 || tt > bt) continue;
@@ -1179,6 +1216,39 @@ class Human {
   release() { this.drop(0); this.drop(1); }
   shove() { if (this.state === 'stand' && this.shoveT <= 0) { this.shoveT = 0.42; this.shoved = false; } }
 
+  // ================================================================ ЗА КЕРМОМ
+  // Тіло лишається фізичним: таз тримає суглоб сидіння, тулуб — мотори до машини, руки й ноги — IK. Удар просто рве ці зв'язки.
+  mount(v, now) {
+    if (v.driver || this.ride || this.nm.dead || this.stun > 0) return false; if (v.up[1] < 0.6) v.flip(); const P = this.b[PELVIS], b = v.b;
+    if (now) { const s = v.local(v.c.seat).slice(); this.teleport(s[0], s[1] - 0.98, s[2], Math.atan2(v.fwd[0], v.fwd[2])); for (const q of this.b) set3(q.v, b.v); this.measure(); set3(this.pvel, this.vel); set3(this.pv[HEAD], b.v); }
+    this.release(); this.nm.stag = this.nm.kp = null; const la = qirot(b.q, sub(P.p, b.p)).slice(), J = o => this.w.addJoint(new Joint(b, P, o));
+    this.ride = { v, t: now ? 9 : 0, from: la, out: null, seat: J({ type: 'point', la: la.slice(), lb: [0, 0, 0] }), mp: J({ type: 'motor' }), mc: this.w.addJoint(new Joint(b, this.b[CHEST], { type: 'motor' })) }; v.driver = this; v.ai = null; v.in.th = v.in.st = 0; v.in.hb = false; b.wake(); this.jump = false; this.ghostV = null; this.go('ride', 'сідає'); return true;
+  }
+  unride() { const R = this.ride; if (!R) return; for (const j of [R.seat, R.mp, R.mc]) this.w.removeJoint(j); R.v.driver = null; R.v.in.th = R.v.in.st = 0; R.v.in.hb = false; this.ride = null; this.ghostV = R.v; }
+  dismount() { // стоїть — виходить через двері, їде — вистрибує на ходу
+    const R = this.ride; if (!R || R.out || this.stun > 0) return; const v = R.v, l = qrot(v.b.q, V(1, 0, 0)), s0 = hyp(v.b.v[0], v.b.v[2]);
+    if (s0 > 3.2) { const s = this.room(v, 1) ? 1 : -1, d = mad(V(0, 2.2, 0), V(l[0], 0, l[2]), s * 3.2).slice(); this.unride(); for (const b of this.b) for (let k = 0; k < 3; k++) b.v[k] += d[k]; this.measure(); set3(this.pvel, this.vel); set3(this.pv[HEAD], this.b[HEAD].v); this.calm = 0.5; this.go('fall', 'вистрибує'); return; }
+    const s = this.room(v, 1) ? 1 : this.room(v, -1) ? -1 : 0; R.out = { t: 0, s, from: R.seat.la.slice(), yaw: Math.atan2(v.fwd[0], v.fwd[2]) };
+  }
+  spot(v, s) { const l = qrot(v.b.q, V(1, 0, 0)), il = 1 / (hyp(l[0], l[2]) || 1), d = v.c.hw + 0.5, p = s ? V(v.b.p[0] + l[0] * il * s * d, 0, v.b.p[2] + l[2] * il * s * d) : mad(v.b.p, v.fwd, -v.c.len / 2 - 0.6); p[1] = this.w.groundAt(p[0], p[2], v.b.p[1] + 0.7, GRD).y; return p; }
+  room(v, s) { const a = v.local([0, v.c.cy + 0.5, 0]).slice(), p = this.spot(v, s); if (p[1] < -1) return false; const d = V(p[0] - a[0], 0, p[2] - a[2]), l = len(d); return !this.w.ray(a, mul(d, 1 / l), l + 0.3, { staticOnly: true }); }
+  eject(vel, dv) { // виліт через кермо чи лобове скло
+    const R = this.ride; if (!R) return; const v = R.v; this.unride(); const s = len(vel), up = clamp(1 + dv * 0.16, 1, 3.4); for (const b of this.b) { set3(b.v, mul(vel, 0.88)); b.v[1] += up; } const l = qrot(v.b.q, V(1, 0, 0)), sp = clamp(s * 0.28, 0, 4); for (const i of [PELVIS, ABD, CHEST]) set3(this.b[i].w, mul(l, sp));
+    this.measure(); set3(this.pvel, this.vel); set3(this.pv[HEAD], this.b[HEAD].v); this.calm = Math.min(this.calm, 0.25); this.go('fall', 'вилітає'); this.w.emit({ k: 'eject', h: this, v });
+  }
+  riding(dt) {
+    const R = this.ride; if (!R) return this.go('fall', 'падіння'); const v = R.v, c = v.c, B = v.b, P = this.b[PELVIS], C = this.b[CHEST], limp = this.stun > 0 || this.nm.dead; R.t += dt; const e = smooth(0, 0.55, R.t); this.yaw = Math.atan2(v.fwd[0], v.fwd[2]); this.gy = this.w.groundAt(this.com[0], this.com[2], B.p[1] - c.cy + 0.3, GRD).y; this.jump = false;
+    if (limp) { v.in.th = v.in.st = 0; v.in.hb = false; if (c.ride) { this.unride(); return this.go('fall', 'падає зі скутера'); } } if (!c.ride) for (const b of this.b) b.noStatic = true;
+    const st = [c.seat[0], c.seat[1] - c.cy, c.seat[2]]; let la = mix3(R.from, st, e); la[1] += 0.12 * Math.sin(Math.PI * e); let qp = qX(c.lean * 0.4), qc = qX(c.lean), hand = e;
+    if (R.out) { const O = R.out; O.t += dt; const u = smooth(0, 0.55, O.t), p = this.spot(v, O.s); p[1] += 0.98; la = mix3(O.from, qirot(B.q, sub(p, B.p)), u); la[1] += 0.12 * Math.sin(Math.PI * u); const q = qmul(qconj(B.q), qY(O.yaw)); qp = qnlerp(qp, q, u); qc = qnlerp(qc, q, u); hand = 1 - u; if (O.t > 0.62) { this.unride(); this.stood(); this.calm = 1; return; } }
+    else if (c.ride) { qp = qmul(qZ(-v.steer * 0.12), qp); qc = qmul(qZ(-v.steer * 0.25), qc); }
+    set3(R.seat.la, la); const pw = limp ? 0.03 : lerp(0.35, 1, e); this.rootSet(R.mp, qp, 2200, 150, 420 * (limp ? 0.4 : pw)); this.rootSet(R.mc, qc, 1600, 110, 330 * pw);
+    const rel = qlog(qmul(qconj(qp), qc)), hs = qX(rel[0] / 2); this.set(J_SP1, hs, 1); this.set(J_SP2, hs, 1); this.head(dt, 1);
+    const out = this.ik || (this.ik = {}), fw = v.fwd.slice(), sit = hand; for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, tg = v.local([c.seat[0] + s * c.feet[0], c.feet[1] + TIP, c.feet[2]]); this.limb(P, V(s * HIP_X, HIP_Y - 0.97, 0), tg, L_TH, L_SH, norm(add(fw, mul(v.up, 0.9))), 1, out); this.set(J_HIP + i * 2, qnlerp(Q(0, 0, 0, 1), out.q, sit), 0.9); this.set(J_KNE + i * 2, qX(lerp(0.05, out.a, sit)), 0.9); this.set(J_SHO + i * 2, qmul(qZ(s * 0.12), qX(-0.1)), 0.6); this.set(J_ELB + i * 2, qX(-0.3), 0.6); }
+    if (!limp && hand > 0.05 && !this.nm.zap) for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, a = c.steerAt, w = v.steer * (c.ride ? 1 : 3.2), g = c.ride ? [a[0] + s * c.grip[0] * Math.cos(w), c.grip[1], a[2] - s * c.grip[0] * Math.sin(w) - 0.02] : [a[0] + s * c.grip[0] * Math.cos(w), a[1] + s * c.grip[0] * Math.sin(w), a[2] - 0.04]; if (this.armOff[i] < 0.2) this.armTo(i, v.local(g), hand, 2.2); }
+    this.tone = limp ? 0.05 : 1; this.flush(dt, this.tone); this.sub = limp ? (this.nm.dead ? 'мертвий' : 'непритомний за кермом') : R.out ? 'виходить' : e < 1 ? 'сідає' : v.air > 0.15 ? 'летить' : c.ride ? 'їде на скутері' : 'за кермом';
+  }
+
   // ================================================================ ПАДІННЯ: захист, перекат, політ
   fall(dt) {
     const P = this.b[PELVIS], C = this.b[CHEST], v = this.relV(), sp = len(v), out = this.ik || (this.ik = {});
@@ -1220,21 +1290,21 @@ class Human {
     this.flush(dt, tone);
     this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'горить' : this.stun > 0 ? 'приголомшений' : this.holding ? 'тримається' : ov ? 'перевалюється' : this.roll > 0.5 ? 'котиться схилом' : high ? 'летить' : Q1 > 0.4 ? 'групується' : lying ? 'гасить удар' : fr > 0.5 ? 'падає назад' : 'виставляє руки';
     this.slow = (sp < (this.roll > 0.4 ? 0.35 : 0.7) && this.grounded > 0.05) ? this.slow + dt : 0; if ((this.slow > 0.28 || (this.st > 6 && sp < 2 && lying)) && !this.holding) this.go('down', 'лежить');
-    this.hung = sp < 0.45 && any < 0.1 && !this.holding && !lowc ? (this.hung || 0) + dt : 0; if (this.hung > 0.45 && this.stun <= 0 && this.calm > 0.3) { this.hung = 0; this.startUp(); return; } // повис на бар'єрі чи став на коліна — виходимо в підйом звідти, де є
+    this.hung = sp < 0.45 && any < 0.1 && !this.holding && !lowc ? (this.hung || 0) + dt : 0; if (this.hung > 0.45 && this.stun <= 0 && this.calm > 0.3 && !this.cripple && !this.nm.dead) { this.hung = 0; this.startUp(); return; } // повис на бар'єрі чи став на коліна — виходимо в підйом звідти, де є
     // якщо ноги знову під нами й тіло вертикальне — підхоплюємо баланс без підйому
     if (this.st > 0.25 && this.calm > 0.45 && this.upC[1] > 0.86 && P.p[1] - gy > 0.7 && !this.holding && this.b[SHIN].tipT < 0.05) this.stood();
   }
   relV() { const c = this.com, g = this.w.groundAt(c[0], c[2], c[1], GRD), b = g.body; return b && b.moving && !b.human && c[1] - g.y < 0.6 ? sub(this.vel, b.v) : this.vel; }
   onTruck() { const b = this.w.groundAt(this.com[0], this.com[2], this.com[1], GRD).body; return !!b && b.tag === 'truck'; }
   down(dt) {
-    if (((this.tries || 0) >= 4 || (this.st > 0.5 && this.onTruck())) && this.stun <= 0 && this.calm > 0.3 && !this.nm.dead && !this.nm.busy) { for (const i of [0, 1, 2]) this.b[i].gdrag = 0; return this.crawl(dt); } this.nm.crawl = null;
+    if (((this.tries || 0) >= 4 || (this.st > 0.5 && this.onTruck())) && this.stun <= 0 && this.calm > 0.3 && !this.nm.dead && !this.cripple && !this.nm.busy) { for (const i of [0, 1, 2]) this.b[i].gdrag = 0; return this.crawl(dt); } this.nm.crawl = null;
     const n = this.noise, T = this.t, a = Math.sin(T * 1.9 + n), b = Math.sin(T * 1.3 + n * 2), tone = this.stun > 0 ? 0.03 : 0.2 + 0.12 * Math.max(0, a); this.tone = tone + 0.15;
     this.set(J_SP1, qmul(qX(0.12 + 0.1 * a), qY(0.15 * b)), 0.6); this.set(J_SP2, qmul(qX(0.12), qY(0.15 * b)), 0.6); this.set(J_NECK, qX(0.15 + 0.2 * b), 0.7);
     for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, k = i * 2, c = Math.sin(T * 1.5 + i * 2.4 + n); this.set(J_HIP + k, qmul(qZ(s * 0.16), qX(-0.45 - 0.4 * c)), 0.45); this.set(J_KNE + k, qX(0.8 + 0.6 * c), 0.45); this.set(J_SHO + k, qmul(qZ(s * 0.5), qX(-0.35 - 0.3 * c)), 0.5); this.set(J_ELB + k, qX(-0.9 - 0.3 * c), 0.5); }
     for (const i of [0, 1, 2]) this.b[i].gdrag = 0.5;
-    this.flush(dt, tone); const wantUp = hyp(this.want[0], this.want[1]) > 0.1; this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'збиває полум’я' : this.stun > 0 ? 'приголомшений' : this.pain > 0.45 ? 'корчиться від болю' : 'приходить до тями';
+    this.flush(dt, tone); const wantUp = hyp(this.want[0], this.want[1]) > 0.1; this.sub = this.nm.dead ? 'мертвий' : this.nm.zap ? 'електрошок' : this.nm.fire ? 'збиває полум’я' : this.stun > 0 ? 'приголомшений' : this.cripple ? 'ноги зламані' : this.pain > 0.45 ? 'корчиться від болю' : 'приходить до тями';
     let tc = 9; for (const b of this.b) tc = Math.min(tc, b.touch); if (len(this.relV()) > 1.6 || tc > 0.25) this.go('fall', 'падіння');
-    else if (this.stun <= 0 && !this.nm.dead && !this.nm.busy && this.calm > 0.35 && this.st > (wantUp ? 0.25 : this.opt.lazy ?? 0.7) + Math.min(1, this.pain || 0) * 1.6 + (this.tired || 0)) this.startUp();
+    else if (this.stun <= 0 && !this.nm.dead && !this.cripple && !this.nm.busy && this.calm > 0.35 && this.st > (wantUp ? 0.25 : this.opt.lazy ?? 0.7) + Math.min(1, this.pain || 0) * 1.6 + (this.tired || 0)) this.startUp();
   }
 
   // ================================================================ НА КОЛІНАХ
@@ -1414,7 +1484,7 @@ class Euphoria {
       case 'onFire': if (!this.fire) this.fire = { t: 0, a: h.yaw, at: 0, run: 2.6 + Math.random() * 1.6, sp: o.run, roll: o.roll, rt: 0 }; break;
       case 'leanRandom': this.drunk = clamp(o.amount, 0, 1); break;
       case 'bodyRelax': h.stun = Math.max(h.stun, o.time); break;
-      case 'setCharacterHealth': this.health = o.health; if (o.health <= 0) this.die(); else if (this.dead) { this.dead = false; h.calm = 0.6; } break;
+      case 'setCharacterHealth': this.health = o.health; if (o.health >= 1) h.heal(); if (o.health <= 0) this.die(); else if (this.dead) { this.dead = false; h.calm = 0.6; } break;
       case 'stopAllBehaviours': { const d = this.drunk; this.reset(); this.drunk = d * 0; h.stun = 0; h.pain = 0; h.woundT = 0; h.limp.fill(0); break; }
     } return this;
   }
@@ -1447,7 +1517,7 @@ class Euphoria {
     for (const p of this.K.pl) p[1] = h.w.groundAt(p[0], p[2], h.gy + 0.4, GRD).y; h.go('kneel', 'падає на коліна'); return true;
   }
   die(zone) {
-    const h = this.h; if (this.dead) return; this.health = 0; h.release(); if (h.state === 'stand' && zone !== 'голова' && Math.random() < 0.6 && hyp(h.vel[0], h.vel[2]) < 0.8) { this.dead = true; if (!this.kneel({ hold: 0 })) h.knock(); } this.dead = true; this.deadT = 0; this.fire = null; this.zap = null; if (h.state !== 'kneel' && h.state !== 'fall') h.knock();
+    const h = this.h; if (this.dead) return; this.health = 0; h.w.emit({ k: 'death', h }); h.release(); if (h.state === 'stand' && zone !== 'голова' && Math.random() < 0.6 && hyp(h.vel[0], h.vel[2]) < 0.8) { this.dead = true; if (!this.kneel({ hold: 0 })) h.knock(); } this.dead = true; this.deadT = 0; this.fire = null; this.zap = null; if (h.state !== 'kneel' && h.state !== 'fall') h.knock();
   }
 
   // ---- щотіку, до контролера стану
@@ -1503,8 +1573,9 @@ class Euphoria {
 // Вибух: імпульс слабшає з відстанню, тіло підкидає; стіни екранують.
 function explode(w, p, R = 5.5, J = 620) {
   const kick = (b, m) => { const d = sub(b.p, p), l = Math.max(0.35, len(d)); if (l > R) return 0; const sh = w.ray(p, mul(d, 1 / l), l, { staticOnly: true }) ? 0.25 : 1, f = Math.pow(1 - l / R, 1.3) * sh, n = norm(add(mul(d, 1 / l), V(0, 0.55, 0))); b.impulse(mul(n, J * f * m), mad(b.p, UP, -0.05)); return f; };
-  for (const h of w.humans) { let f = 0; for (const b of h.b) f = Math.max(f, kick(b, b.m / h.mass)); if (f > 0.04) { h.calm = Math.max(0, h.calm - f * 2.2); h.pain = Math.min(1.6, h.pain + f); h.nm.loose = Math.min(1, f * 1.5); h.nm.looseT = 0; if (f > 0.12) { h.knock(); h.stun = Math.max(h.stun, f * 1.1); } if (TUNE.mortal) { h.nm.health -= f * 1.5; if (h.nm.health <= 0) h.nm.die('груди'); } h.onShoved && h.onShoved({ com: p }); } }
-  for (const b of w.props) if (b.im) kick(b, Math.min(1, b.m / 60));
+  const E = { k: 'boom', p: p.slice(), hit: [], cars: [] }; for (const h of w.humans) { let f = 0; for (const b of h.b) f = Math.max(f, kick(b, b.m / h.mass)); if (f > 0.04) { h.calm = Math.max(0, h.calm - f * 2.2); h.pain = Math.min(1.6, h.pain + f); h.nm.loose = Math.min(1, f * 1.5); h.nm.looseT = 0; if (f > 0.12) { h.knock(); h.stun = Math.max(h.stun, f * 1.1); } if (TUNE.mortal) { h.nm.health -= f * 1.5; if (h.nm.health <= 0) h.nm.die('груди'); } h.onShoved && h.onShoved({ com: p }); E.hit.push([h, f]); } }
+  for (const b of w.props) if (b.im && !b.veh) kick(b, Math.min(1, b.m / 60)); else if (b.veh) { const d = sub(b.p, p), l = Math.max(0.6, len(d)), f = Math.pow(Math.max(0, 1 - l / (R + 1)), 1.2); if (f > 0.03) { b.impulse(mul(norm(add(mul(d, 1 / l), V(0, 1.1, 0))), b.m * 7.5 * f), mad(b.p, d, -0.45 / l)); if (f > 0.2) E.cars.push(b.veh); } }
+  w.emit(E);
 }
 
 // ============================================================================
@@ -1553,6 +1624,8 @@ function buildLevel(w) {
   { const x = 10, y = 1.6, n = 12, z0 = 25.3, st = 0.45; top(x, y, z0 - st / 2 - 1, 1.1, 1, { col: COL.blue }); top(x, y, z0 + (n - 0.5) * st + 1, 1.1, 1, { col: COL.blue }); let prev = w.ground, G = 'bridge'; for (let i = 0; i <= n; i++) { let b = null; if (i < n) { b = new Body(16, [0.5, 1.8, 1.35]); b.tag = 'plank'; b.gdrag = b.drag = 0.9; b.angDamp = 2.5; b.add(BOX, { h: [0.95, 0.045, 0.205], mu: 0.95 }); b.place([x, y - 0.05, z0 + i * st]); prop(b, i & 1 ? COL.sand : COL.gray, G); } for (const s of [-0.85, 0.85]) { const zc = z0 + (i - 0.5) * st; w.addJoint(new Joint(prev, b || w.ground, { type: 'point', la: prev === w.ground ? [x + s, y - 0.05, zc] : [s, 0, st / 2], lb: b ? [s, 0, -st / 2] : [x + s, y - 0.05, zc] })); } prev = b; } for (let i = 0; i < 8; i++) top(x + 1.5, 0.2 * (i + 1), 21.0 + 0.32 * i + 0.16, 0.38, 0.16, { col: i & 1 ? COL.gray : COL.dark }); label('МІСТ', x, 22.4, 0.7); }
   // --- груші на підвісах
   for (let i = 0; i < 3; i++) { const x = 16.6 + (i & 1 ? 0.5 : -0.5), z = 25 + i * 1.7, b = new Body(48, [6, 6, 1.6]); b.tag = 'bag'; b.angDamp = 0.12; b.rad = 0.4; b.add(CAP, { a: [0, 0.38, 0], b: [0, -0.38, 0], r: 0.22, mu: 0.5 }); b.place([x, 1.25, z]); prop(b, COL.rust); b.rope = 1.9; w.addJoint(new Joint(w.ground, b, { type: 'point', la: [x, 3.15, z], lb: [0, 1.9, 0] })); } for (const z of [23.8, 29.6]) for (const s of [-1, 1]) top(16.6 + s * 1.3, 3.2, z, 0.07, 0.07, { col: COL.dark }); for (const z of [23.8, 29.6]) box(16.6, 3.2, z, 1.4, 0.07, 0.07, { col: COL.dark }); for (const s of [-0.5, 0.5]) box(16.6 + s, 3.2, 26.7, 0.05, 0.05, 2.9, { col: COL.dark }); label('ГРУШІ', 16.6, 22.4, 0.7);
+  // --- трамплін і стоянка
+  { const a = 0.3, L = 6; box(32, L / 2 * Math.sin(a) - 0.5 * Math.cos(a), 6 + 0.5 * Math.sin(a), 2.6, 0.5, L / 2, { pitch: -a, col: COL.rust }); label('ТРАМПЛІН', 32, 1.2, 0.9); label('ТРАНСПОРТ', -9, 6.2, 0.6); }
   // --- вода внизу за краєм, стінка позаду
   box(-1, 1.6, 36, 27, 1.6, 0.3, { col: COL.dark });
 
@@ -1573,10 +1646,11 @@ function resetProp(b) { b.wake(); b.v.fill(0); b.w.fill(0); b.place(b.home[0], b
 function resetLevel() { for (const b of LEVEL.viz) if (b.im) resetProp(b); }
 
 // ---- випробування: ті самі сценарії запускає і кнопка в грі, і автотест у Node.
-// at: [x, y, z, курс]; f(h, t, i, c): t — час від старту, i — номер тіку, c — { w, truck }
+// at: [x, y, z, курс]; f(h, t, i, c): t — час від старту, i — номер тіку, c — { w, veh }
 const kickBody = (h, x, z) => { for (const [b, k] of [[PELVIS, 0.35], [ABD, 0.15], [CHEST, 0.5]]) h.b[b].impulse([x * k, 0, z * k]); };
 const goTo = (h, x, z, v) => { const dx = x - h.com[0], dz = z - h.com[2], l = hyp(dx, dz); h.want = l < 0.25 ? [0, 0] : [dx / l * v, dz / l * v]; };
 const shootAt = (h, part, J, a = h.yaw + Math.PI, spread = 0.05) => { const b = h.b[part], d = V(Math.sin(a) * J, 0, Math.cos(a) * J), r = () => (Math.random() - 0.5) * 2 * spread; h.hit(part, add(b.p, V(-Math.sin(a) * 0.09 + r(), r() + 0.03, -Math.cos(a) * 0.09 + r())).slice(), d.slice()); };
+const drive = (h, i, v, at, th) => { if (i === 0) { v.put(...at); h.mount(v, true); } if (h.ride) { v.in.th = th < 0 && v.speed < 0.5 ? 0 : th; v.in.st = clamp(-(Math.atan2(v.fwd[0], v.fwd[2])) * 3 - (v.b.p[0] - at[0]) * 0.3, -1, 1); } };
 const TESTS = [
   { id: 'push', g: 'Баланс', t: 'Поштовхи', at: [0, 0, -2, 0], T: 12, f(h, t, i) { const n = [0, 360, 720].indexOf(i); if (n >= 0) { const a = Math.random() * 6.28, J = [120, 190, 280][n]; kickBody(h, Math.sin(a) * J, Math.cos(a) * J); } } },
   { id: 'platform', g: 'Баланс', t: 'Рухома платформа', at: [5.6, 0.31, 16, 0], ride: 'platform', T: 10, f() { } },
@@ -1600,7 +1674,11 @@ const TESTS = [
   { id: 'fall3', g: 'Удари', t: 'Вежа 3 м', at: [-5.6, 3, 19.6, Math.PI], T: 10, f(h, t, i) { if (i === 30) kickBody(h, 0, -230); } },
   { id: 'fall6', g: 'Удари', t: 'Вежа 6 м', at: [-2.4, 6, 19.6, Math.PI], T: 11, f(h, t, i) { if (i === 30) kickBody(h, 0, -230); } },
   { id: 'fall10', g: 'Удари', t: 'Вежа 10 м', at: [0.8, 10, 19.6, Math.PI], T: 13, f(h, t, i) { if (i === 30) kickBody(h, 0, -230); } },
-  { id: 'truck', g: 'Удари', t: 'Наїзд пікапа', at: [0, 0, -2, 0], T: 15, f(h, t, i, c) { if (i === 0) { const k = c.truck; k.x = -14; k.z = -12; k.yaw = 0.9; k.speed = 5; k.steer = 0; k.stuck = 0; k.b.place([k.x, 0, k.z], qY(k.yaw)); k.ram(h); } } },
+  { id: 'truck', g: 'Удари', t: 'Наїзд пікапа', at: [0, 0, -2, 0], T: 15, f(h, t, i, c) { if (i === 0) { const k = c.veh.pickup; k.put(-14, -12, 0.95, 5); k.ram(h); } } },
+  { id: 'vjump', g: 'Транспорт', t: 'Трамплін на скутері', at: [32, 0, -13, 0], T: 13, f(h, t, i, c) { drive(h, i, c.veh.scooter, [32, -12, 0, 8], t < 2.2 ? 1 : -0.6); } },
+  { id: 'vjump2', g: 'Транспорт', t: 'Трамплін на позашляховику', at: [32, 0, -13, 0], T: 9, f(h, t, i, c) { drive(h, i, c.veh.suv, [32, -13, 0, 6], t < 2.4 ? 1 : -0.6); } },
+  { id: 'vbar', g: 'Транспорт', t: "Скутер у бар'єр", at: [-3.4, 0, -4, 0], T: 12, f(h, t, i, c) { drive(h, i, c.veh.scooter, [-3.4, -3.6, 0, 9], 1); } },
+  { id: 'vwall', g: 'Транспорт', t: 'Спорткар у стіну', at: [-3.8, 0, 23, 0], T: 14, f(h, t, i, c) { drive(h, i, c.veh.sport, [-3.8, 24, 0, 15], 1); } },
   { id: 'boom', g: 'Удари', t: 'Вибух поруч', at: [0, 0, -2, 0], T: 12, f(h, t, i, c) { if (i === 40) { const a = Math.random() * 6.28, p = [h.com[0] + Math.sin(a) * 1.8, 0.2, h.com[2] + Math.cos(a) * 1.8]; (c.boom || (q => explode(c.w, q)))(p); } } },
   { id: 'gut', g: 'Реакції', t: 'Постріл у живіт', at: [0, 0, -2, 0], T: 9, f(h, t, i) { if (i === 30) shootAt(h, ABD, 105); } },
   { id: 'leg', g: 'Реакції', t: 'Постріл у ногу', at: [0, 0, -4, 0], T: 10, f(h, t, i) { h.want = [0, t < 5 ? 1.8 : 0]; if (i === 130) shootAt(h, THIGH + 2 * (Math.random() < 0.5), 100); } },
@@ -1613,47 +1691,106 @@ const TESTS = [
 ];
 function makeBall(w, p, v, r = 0.2, m = 6.5) { const I = 0.4 * m * r * r, b = new Body(m, [I, I, I]); b.tag = 'ball'; b.rad = r; b.r = r; b.angDamp = 0.5; b.add(SPH, { r, mu: 0.8, rest: 0.45 }); b.place(p); set3(b.v, v); w.addProp(b); LEVEL.balls.push(b); if (LEVEL.balls.length > 8) { const o = LEVEL.balls.shift(); w.props.splice(w.props.indexOf(o), 1); w.bodies.splice(w.bodies.indexOf(o), 1); o.dead = true; } return b; }
 
-// ---- пікап: кінематичне тіло «нескінченної маси», тож удар відчутний
-class Truck {
-  constructor(w) {
-    const b = this.b = new Body(0); b.moving = true; b.tag = 'truck'; b.rad = 1.5; this.w = w; const o = { mu: 0.45, walk: true };
-    b.add(BOX, { a: [0, 0.62, -0.25], h: [0.93, 0.32, 2.15], ...o }); // шасі й кузов знизу
-    b.add(BOX, { a: [0, 0.74, 1.72], h: [0.90, 0.28, 0.72], q: qX(0.05).slice(), ...o }); // капот
-    b.add(BOX, { a: [0, 1.28, 0.02], h: [0.80, 0.40, 0.62], ...o }); // кабіна
-    b.add(BOX, { a: [0, 1.22, 0.84], h: [0.76, 0.045, 0.52], q: qX(0.84).slice(), ...o, walk: false }); // лобове скло
-    for (const s of [-1, 1]) b.add(BOX, { a: [s * 0.87, 1.05, -1.5], h: [0.05, 0.18, 0.92], ...o }); b.add(BOX, { a: [0, 1.05, -2.38], h: [0.9, 0.18, 0.05], ...o });
-    this.x = LEVEL.waypoints[0][0]; this.z = LEVEL.waypoints[0][1]; this.yaw = Math.PI / 2; this.speed = 0; this.steer = 0; this.wp = 1; this.mode = 'patrol'; this.t = 0; this.roll = 0; this.pitch = 0; this.spin = 0; this.braking = false;
-    b.place([this.x, 0, this.z], qY(this.yaw)); w.addProp(b);
+// ---- транспорт: динамічне тіло на променевій підвісці. Кермує або людина (Human.mount), або автопілот (ram).
+// Координати в описах відлічуються від землі під машиною, cy — висота центра мас, +Z уперед, +X ліворуч.
+const VEH = {
+  scooter: { name: 'Скутер', ride: true, tag: 'scooter', m: 105, I: [16, 13, 5], cy: 0.42, hw: 0.30, len: 1.75, r: 0.24, travel: 0.07, acc: 5.5, vmax: 17, steer: 0.62, mu: 1.05, crash: 2.6, eject: 4.2, cam: 4.4,
+    wheels: [[0, 0.62], [0, -0.60]], seat: [0, 0.88, -0.27], lean: 0.16, feet: [0.10, 0.29, 0.20], grip: [0.27, 1.02, 0.24], steerAt: [0, 1.0, 0.27],
+    box: [[0, 0.52, -0.36, 0.13, 0.20, 0.40], [0, 0.32, 0.10, 0.14, 0.05, 0.34], [0, 0.62, 0.42, 0.17, 0.32, 0.05]], cap: [[-0.30, 1.0, 0.27, 0.30, 1.0, 0.27, 0.035], [0, 0.31, 0.62, 0, 0.31, 0.62, 0.20], [0, 0.31, -0.60, 0, 0.31, -0.60, 0.20]] },
+  suv: { name: 'Позашляховик', tag: 'truck', m: 1950, I: [3700, 4100, 1150], cy: 0.66, hw: 0.95, len: 4.5, r: 0.42, travel: 0.13, acc: 6.2, vmax: 22, steer: 0.58, mu: 1.05, crash: 5, eject: 11.5, cam: 7,
+    wheels: [[0.80, 1.38], [-0.80, 1.38], [0.80, -1.38], [-0.80, -1.38]], seat: [0.38, 0.98, 0.02], lean: -0.10, feet: [0.10, 0.62, 0.72], grip: [0.17, 1.30, 0.42], steerAt: [0.38, 1.27, 0.46],
+    box: [[0, 0.83, 0, 0.93, 0.32, 2.16], [0, 1.53, -0.62, 0.78, 0.40, 1.42]], cap: [[-0.72, 0.72, 2.08, 0.72, 0.72, 2.08, 0.17], [-0.72, 0.72, -2.08, 0.72, 0.72, -2.08, 0.17], [0.80, 0.8, -1.9, 0.80, 0.8, 1.9, 0.15], [-0.80, 0.8, -1.9, -0.80, 0.8, 1.9, 0.15]] },
+  pickup: { name: 'Пікап', tag: 'truck', m: 1750, I: [3500, 3800, 850], cy: 0.58, hw: 0.93, len: 4.85, r: 0.37, travel: 0.11, acc: 6, vmax: 21, steer: 0.55, mu: 1.0, crash: 5, eject: 11.5, cam: 7,
+    wheels: [[0.80, 1.5], [-0.80, 1.5], [0.80, -1.42], [-0.80, -1.42]], seat: [0.37, 0.80, -0.06], lean: -0.14, feet: [0.10, 0.52, 0.66], grip: [0.17, 1.14, 0.36], steerAt: [0.37, 1.11, 0.40],
+    box: [[0, 0.66, -0.25, 0.93, 0.27, 2.12], [0, 0.78, 1.72, 0.90, 0.24, 0.66], [0, 1.30, -0.04, 0.78, 0.38, 0.54], [0.87, 1.05, -1.5, 0.05, 0.18, 0.92], [-0.87, 1.05, -1.5, 0.05, 0.18, 0.92], [0, 1.05, -2.36, 0.90, 0.18, 0.05]], cap: [[-0.72, 0.66, 2.24, 0.72, 0.66, 2.24, 0.17], [-0.72, 0.66, -2.24, 0.72, 0.66, -2.24, 0.17], [0.79, 0.68, -2, 0.79, 0.68, 2, 0.15], [-0.79, 0.68, -2, -0.79, 0.68, 2, 0.15]] },
+  sport: { name: 'Спорткар', tag: 'truck', m: 1280, I: [2100, 2300, 480], cy: 0.42, hw: 0.94, len: 4.3, r: 0.33, travel: 0.06, acc: 11, vmax: 33, steer: 0.52, mu: 1.3, crash: 5, eject: 11, cam: 6.4,
+    wheels: [[0.82, 1.28], [-0.82, 1.28], [0.82, -1.24], [-0.82, -1.24]], seat: [0.36, 0.50, -0.42], lean: -0.26, feet: [0.10, 0.34, 0.44], grip: [0.16, 0.86, 0.04], steerAt: [0.36, 0.83, 0.10],
+    box: [[0, 0.46, 0, 0.92, 0.22, 2.04], [0, 0.80, -0.86, 0.72, 0.24, 0.08]], cap: [[-0.74, 0.46, 1.96, 0.74, 0.46, 1.96, 0.16], [-0.74, 0.50, -1.98, 0.74, 0.50, -1.98, 0.16], [0.80, 0.48, -1.8, 0.80, 0.48, 1.8, 0.14], [-0.80, 0.48, -1.8, -0.80, 0.48, 1.8, 0.14]] },
+};
+const NB8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const PARK = { pickup: [-13, 9.4, Math.PI], suv: [-10, 9.4, Math.PI], sport: [-7, 9.4, Math.PI], scooter: [-4.4, 9.2, Math.PI + 0.5] };
+class Vehicle {
+  constructor(w, kind, at = PARK[kind]) {
+    const c = this.c = VEH[kind], b = this.b = new Body(c.m, c.I); this.w = w; this.kind = kind; b.veh = this; b.tag = c.tag; b.moving = true; b.rad = c.ride ? 0.6 : 1.5; b.angDamp = 0.25; this.M = c.m;
+    for (const [x, y, z, hx, hy, hz] of c.box) b.add(BOX, { a: [x, y - c.cy, z], h: [hx, hy, hz], mu: 0.4 });
+    for (const [x, y, z, X, Y, Z, r] of c.cap) b.add(CAP, { a: [x, y - c.cy, z], b: [X, Y - c.cy, Z], r, mu: 0.35 });
+    this.wh = c.wheels.map(([x, z]) => ({ x, z, on: false, e: 0, spin: 0, n: [0, 1, 0], p: [0, 0, 0], slip: 0, steer: z > 0 })); this.base = c.wheels[0][1] - c.wheels[c.wheels.length - 1][1];
+    this.in = { th: 0, st: 0, hb: false }; this.hist = Array.from({ length: 6 }, () => [0, 0, 0]); this.home = at; w.addProp(b); this.put(at[0], at[1], at[2]);
   }
-  ram(h) { this.mode = 'ram'; this.target = h; this.t = 0; this.passed = 0; }
+  put(x, z, yaw, speed = 0, y = 0) { // поставити на колеса; водія висаджуємо
+    if (this.driver) this.driver.unride(); const b = this.b, v = [Math.sin(yaw) * speed, 0, Math.cos(yaw) * speed]; b.wake(); b.place([x, y + this.c.cy, z], qY(yaw)); set3(b.v, v); b.w.fill(0); for (const h of this.hist) set3(h, v);
+    this.hi = 0; this.steer = 0; this.speed = speed; this.air = 0; this.wet = 0; this.hitCd = 0.3; this.ai = null; this.braking = false; this.in.th = this.in.st = 0; this.in.hb = false; this.fwd = [Math.sin(yaw), 0, Math.cos(yaw)]; this.up = [0, 1, 0]; for (const q of this.wh) { q.on = true; q.e = q.slip = 0; }
+  }
+  local(p) { return add(this.b.p, qrot(this.b.q, V(p[0], p[1] - this.c.cy, p[2]))); } // точка опису -> світ
+  dist(p) { const l = qirot(this.b.q, sub(p, this.b.p)); return hyp(Math.max(0, Math.abs(l[0]) - this.c.hw), Math.max(0, Math.abs(l[2]) - this.c.len / 2), Math.max(0, Math.abs(l[1]) - 1.4)); }
+  ram(h) { if (this.driver) return; this.b.wake(); if (this.b.p[1] < WATER || this.up[1] < 0.6) this.flip(); this.ai = { h, t: 0, pass: 0, stuck: 0, back: 0 }; }
+  flip() { const b = this.b, f = qrot(b.q, V(0, 0, 1)), a = hyp(f[0], f[2]) > 0.2 ? Math.atan2(f[0], f[2]) : 0; if (b.p[1] < WATER) return this.put(...this.home); const g = this.w.groundAt(b.p[0], b.p[2], b.p[1] + 0.2, GRD); this.put(b.p[0], b.p[2], a, 0, (g.body === b ? b.p[1] - this.c.cy : Math.max(g.y, 0)) + 0.15); }
+  // сітка прохідності 1 м для автопілота: перешкоди роздуті на пів ширини машини
+  gridMap() {
+    const X = -32, Z = QUAY + 2, W = 90, H = 58, g = new Uint8Array(W * H), pad = this.c.hw + 0.35, mark = s => { if (s.ghost || s.lo[1] > 1.6 || s.hi[1] < 0.3) return; for (let z = Math.max(0, Math.ceil(s.lo[2] - pad - Z)); z <= Math.min(H - 1, s.hi[2] + pad - Z); z++) for (let x = Math.max(0, Math.ceil(s.lo[0] - pad - X)); x <= Math.min(W - 1, s.hi[0] + pad - X); x++) g[z * W + x] = 1; };
+    for (const s of this.w.statics) mark(s); for (const b of this.w.props) if (b !== this.b && (b.veh || !b.im || b.m > 100)) for (const s of b.shapes) mark(s); return { X, Z, W, H, g };
+  }
+  clear(m, tx, tz) { // пряма вільна (окрім місця, де машина вже стоїть)
+    const p = this.b.p, dx = tx - p[0], dz = tz - p[2], d = hyp(dx, dz), n = Math.ceil(d * 2); for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n); if (t * d < 1.5) continue; const x = Math.round(p[0] + dx * t - m.X), z = Math.round(p[2] + dz * t - m.Z); if (x >= 0 && z >= 0 && x < m.W && z < m.H && m.g[z * m.W + x]) return false; } return true;
+  }
+  route(m, tx, tz) { // хвиля від машини; якщо до цілі не доїхати — до найближчої досяжної клітинки
+    const { X, Z, W, H, g } = m, cx = clamp(Math.round(this.b.p[0] - X), 0, W - 1), cz = clamp(Math.round(this.b.p[2] - Z), 0, H - 1), from = new Int32Array(W * H).fill(-1), s0 = cz * W + cx, q = [s0]; from[s0] = s0; let best = s0, bd = 1e9;
+    for (let i = 0; i < q.length; i++) { const k = q[i], x = k % W, z = (k - x) / W, d = hyp(x + X - tx, z + Z - tz); if (d < bd) { bd = d; best = k; if (d < 0.8) break; }
+      for (const [a, c] of NB8) { const u = x + a, v = z + c, n = v * W + u; if (u < 0 || v < 0 || u >= W || v >= H || from[n] >= 0 || (g[n] && hyp(u - cx, v - cz) > 2)) continue; if (a && c && (g[z * W + u] || g[v * W + x])) continue; from[n] = k; q.push(n); } }
+    const out = []; for (let k = best; ; k = from[k]) { const x = k % W; out.unshift([x + X, (k - x) / W + Z]); if (k === s0) break; } return out;
+  }
+  pilot(dt) { // автопілот «наїзд»: до цілі напряму, навколо стін — через вузлові точки
+    const A = this.ai, I = this.in, b = this.b, c = A.h.com, fx = this.fwd[0], fz = this.fwd[2], dx = c[0] - b.p[0], dz = c[2] - b.p[2], d = hyp(dx, dz), ah = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx); A.t += dt; let tx = c[0], tz = clamp(c[2], QUAY + 2.6, 60), want = 13;
+    if (!A.map || (A.re -= dt) <= 0) { A.re = 1.2; A.map ||= this.gridMap(); A.path = this.route(A.map, tx, tz); }
+    if (!this.clear(A.map, tx, tz)) { want = 7; for (let i = A.path.length - 1; i >= 0; i--) if (this.clear(A.map, ...A.path[i]) || i === 0) { [tx, tz] = A.path[i]; break; } }
+    if (d < 3 || (ah < 0 && d < 7 && lat < 3)) A.pass += A.back > 0 ? 0 : ah > 0 ? dt * 0.35 : dt; if (A.pass > 0.5 && A.h.state === 'stand' && (A.miss = (A.miss || 0) + 1) < 4) { A.pass = 0; A.back = 1.6; } // промахнувся — здає назад і заходить знову
+    if (A.pass > 0.5 || A.t > 30) { this.ai = null; I.th = I.st = 0; return; }
+    let da = wrapPi(Math.atan2(tx - b.p[0], tz - b.p[2]) - Math.atan2(fx, fz)); if (Math.abs(da) > 1) want = Math.min(want, 5); const nz = b.p[2] + fz * (2.6 + this.speed * 0.55); if (nz < QUAY + 1 && fz < 0) want = Math.min(want, 1);
+    A.stuck = Math.abs(this.speed) < 0.4 && A.t > 1 ? A.stuck + dt : 0; if (A.stuck > 0.7) { A.back = 1.5; A.stuck = 0; } if ((A.back -= dt) > 0) { want = -4; da = -da; }
+    I.th = clamp((want - this.speed) * 0.7, -1, 1); I.st = clamp(da * 2.6, -1, 1); I.hb = false;
+  }
   update(dt) {
-    this.t += dt; const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), W = LEVEL.waypoints; let tx, tz, want = 5.5;
-    if (this.mode === 'ram') { const c = this.target.com, d = hyp(c[0] - this.x, c[2] - this.z), r = this.w.ray(V(this.x, 0.9, this.z), norm(V(c[0] - this.x, 0, c[2] - this.z)), Math.max(0.5, d - 1), { staticOnly: true }); const cz = clamp(c[2], QUAY + 2.6, 10); tx = c[0]; tz = cz; if (r && this.t > 0.1) { tx = W[this.wp][0]; tz = W[this.wp][1]; want = 6; } else want = 12; const ah = (c[0] - this.x) * fx + (c[2] - this.z) * fz; if (d < 3.2 || ah < 0 && d < 8) this.passed += dt; if (this.passed > 0.55 || this.t > 14) { this.mode = 'patrol'; this.wp = this.nearest(); } } else { tx = W[this.wp][0]; tz = W[this.wp][1]; if (hyp(tx - this.x, tz - this.z) < 4) this.wp = (this.wp + 1) % W.length; }
-    // гальма: людина або стіна попереду
-    let gap = 99; if (this.mode === 'patrol') for (const h of this.w.humans) { const dx = h.com[0] - this.x, dz = h.com[2] - this.z, a = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (a > 0 && a < 9 && l < 1.5) gap = Math.min(gap, a - 3.2); }
-    const r = this.w.ray(V(this.x + fx * 2.5, 0.8, this.z + fz * 2.5), V(fx, 0, fz), 7, { staticOnly: true }); if (r) gap = Math.min(gap, r.t - 1.2);
-    const qx = this.x + fx * (3 + this.speed * 0.4), qz = this.z + fz * (3 + this.speed * 0.4); if (qz < QUAY + 1.4) gap = Math.min(gap, 0.5); void qx;
-    if (gap < 8) want = Math.min(want, Math.max(0, gap) * 1.3); if (this.stuck > 1.6) want = -3;
-    this.stuck = this.speed < 0.3 && (r || qz < QUAY + 1.4) ? (this.stuck || 0) + dt : this.stuck > 1.6 && this.stuck < 3.4 ? this.stuck + dt : 0;
-    const acc = want > this.speed ? 5 : -11, v0 = this.speed; this.speed += clamp(want - this.speed, -11 * dt, 5 * dt); this.braking = want < v0 - 0.4; void acc;
-    let da = wrapPi(Math.atan2(tx - this.x, tz - this.z) - this.yaw); if (want < 0) da = -da; this.steer += (clamp(da * 1.4, -0.6, 0.6) - this.steer) * damp(7, dt);
-    const yr = this.speed * Math.tan(this.steer) / 2.9; this.yaw += yr * dt; this.x += Math.sin(this.yaw) * this.speed * dt; this.z += Math.cos(this.yaw) * this.speed * dt; this.spin += this.speed * dt / 0.37;
-    this.pitch += (clamp((this.speed - v0) / dt * 0.0045, -0.05, 0.035) - this.pitch) * damp(6, dt); this.roll += (clamp(yr * this.speed * 0.012, -0.06, 0.06) - this.roll) * damp(5, dt);
-    const b = this.b; b.p[1] = 0; b.v[0] = (this.x - b.p[0]) / dt; b.v[1] = 0; b.v[2] = (this.z - b.p[2]) / dt; const cur = b.q, tq = qY(this.yaw), e = qlog(qmul(tq, qconj(cur))); b.w[0] = e[0] / dt; b.w[1] = e[1] / dt; b.w[2] = e[2] / dt;
+    const b = this.b, c = this.c, w = this.w, I = this.in, D = this.driver, h0 = this.hist[this.hi]; if (this.ai) this.pilot(dt);
+    if (b.p[1] < WATER + 0.2) { this.wet += dt; this.ai = null; if (!D && (this.wet > 5 || b.p[1] < -12)) return this.put(...this.home); } else this.wet = 0;
+    // різка зміна швидкості за ~50 мс — зіткнення; приземлення рахується вдвічі м'якше
+    const dv = hyp(b.v[0] - h0[0], (b.v[1] - h0[1]) * 0.5, b.v[2] - h0[2]), was = h0.slice(); set3(h0, b.v); this.hi = (this.hi + 1) % this.hist.length; this.hitCd -= dt;
+    if (dv > c.crash && this.hitCd <= 0) { this.hitCd = 0.45; w.emit({ k: 'crash', v: this, dv, p: b.p.slice() }); if (D) D.b[CHEST].imp += dv * 20; if (D && !D.ride.out && (dv > c.eject || (c.ride && this.up[1] < 0.5))) D.eject(was, dv); }
+    const q = b.q, f = set3(this.fwd, qrot(q, V(0, 0, 1))), l = qrot(q, V(1, 0, 0)).slice(), u = set3(this.up, qrot(q, V(0, 1, 0))), fs = this.speed = dot(b.v, f); b.calm = len(b.v) < 2.5;
+    if (D || this.ai) b.wake(); if (b.asleep) return; if (D && c.ride && u[1] < 0.35 && !D.ride.out) D.eject(b.v.slice(), 3);
+    const M = this.M = c.m + (D ? D.mass : 0), n = this.wh.length, th = D || this.ai ? I.th : 0, manned = !!(D || this.ai), brk = manned ? (th > 0 && fs < -0.6) || (th < 0 && fs > 0.6) : true, vm = fs * th < 0 ? 99 : th < 0 ? c.vmax * 0.3 : c.vmax, drive = brk || !manned ? 0 : th * c.acc * M * Math.max(0, 1 - Math.abs(fs) / vm); this.braking = brk && Math.abs(fs) > 0.3;
+    const sm = Math.min(c.steer, Math.atan(this.base * 8.8 * c.mu / Math.max(1, fs * fs)) + 0.02) * (I.hb ? 1.6 : 1); this.steer += (clamp(I.st, -1, 1) * sm - this.steer) * damp(9, dt);
+    const Fs = M * w.g / n, k = Fs / c.travel, kd = 0.9 * Math.sqrt(k * M / n), top = 0.34, reach = c.r + top + c.travel * 1.3; let on = 0; for (const s of this.wh) if (s.on) on++; const drv = Math.max(1, on); let now = 0;
+    for (const s of this.wh) {
+      const o = this.local([s.x, c.r + top, s.z]).slice(), R = w.ray(o, mul(u, -1), reach, { noHuman: true, skipB: b }); s.on = !!R; if (!R || R.n[1] < 0.3) { s.on = false; s.slip = 0; s.e = lerp(s.e, -c.travel, damp(12, dt)); s.spin += (fs + (manned ? th * 6 : 0)) * dt / c.r; continue; }
+      now++; const e = c.r + top - R.t + (Math.abs(fs) > 0.3 && this.crush(R.p, Fs, dt) ? 0.07 : 0), G = R.body, P = R.p, N = R.n; s.e = clamp(e, -c.travel * 1.3, c.r * 0.6); set3(s.p, P); set3(s.n, N);
+      const v = sub(b.velAt(P), G.velAt(P)).slice(), vn = dot(v, N), Fn = clamp(Fs + k * e + (e > c.travel ? (e - c.travel) * k * 3 : 0) - kd * vn, 0, Fs * 6);
+      const a = s.steer ? this.steer : 0, hd = add(mul(f, Math.cos(a)), mul(l, Math.sin(a))), tf = norm(mad(hd, N, -dot(hd, N))).slice(), ts = cross(N, tf).slice(), vl = dot(v, ts), vf = dot(v, tf), sh = M / n * 0.45 / dt, lock = I.hb && manned && !s.steer;
+      let Fx = brk || lock ? clamp(-vf * sh, -9.5 * M / n, 9.5 * M / n) : drive / drv - vf * M / n * 0.03, Fy = -vl * sh; const cap = Fn * c.mu * Math.min(1, R.s.mu / 0.7) * (lock ? 0.55 : 1), F = hyp(Fx, Fy); if (F > cap) { Fx *= cap / F; Fy *= cap / F; } s.slip = Math.abs(vl) > 2 || (lock && Math.abs(vf) > 3) ? 1 : 0;
+      b.force(mul(N, Fn), P); b.force(add(mul(tf, Fx), mul(ts, Fy)), mad(P, u, c.cy * (c.ride ? 0.95 : 0.6))); if (G.im && G !== b) { G.force(mul(N, -Fn), P); G.force(add(mul(tf, -Fx), mul(ts, -Fy)), P); } if (!lock) s.spin += vf * dt / c.r;
+    }
+    this.air = now ? 0 : this.air + dt;
+    if (c.ride) this.balance(dt, now, l); else if (!now) for (let i = 0; i < 3; i++) b.t[i] -= b.w[i] * c.I[2] * 0.5; // у польоті трохи гасимо обертання
   }
-  nearest() { let b = 0, d = 1e9; LEVEL.waypoints.forEach((p, i) => { const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), dx = p[0] - this.x, dz = p[1] - this.z, l = hyp(dx, dz) - (dx * fx + dz * fz) * 0.6; if (l < d) { d = l; b = i; } }); return b; }
+  crush(P, F, dt) { // колесо переїжджає того, хто лежить: уся вага на одну кістку
+    let any = false; const f = this.fwd; for (const h of this.w.humans) { if (h.ride || Math.abs(h.com[0] - P[0]) + Math.abs(h.com[2] - P[2]) > 2.4) continue; for (const b of h.b) { const s = b.shapes[0]; for (const t of [0, 0.5, 1]) { const q = s.type === CAP ? mix3(s.a, s.b, t) : s.a, x = q[0] - P[0], z = q[2] - P[2], a = x * f[0] + z * f[2], l = x * f[2] - z * f[0], y = q[1] - P[1]; if (Math.abs(a) < 0.17 + s.r * 0.5 && Math.abs(l) < (this.c.ride ? 0.05 : 0.13) + s.r * 0.5 && y > -0.1 && y < 0.24) { b.imp += F * dt * 2.6; any = true; break; } } } } return any;
+  }
+  balance(dt, now, l) { // скутер: водій тримає його нахилом у поворот, порожній стоїть на підніжці, поки не штовхнуть
+    const b = this.b, f = this.fwd, u = this.up, D = this.driver, sp = this.speed, yr = dot(b.w, UP), lean = D && now ? clamp(Math.atan(sp * yr / 9.81), -0.75, 0.75) : 0, il = 1 / (hyp(f[0], f[2]) || 1), left = V(f[2] * il, 0, -f[0] * il), ud = add(mul(UP, Math.cos(lean)), mul(left, Math.sin(lean)));
+    if (!D && (u[1] < 0.8 || (now && Math.abs(sp) > 2.5))) return; const err = dot(cross(u, ud), f), I = D ? 75 : 30, wr = dot(b.w, f), T = clamp((err * 150 - wr * 20) * I, D ? -2600 : -170, D ? 2600 : 170); for (let i = 0; i < 3; i++) b.t[i] += f[i] * T;
+    if (D && !now && this.air > 0.05) { const v = b.v, s = len(v), e = s > 2 ? dot(cross(f, mul(V(v[0], v[1] * 0.6 + 0.4, v[2]), 1 / s)), l) : 0, p = clamp((e * 60 - dot(b.w, l) * 14) * 40, -900, 900); for (let i = 0; i < 3; i++) b.t[i] += l[i] * p; } // у стрибку вирівнює ніс уздовж траєкторії
+  }
 }
 
 // ---- перехожі: гуляють, озираються, тікають після удару
 class Walker {
   constructor(h) { this.h = h; this.t = Math.random() * 2; this.goal = null; this.fear = 0; h.onShoved = by => { this.fear = 4; this.from = by; }; h.onGrabbed = () => { this.goal = null; this.t = Math.max(this.t, 1.2); }; }
-  update(dt, player, truck) {
+  update(dt, player, vehs) {
     const h = this.h; this.t -= dt; this.fear = Math.max(0, this.fear - dt); const c = h.com; if (h.state !== 'stand') { h.want[0] = h.want[1] = 0; if (h.calm < 0.2) this.fear = 3; return; }
     const pd = hyp(player.com[0] - c[0], player.com[2] - c[2]); h.look = pd < 4.5 && player !== h ? player.b[HEAD].p : null; h.face = null;
     if (this.t <= 0) { this.t = 3 + Math.random() * 5; this.goal = Math.random() < 0.4 ? null : [-13 + Math.random() * 27, QUAY + 4 + Math.random() * 22]; }
     let wx = 0, wz = 0, sp = 1.35;
     if (this.fear > 0 && player) { wx = c[0] - player.com[0]; wz = c[2] - player.com[2]; sp = 4.2; } else if (this.goal) { wx = this.goal[0] - c[0]; wz = this.goal[1] - c[2]; if (hyp(wx, wz) < 0.7) { this.goal = null; wx = wz = 0; } } else if (pd < 2.6) h.face = Math.atan2(player.com[0] - c[0], player.com[2] - c[2]);
-    const tx = c[0] - truck.x, tz = c[2] - truck.z, td = hyp(tx, tz), vf = tx * Math.sin(truck.yaw) + tz * Math.cos(truck.yaw); if (td < 7 && vf > 0 && truck.speed > 2) { const s = Math.sign(tx * Math.cos(truck.yaw) - tz * Math.sin(truck.yaw)) || 1; wx = Math.cos(truck.yaw) * s; wz = -Math.sin(truck.yaw) * s; sp = 3.8; }
+    for (const k of vehs) { const v = k.b.v, vl = hyp(v[0], v[2]); if (vl < 2) continue; const ux = v[0] / vl, uz = v[2] / vl, tx = c[0] - k.b.p[0], tz = c[2] - k.b.p[2], al = tx * ux + tz * uz, lt = tx * uz - tz * ux; if (al > 0 && al < 3 + vl * 0.7 && Math.abs(lt) < 2.6) { const s = Math.sign(lt) || 1; wx = uz * s; wz = -ux * s; sp = 3.8; } } // з дороги!
     const l = hyp(wx, wz);
     if (l > 0.05) { // обхід перешкод трьома променями
       wx /= l; wz /= l; const o = V(c[0], h.gy + 0.55, c[2]), tr = a => { const x = wx * Math.cos(a) + wz * Math.sin(a), z = wz * Math.cos(a) - wx * Math.sin(a), r = h.w.ray(o, V(x, 0, z), 1.6, { skip: h }); const edge = c[2] + z * 1.6 < QUAY + 1.2; return { x, z, d: edge ? 0.2 : r ? r.t : 1.7 }; };
@@ -1666,7 +1803,89 @@ class Walker {
 function waterForces(h, dt) {
   let wet = 0; for (const b of h.b) { const d = clamp((WATER + 0.1 - b.p[1]) / 0.3, 0, 1); if (!d) continue; wet += d; b.f[1] += b.m * 9.81 * d * 1.12; b.gdrag = 3.5 * d; } h.wet = wet > 2 ? (h.wet || 0) + dt : 0; if (h.wet) { h.calm = Math.min(h.calm, 0.4); if (h.state !== 'fall') h.go('fall'); h.sub = 'у воді'; } return h.wet;
 }
-function waterProps(w, dt) { for (let i = w.props.length - 1; i >= 0; i--) { const b = w.props[i]; if (!b.im) continue; const d = clamp((WATER + 0.15 - b.p[1]) / 0.4, 0, 1); if (b.asleep) continue; b.gdrag = Math.max(b.drag || 0, 2.5 * d); if (d) { b.f[1] += b.m * 9.81 * d * 1.25; b.w[0] *= 1 - 2 * dt; b.w[2] *= 1 - 2 * dt; } if (b.p[1] < -20) { b.v.fill(0); b.place([0, 6, 0]); } } }
+function waterProps(w, dt) { for (let i = w.props.length - 1; i >= 0; i--) { const b = w.props[i]; if (!b.im) continue; const d = clamp((WATER + 0.15 - b.p[1]) / 0.4, 0, 1); if (b.asleep) continue; b.gdrag = Math.max(b.drag || 0, 2.5 * d); if (d) { b.f[1] += b.m * 9.81 * d * (b.veh ? 0.85 : 1.25); b.w[0] *= 1 - 2 * dt; b.w[2] *= 1 - 2 * dt; } if (b.p[1] < -20) { b.v.fill(0); b.place([0, 6, 0]); } } }
+
+// ---- режисер: помічає видовищну мить (за змоги — ще до удару), сповільнює час і сам обирає кадр.
+// Кадр — найкращий із ~90 ракурсів: чи видно героїв зараз і за мить, чи не стоїть камера на шляху, звідки світло,
+// чи не перескочили через лінію дії та чи не повторюємось.
+// slow — швидкість часу, dur — реальні секунди, fol — наскільки камера їде слідом (0 = штатив), ang — бажані кути до напрямку руху, el — бажана висота
+const SHOTS = {
+  eject: { pri: 4, slow: 0.16, dur: 1.9, fol: 0.65, ang: [1.0, 1.7], el: 0.12 }, hit: { pri: 3, slow: 0.16, dur: 1.6, fol: 0.55, ang: [1.2, 1.8], el: 0.14 }, crash: { pri: 3, slow: 0.17, dur: 1.6, fol: 0.35, ang: [0.9, 1.6], el: 0.2 }, boom: { pri: 3, slow: 0.2, dur: 1.7, fol: 0.4, ang: [0.9, 1.6, 2.3], el: 0.3 },
+  jump: { pri: 2, slow: 0.28, dur: 1.4, fol: 0.45, ang: [0.7, 1.4], el: 0.08 }, fall: { pri: 2, slow: 0.3, dur: 1.3, fol: 0.55, ang: [0.8, 1.6], el: 0.1 }, death: { pri: 2, slow: 0.22, dur: 1.6, fol: 0.4, ang: [0.6, 1.5], el: 0.2 }, smash: { pri: 1, slow: 0.25, dur: 1.2, fol: 0.5, ang: [1.0, 1.7], el: 0.15 },
+};
+class Director {
+  constructor(w, me, vehs) { this.w = w; this.me = me; this.vehs = vehs; this.on = true; this.cur = null; this.cd = 1; this.ts = 1; this.pos = [0, 0, 0]; this.at = [0, 0, 0]; this.fov = 40; this.shake = 0; this.sun = [0.5, 0.5]; this.last = null; this.tick = 0; this.shots = 0; this.F = [0, 0, 0]; this.R = 1; this.anc = [0, 0, 0]; this.off = [0, 0, 1]; this.lk = [0, 0, 0]; }
+  cancel() { this.cur = null; this.cd = Math.max(this.cd, 1.5); }
+  human(h) { return { b: h.b[PELVIS], r: 0.95, h }; }
+  car(v) { return { b: v.b, r: v.c.ride ? 1.0 : 2.1, v }; }
+  busy(p) { return p.v ? (p.v.air > 0 && len(p.b.v) > 2) || len(p.b.v) > 5 : p.h.state === 'fall' && (p.h.grounded < 0.1 || len(p.b.v) > 2.5); }
+  fire(k, subj, o = {}) {
+    const K = SHOTS[k], C = this.cur; if (!this.on || !subj.length) return false; const p = subj[0].b.p, m = this.me.com; if (hyp(p[0] - m[0], p[2] - m[2]) > 24) return false;
+    if (C) { // триває кадр: пов'язану подію вплітаємо в нього, чужу пропускаємо
+      const same = subj.some(s => C.subj.some(q => q.b === s.b)); if (!same || C.k === k && C.t < 0.4) return false; if (K.pri < C.pri) { C.end = Math.min(5, Math.max(C.end, C.t + 0.7)); return true; }
+      const S = [...subj]; for (const q of C.subj) if (!S.some(s => s.b === q.b) && S.length < 4) S.push(q); const re = S[0].b !== C.subj[0].b && C.age > 0.8; C.subj = S; C.k = k; C.K = K; C.pri = K.pri; C.end = Math.min(5.5, C.t + K.dur); if (re) C.age = -1; if (o.shake) this.shake = Math.max(this.shake, o.shake); return true;
+    }
+    if (this.cd > (K.pri >= 3 ? 1.6 : 0)) return false; this.cur = { k, K, pri: K.pri, subj, t: 0, end: K.dur, age: -1, cuts: 0, blind: 0 }; if (o.shake) this.shake = o.shake; this.shots++; return true;
+  }
+  scan() { // щотіку, після world.step
+    const w = this.w, E = w.events, me = this.me; this.tick++; if (!this.on) { E.length = 0; return; }
+    for (const e of E) {
+      if (e.k === 'crash') { const D = e.v.driver, S = [this.car(e.v)]; if (D) S.push(this.human(D)); if (e.dv > (e.v.c.ride ? 3.4 : 5.5)) this.fire('crash', S, { shake: Math.min(0.12, e.dv * 0.009) }); }
+      if (e.k === 'eject') this.fire('eject', [this.human(e.h), this.car(e.v)]);
+      if (e.k === 'boom') { const H = e.hit.filter(q => q[1] > 0.12).sort((a, b) => b[1] + (b[0] === me) - a[1] - (a[0] === me)).slice(0, 2).map(q => this.human(q[0])), S = [...H, ...e.cars.map(v => this.car(v))]; this.fire('boom', S.slice(0, 3), { shake: 0.14 }); }
+      if (e.k === 'death') this.fire('death', [this.human(e.h)]);
+      if (e.k === 'smash' && (e.h === me || e.dv > 5)) this.fire('smash', [this.human(e.h)], { shake: 0.04 });
+    } E.length = 0;
+    for (const c of w.hits) { const v = c.A.veh || c.B.veh, h = c.A.human || c.B.human; if (v && h && c.vn0 < -4.5 && v.driver !== h && !h.ride) { this.fire('hit', [this.human(h), this.car(v)], { shake: 0.05 }); break; } }
+    for (const v of this.vehs) {
+      const s = len(v.b.v); if (s < 5) continue; const d = mul(v.b.v, 1 / s).slice(), half = v.c.len / 2;
+      for (const h of w.humans) { if (h.ride) continue; const e = sub(h.com, v.b.p), al = dot(e, d) - half, lt = Math.abs(e[0] * d[2] - e[2] * d[0]); if (al > 0 && al < s * 0.14 && lt < v.c.hw + 0.15 && Math.abs(e[1]) < 1.3) this.fire('hit', [this.human(h), this.car(v)]); } // ще мить — і вдарить
+      if (v.air > 0.12 && s > 6) { const g = w.groundAt(v.b.p[0] + v.b.v[0] * 0.4, v.b.p[2] + v.b.v[2] * 0.4, v.b.p[1], GRD).y, y = Math.max(0, v.b.p[1] - v.c.cy - Math.max(g, WATER)), vy = v.b.v[1]; if ((vy + Math.sqrt(vy * vy + 19.6 * y)) / 9.81 > 0.42) this.fire('jump', v.driver ? [this.car(v), this.human(v.driver)] : [this.car(v)]); }
+      if (this.tick % 5 === 0 && s > 9 && !v.air) { const r = w.ray(add(v.b.p, V(0, 0.15, 0)), d, half + s * 0.13, { staticOnly: true }); if (r && Math.abs(r.n[1]) < 0.3 && dot(r.n, d) < -0.6) this.fire('crash', v.driver ? [this.car(v), this.human(v.driver)] : [this.car(v)]); }
+    }
+    for (const h of w.humans) if (h.state === 'fall' && h.vel[1] < -1.5 && !h.wet && h.com[1] - Math.max(h.gy, WATER) > 2.1) this.fire('fall', [this.human(h)]);
+  }
+  measure() { // фокус і радіус дії: головний герой важить більше, далекі випадають із кадру
+    const S = this.cur.subj, a = S[0], F = this.F, V0 = a.b.v; set3(F, a.b.p); let W = 1; for (let i = 1; i < S.length; i++) { const s = S[i], d = len(sub(s.b.p, a.b.p)); s.w = (a.h && s.v && !s.v.c.ride ? 0.25 : 0.55) * (1 - smooth(2.2, 5, d)); W += s.w; for (let k = 0; k < 3; k++) F[k] += (s.b.p[k] - a.b.p[k]) * s.w; }
+    if (W > 1) for (let k = 0; k < 3; k++) F[k] = a.b.p[k] + (F[k] - a.b.p[k]) / W; let R = a.r + len(sub(a.b.p, F)); for (let i = 1; i < S.length; i++) if (S[i].w > 0.08) R = Math.max(R, lerp(a.r, len(sub(S[i].b.p, F)) + S[i].r, Math.min(1, S[i].w * 3))); this.want = clamp(R, 0.9, a.h && S.length > 1 ? 2.0 : 4.2); return V0;
+  }
+  sees(from, to, skip) { const d = sub(to, from), l = len(d); if (l < 0.2) return 1; const r = this.w.ray(from, mul(d, 1 / l), l, { noHuman: true, skipBs: skip }); return !r ? 1 : r.body === this.w.ground ? 0 : 0.25; }
+  pick(asp, eye) {
+    const C = this.cur, K = C.K, w = this.w, v = this.measure().slice(), F = this.F.slice(), sp = hyp(v[0], v[2]); this.R = this.want; const R = this.R, base = sp > 1 ? Math.atan2(v[0], v[2]) : Math.atan2(eye[0] - F[0], eye[2] - F[2]), skip = C.subj.map(s => s.b), pr = C.subj[0], own = pr.h && pr.h.ride ? [pr.h.ride.v.b] : pr.h && pr.h.ghostV ? [pr.h.ghostV.b] : [pr.b], lead = 0.3 * (1 - K.fol);
+    const A = add(F, V(v[0] * lead, clamp(v[1] * lead, -1, 0.6), v[2] * lead)).slice(), P1 = add(F, V(v[0] * 0.35, clamp(v[1] * 0.35 - 0.3, -1.5, 1), v[2] * 0.35)).slice(), D0 = R / Math.tan(0.33) / Math.min(1, asp), se = Math.sign((eye[0] - F[0]) * v[2] - (eye[2] - F[2]) * v[0]) || 1, near = w.props.filter(p => p.rad && !skip.includes(p) && (p.veh || p.im === 0)); { const g = w.groundAt(P1[0], P1[2], F[1] + 1, GRD).y; P1[1] = Math.max(P1[1], g + 0.4); }
+    let best = null; for (let i = 0; i < 16; i++) for (const el of [0.06, 0.26, 0.62]) for (const dk of [0.85, 1.3]) {
+      const az = base + i * Math.PI / 8 + (Math.random() - 0.5) * 0.2, rel = Math.abs(wrapPi(az - base)), D = clamp(D0 * dk, 2.2, 15), o = [Math.sin(az) * Math.cos(el) * D, Math.sin(el) * D, Math.cos(az) * Math.cos(el) * D], p = add(A, o).slice(), g = w.groundAt(p[0], p[2], p[1] + 1.2, GRD).y; p[1] = Math.max(p[1], Math.max(g, WATER) + 0.22); o[1] = p[1] - A[1];
+      const e = sub(p, F), el_ = len(e), wall = w.ray(F, mul(e, 1 / el_), el_ + 0.25, { staticOnly: true }); if (wall) continue; // між героєм і камерою (чи в самій камері) стіна
+      let s = 1.1 * this.sees(p, pr.b.p, own) + 0.9 * this.sees(p, P1, own) + 0.5 * this.sees(p, add(pr.b.p, V(0, 0.45, 0)), own); for (let k = 1; k < C.subj.length; k++) s += 0.25 * this.sees(p, C.subj[k].b.p, skip);
+      let an = 0; for (const a of K.ang) an = Math.max(an, Math.exp(-(((rel - a) / 0.55) ** 2))); s += 0.8 * an - 0.9 * Math.abs(el - K.el); if (sp > 4 && rel < 0.4) s -= 1; // не під колеса
+      s += 0.22 * (Math.sin(az) * this.sun[0] + Math.cos(az) * this.sun[1]) + (sp > 1 && Math.sign(Math.sin(az - base) * -1) === se ? 0.18 : 0) - (dk > 1 ? 0.08 : 0) + Math.random() * 0.15; if (this.last && Math.abs(this.last[0] - rel) < 0.5 && this.last[1] === el) s -= 0.4;
+      for (const h of w.humans) { if (h.ride || C.subj.some(q => q.h === h)) continue; const g = sub(h.com, p), u = sub(pr.b.p, p), t = clamp(dot(g, u) / dot(u, u), 0, 1); if (t < 0.93 && len(sub(g, mul(u, t))) < 0.35 + 0.6 * (1 - t)) s -= 0.9; } // перехожий перед об'єктивом
+      for (const q of near) { const t = 0.4, dd = hyp(q.p[0] + q.v[0] * t - p[0], q.p[1] - p[1], q.p[2] + q.v[2] * t - p[2]); if (dd < q.rad + 1.3) s -= 1.2; }
+      if (!best || s > best.s) best = { s, p, o, rel, el, sg: Math.sin(az - base) < 0 ? -1 : 1 };
+    }
+    if (!best) return false; this.last = [best.rel, best.el]; set3(this.anc, A); set3(this.off, best.o); set3(this.pos, best.p); set3(this.lk, F); this.sg = best.sg; C.age = 0; C.cuts++; C.blind = 0; this.snap = true; return true;
+  }
+  hidden(p) { // головного героя затулила машина або перехожий
+    const C = this.cur, a = C.subj[0], to = a.b.p, u = sub(to, p).slice(), uu = dot(u, u), own = a.h && a.h.ride ? [a.h.ride.v.b] : [a.b]; for (const h of this.w.humans) { if (h.ride || C.subj.some(q => q.h === h)) continue; const g = sub(h.com, p), t = clamp(dot(g, u) / uu, 0, 1); if (t < 0.93 && len(sub(g, mul(u, t))) < 0.3 + 0.5 * (1 - t)) return true; }
+    return this.sees(p, to, own) < 1 && this.sees(p, add(to, V(0, 0.45, 0)), own) < 1;
+  }
+  frame(dt, asp, eye, camOk) { // реальний час; true — камеру веде режисер
+    const C = this.cur; this.shake *= Math.exp(-dt * 3.2); this.cd = Math.max(0, this.cd - dt); let goal = 1;
+    if (C) {
+      C.t += dt; const p = C.subj[0]; if (this.busy(p) && C.t > C.end - 0.3) C.end = Math.min(C.pri > 1 ? 4.6 : 2.5, C.end + dt); goal = lerp(C.K.slow, 0.5, smooth(C.end * 0.7, C.end, C.t));
+      if (C.t > C.end) { this.cur = null; this.cd = 4; }
+    }
+    this.ts += (goal - this.ts) * (1 - Math.exp(-dt * (goal < this.ts ? 22 : 4))); if (goal === 1 && this.ts > 0.985) this.ts = 1;
+    if (!this.cur || !camOk) { if (C) C.age = -1; return false; } if (C.age < 0 && (C.cuts > 3 || !this.pick(asp, eye))) return C.cuts > 0;
+    C.age += dt; const v = this.measure(), g = dt * this.ts, K = C.K, F = this.F; this.R += (this.want - this.R) * (1 - Math.exp(-dt * 3));
+    // операторський візок: їде за дією з часткою fol, повільно обходить героя й трохи наближається
+    for (let k = 0; k < 3; k++) this.anc[k] += v[k] * g * K.fol * (k === 1 ? 0.6 : 1); const e = sub(F, this.anc), el = len(e), mx = 2.2 + this.R; if (el > mx) for (let k = 0; k < 3; k++) this.anc[k] += e[k] * (1 - mx / el) * (1 - Math.exp(-dt * 6));
+    const a = this.sg * 0.10 * dt, x = this.off[0], z = this.off[2]; this.off[0] = (x * Math.cos(a) + z * Math.sin(a)) * (1 - 0.03 * dt); this.off[2] = (z * Math.cos(a) - x * Math.sin(a)) * (1 - 0.03 * dt); const P = set3(this.pos, add(this.anc, this.off)); P[1] = Math.max(P[1], Math.max(this.w.groundAt(P[0], P[2], P[1] + 1, GRD).y, WATER) + 0.2);
+    const sv = hyp(v[0], v[1], v[2]), ld = Math.min(0.28 * this.R, sv * 0.06), T = sv > 0.5 ? mad(F, v, ld / sv) : F, kl = 1 - Math.exp(-dt * 11); for (let k = 0; k < 3; k++) this.lk[k] += (T[k] - this.lk[k]) * kl;
+    const d = sub(P, this.lk), D = len(d), r = this.w.ray(this.lk, mul(d, 1 / D), D + 0.2, { staticOnly: true }); if (r) { const t = Math.max(0.6, r.t - 0.25); if (t < D) set3(P, mad(this.lk, d, t / D)); } if (r || this.hidden(P)) { C.blind += dt; if (C.blind > 0.22 && C.cuts < 4 && C.end - C.t > 0.5) C.age = -1; } else C.blind = 0;
+    const Dn = Math.max(0.5, len(sub(P, this.lk))); let fv = 2 * Math.atan(this.R * 1.12 / Dn); if (asp < 1) fv = 2 * Math.atan(Math.tan(fv / 2) / asp); fv = clamp(fv * 57.3, 20, 72); this.fov = this.snap ? fv : this.fov + (fv - this.fov) * (1 - Math.exp(-dt * 4)); this.snap = false; for (let k = 0; k < 3; k++) this.at[k] = this.lk[k] + Math.sin(C.t * (47 + k * 13)) * this.shake; return true;
+  }
+}
 
 // ============================================================================
 //  5. СКІН СТІКМАНА
@@ -1849,25 +2068,50 @@ class Effects {
   update(dt, humans, vh) {
     let burn = null; for (const h of humans) if (h.nm.fire) { burn = h; for (let k = 0; k < 3; k++) { const b = h.b[Math.random() * NB | 0], s = b.shapes[0], t = Math.random(), a = s.type === CAP ? mix3(s.a, s.b, t) : s.a; this.emit([a[0] + (Math.random() - 0.5) * 0.12, a[1], a[2] + (Math.random() - 0.5) * 0.12], [b.v[0] * 0.3, 1.0 + Math.random(), b.v[2] * 0.3], 0.35 + Math.random() * 0.35, 0.16 + Math.random() * 0.14, Math.random() < 0.15 ? 1 : 0); } }
     this.flash *= Math.exp(-dt * 7); if (burn && this.flash < 8) { set3(this._ || (this._ = [0, 0, 0]), burn.com); this.light.position.set(...this._); this.light.intensity = 7 + Math.random() * 3; } else this.light.intensity = this.flash;
-    for (let i = 0; i < this.N; i++) { const q = this.P[i]; q.t += dt; const u = q.t / q.T; if (u >= 1) { this.sa[i] = 0; this.ca[i * 4 + 3] = 0; continue; } for (let k = 0; k < 3; k++) { q.v[k] *= 1 - 2 * dt; q.p[k] += q.v[k] * dt; this.pa[i * 3 + k] = q.p[k]; } const o = i * 4, sm = q.k; this.ca[o] = sm ? 0.16 : 1; this.ca[o + 1] = sm ? 0.16 : lerp(0.72, 0.16, u); this.ca[o + 2] = sm ? 0.17 : lerp(0.28, 0.02, u); this.ca[o + 3] = (1 - u) * (sm ? 0.35 : 0.8); this.sa[i] = q.s * (sm ? 1 + u * 1.5 : 1 - 0.4 * u); }
+    for (let i = 0; i < this.N; i++) { const q = this.P[i]; q.t += dt; const u = q.t / q.T; if (u >= 1) { this.sa[i] = 0; this.ca[i * 4 + 3] = 0; continue; } for (let k = 0; k < 3; k++) { q.v[k] *= 1 - 2 * dt; q.p[k] += q.v[k] * dt; this.pa[i * 3 + k] = q.p[k]; } const o = i * 4, sm = q.k; const gr = sm === 2 ? 0.72 : 0.16; this.ca[o] = sm ? gr : 1; this.ca[o + 1] = sm ? gr : lerp(0.72, 0.16, u); this.ca[o + 2] = sm ? gr : lerp(0.28, 0.02, u); this.ca[o + 3] = (1 - u) * (sm ? 0.35 : 0.8); this.sa[i] = q.s * (sm ? 1 + u * 1.5 : 1 - 0.4 * u); }
     for (const k in this.g.attributes) this.g.attributes[k].needsUpdate = true; this.pts.material.uniforms.h.value = vh;
     for (let i = this.arcs.length - 1; i >= 0; i--) { const A = this.arcs[i]; if (!A.h.nm.zap) { this.scene.remove(A.l); this.arcs.splice(i, 1); continue; } const p = A.l.geometry.attributes.position, c = A.h.b[CHEST].p, n = p.count - 1; for (let k = 0; k <= n; k++) { const u = k / n, j = Math.sin(Math.PI * u) * 0.09; p.setXYZ(k, lerp(A.from[0], c[0], u) + (Math.random() - 0.5) * j, lerp(A.from[1], c[1], u) - Math.sin(Math.PI * u) * 0.15 + (Math.random() - 0.5) * j, lerp(A.from[2], c[2], u) + (Math.random() - 0.5) * j); } p.needsUpdate = true; }
   }
 }
 
-// ---- пікап: профіль кузова видавлюється, скло й дрібниці — окремо
-function truckMesh(scene) {
-  const G = new THREE.Group(), paint = new THREE.MeshPhysicalMaterial({ color: 0x8f2f25, roughness: 0.42, metalness: 0.1, clearcoat: 0.7, clearcoatRoughness: 0.2 }), dark = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.75 }), glass = new THREE.MeshPhysicalMaterial({ color: 0x0d1a1f, roughness: 0.08, metalness: 0.2 }), chrome = new THREE.MeshStandardMaterial({ color: 0xcfd2d2, roughness: 0.25, metalness: 0.85 });
-  const ex = (pts, w, m, b = 0.035, holes) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); if (holes) for (const [x, y, r] of holes) { const h = new THREE.Path(); h.absarc(x, y, r, 0, Math.PI * 2); s.holes.push(h); } const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -(w - 2 * b) / 2); g.rotateY(-Math.PI / 2); const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; G.add(x); return x; }; // (z, y) -> світ
-  const box = (x, y, z, w, h, d, m, r = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.x = r; b.castShadow = b.receiveShadow = true; G.add(b); return b; };
-  const arch = (z, r) => { const a = []; for (let i = 0; i <= 10; i++) { const t = Math.PI * (1 - i / 10); a.push([z + Math.cos(t) * r, 0.40 + Math.sin(t) * r]); } return a; };
-  ex([[-2.36, 0.42], ...arch(-1.42, 0.46), ...arch(1.5, 0.46), [2.36, 0.42], [2.40, 0.80], [2.30, 0.98], [0.98, 1.06], [-0.66, 1.06], [-0.66, 0.74], [-2.36, 0.74]], 1.80, paint, 0.045);
-  ex([[-0.62, 1.02], [1.14, 1.02], [0.52, 1.64], [-0.50, 1.66]], 1.58, paint, 0.05); ex([[1.09, 1.08], [0.545, 1.60], [0.50, 1.60], [0.98, 1.08]], 1.46, glass, 0.03).position.z = 0.055; for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[0.98, 1.09], [0.47, 1.58], [0.12, 1.58], [0.12, 1.09]].map(p => new THREE.Vector2(...p)))), glass), w2 = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[0.04, 1.09], [0.04, 1.58], [-0.44, 1.58], [-0.52, 1.09]].map(p => new THREE.Vector2(...p)))), glass); for (const q of [w, w2]) { q.material = glass; glass.side = THREE.DoubleSide; q.rotation.y = -Math.PI / 2; q.position.x = s * 0.796; G.add(q); } box(s * 0.98, 1.16, 0.86, 0.2, 0.13, 0.07, dark); box(s * 0.905, 0.92, 0.2, 0.012, 0.03, 0.14, chrome); box(s * 0.87, 1.05, -1.5, 0.09, 0.36, 1.78, paint); box(s * 0.905, 0.48, 0.05, 0.05, 0.12, 1.85, dark); } box(0, 1.34, -0.585, 1.3, 0.42, 0.02, glass); box(0, 1.05, -2.36, 1.78, 0.36, 0.09, paint); box(0, 0.90, -1.5, 1.7, 0.03, 1.7, dark); box(0, 1.23, -2.36, 1.8, 0.03, 0.11, dark); for (const s of [-1, 1]) box(s * 0.87, 1.24, -1.5, 0.12, 0.03, 1.8, dark);
-  box(0, 0.50, 2.42, 1.86, 0.2, 0.16, chrome); box(0, 0.50, -2.42, 1.8, 0.18, 0.14, chrome); box(0, 0.76, 2.41, 1.1, 0.2, 0.05, dark); for (let i = 0; i < 4; i++) box(0, 0.69 + i * 0.048, 2.435, 1.08, 0.014, 0.03, chrome); box(0, 0.42, 0, 1.5, 0.2, 4.3, dark);
-  const hl = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe2a8, emissiveIntensity: 1.6 }), tl = new THREE.MeshStandardMaterial({ color: 0x7a1410, emissive: 0xff2a14, emissiveIntensity: 0.4 }); for (const s of [-1, 1]) { box(s * 0.72, 0.78, 2.405, 0.26, 0.17, 0.06, hl); box(s * 0.82, 0.86, -2.405, 0.12, 0.24, 0.05, tl); }
-  const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.11), new THREE.MeshStandardMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#f5f5f0'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181a'; c.font = `800 54px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('РЕГ 0007 ДОЛ', w / 2, h / 2 + 3); }), roughness: 0.5 })); pl.position.set(0, 0.50, 2.505); G.add(pl);
-  const tire = new THREE.CylinderGeometry(0.37, 0.37, 0.25, 26); tire.rotateZ(Math.PI / 2); const hub = new THREE.CylinderGeometry(0.21, 0.21, 0.262, 8); hub.rotateZ(Math.PI / 2); const wheels = []; for (const [x, z] of [[0.80, 1.5], [-0.80, 1.5], [0.80, -1.42], [-0.80, -1.42]]) { const p = new THREE.Group(), w = new THREE.Group(), a = new THREE.Mesh(tire, dark), b = new THREE.Mesh(hub, chrome); a.castShadow = true; w.add(a, b); p.add(w); p.position.set(x, 0.37, z); scene.add(p); wheels.push({ p, w, x, z }); }
-  scene.add(G); return { G, wheels, tl };
+// ---- транспорт: кузов видавлюється з профілю, салон прозорий, щоб було видно водія
+function carMesh(scene, veh) {
+  const c = veh.c, kind = veh.kind, G = new THREE.Group(), B = new THREE.Group(); B.position.y = -c.cy; G.add(B);
+  const paint = new THREE.MeshPhysicalMaterial({ color: { pickup: 0x8f2f25, suv: 0x64835f, sport: 0xe0a126, scooter: 0x2f8f98 }[kind], roughness: 0.38, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.18 }), dark = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.75 }), seat = new THREE.MeshStandardMaterial({ color: 0x3a2f2a, roughness: 0.8 }), chrome = new THREE.MeshStandardMaterial({ color: 0xcfd2d2, roughness: 0.25, metalness: 0.85 }), glass = new THREE.MeshPhysicalMaterial({ color: 0x8fb4bd, roughness: 0.05, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+  const put = m => { m.castShadow = m.receiveShadow = true; B.add(m); return m; }, v2 = p => new THREE.Vector2(...p), box = (x, y, z, w, h, d, m, r = 0) => { const b = put(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)); b.position.set(x, y, z); b.rotation.x = r; return b; };
+  const ex = (pts, w, m, b = 0.035, x = 0) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(v2)), { depth: w - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 14 }); g.translate(0, 0, -(w - 2 * b) / 2); g.rotateY(-Math.PI / 2); const q = put(new THREE.Mesh(g, m)); q.position.x = x; return q; }; // (z, y) -> світ
+  const rod = (a, b, r, m) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), q = put(new THREE.Mesh(new THREE.CylinderGeometry(r, r, D.length(), 10), m)); q.position.copy(A).addScaledVector(D, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize()); return q; };
+  const pane = (...p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); const m = new THREE.Mesh(g, glass); m.renderOrder = 3; B.add(m); };
+  const arch = (z, r, y) => { const a = []; for (let i = 0; i <= 10; i++) { const t = Math.PI * (1 - i / 10); a.push([z + Math.cos(t) * r, y + Math.sin(t) * r]); } return a; };
+  // скляна надбудова: [z ззаду знизу, z ззаду вгорі, z спереду вгорі, z спереду знизу]
+  const cabin = (Z, y0, y1, w0, w1, mid) => { for (const s of [-1, 1]) { rod([s * w0, y0, Z[0]], [s * w1, y1, Z[1]], 0.04, paint); rod([s * w0, y0, Z[3]], [s * w1, y1, Z[2]], 0.035, paint); for (const m of mid) rod([s * w0, y0, m], [s * w1, y1, m - 0.03], 0.035, paint); pane([s * w0, y0, Z[0]], [s * w0, y0, Z[3]], [s * w1, y1, Z[2]], [s * w1, y1, Z[1]]); } pane([-w0, y0, Z[3]], [w0, y0, Z[3]], [w1, y1, Z[2]], [-w1, y1, Z[2]]); pane([-w0, y0, Z[0]], [w0, y0, Z[0]], [w1, y1, Z[1]], [-w1, y1, Z[1]]); ex([[Z[1] - 0.03, y1], [Z[2] + 0.03, y1], [Z[2] - 0.08, y1 + 0.05], [Z[1] + 0.08, y1 + 0.05]], w1 * 2 + 0.1, paint, 0.02); };
+  const seats = (z, y, h) => { for (const s of [-1, 1]) box(s * 0.37, y + h / 2, z, 0.44, h, 0.12, seat, -0.15); }, wheelAt = (r = 0.17) => { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.016, 8, 26), dark), b = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.03, 0.02), dark); g.add(t, b); g.position.set(...c.steerAt); B.add(g); return g; };
+  const hl = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe2a8, emissiveIntensity: 1.6 }), tl = new THREE.MeshStandardMaterial({ color: 0x7a1410, emissive: 0xff2a14, emissiveIntensity: 0.4 }); let sw = null, twist = null;
+  const plate = (y, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.11), new THREE.MeshStandardMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#f5f5f0'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181a'; c.font = `800 54px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ pickup: 'РЕГ 0007 ДОЛ', suv: 'РЕГ 0008 ДОЛ', sport: 'РЕГ 0009 ДОЛ' }[kind], w / 2, h / 2 + 3); }), roughness: 0.5 })); p.position.set(0, y, z); B.add(p); };
+  if (kind === 'pickup') {
+    ex([[-2.36, 0.42], ...arch(-1.42, 0.46, 0.4), ...arch(1.5, 0.46, 0.4), [2.36, 0.42], [2.40, 0.80], [2.30, 0.98], [0.98, 1.06], [-0.66, 1.06], [-0.66, 0.74], [-2.36, 0.74]], 1.80, paint, 0.045); cabin([-0.62, -0.52, 0.50, 1.06], 1.08, 1.68, 0.80, 0.72, [0.02]); box(0, 1.095, 0.16, 1.52, 0.03, 1.5, dark); box(0, 1.10, 0.84, 1.5, 0.07, 0.24, dark); seats(-0.36, 1.08, 0.42); sw = wheelAt();
+    for (const s of [-1, 1]) { box(s * 0.98, 1.16, 0.86, 0.2, 0.13, 0.07, dark); box(s * 0.905, 0.92, 0.2, 0.012, 0.03, 0.14, chrome); box(s * 0.87, 1.05, -1.5, 0.09, 0.36, 1.78, paint); box(s * 0.905, 0.48, 0.05, 0.05, 0.12, 1.85, dark); box(s * 0.87, 1.24, -1.5, 0.12, 0.03, 1.8, dark); box(s * 0.72, 0.78, 2.405, 0.26, 0.17, 0.06, hl); box(s * 0.82, 0.86, -2.405, 0.12, 0.24, 0.05, tl); }
+    box(0, 1.05, -2.36, 1.78, 0.36, 0.09, paint); box(0, 0.93, -1.5, 1.7, 0.03, 1.7, dark); box(0, 1.23, -2.36, 1.8, 0.03, 0.11, dark); box(0, 0.50, 2.42, 1.86, 0.2, 0.16, chrome); box(0, 0.50, -2.42, 1.8, 0.18, 0.14, chrome); box(0, 0.76, 2.41, 1.1, 0.2, 0.05, dark); for (let i = 0; i < 4; i++) box(0, 0.69 + i * 0.048, 2.435, 1.08, 0.014, 0.03, chrome); box(0, 0.46, 0, 1.5, 0.12, 4.3, dark); plate(0.50, 2.505);
+  } else if (kind === 'suv') {
+    ex([[-2.12, 0.54], ...arch(-1.38, 0.52, 0.46), ...arch(1.38, 0.52, 0.46), [2.14, 0.54], [2.16, 1.02], [2.06, 1.16], [0.86, 1.22], [-2.10, 1.22], [-2.16, 1.0]], 1.84, paint, 0.045); cabin([-2.06, -1.98, 0.30, 0.80], 1.24, 1.90, 0.84, 0.78, [-1.05, -0.12]); box(0, 1.255, -0.65, 1.6, 0.03, 2.75, dark); box(0, 1.27, 0.62, 1.58, 0.08, 0.26, dark); seats(-0.30, 1.24, 0.45); seats(-1.2, 1.24, 0.42); sw = wheelAt(0.18);
+    for (const s of [-1, 1]) { box(s * 1.02, 1.34, 0.66, 0.2, 0.17, 0.07, dark); box(s * 0.70, 1.02, 2.165, 0.24, 0.2, 0.06, hl); box(s * 0.80, 1.02, -2.17, 0.14, 0.32, 0.05, tl); box(s * 0.95, 0.58, 0, 0.12, 0.07, 1.7, dark); rod([s * 0.70, 2.02, -1.85], [s * 0.70, 2.02, 0.20], 0.022, dark); for (const z of [-1.8, -0.8, 0.15]) rod([s * 0.70, 1.94, z], [s * 0.70, 2.02, z], 0.015, dark); for (const z of [-0.45, -1.4]) box(s * 0.925, 1.08, z, 0.012, 0.03, 0.14, chrome); }
+    for (const z of [-1.8, -1.15, -0.5, 0.15]) rod([-0.70, 2.02, z], [0.70, 2.02, z], 0.016, dark); box(0, 0.66, 2.20, 1.8, 0.24, 0.16, dark); box(0, 0.66, -2.20, 1.8, 0.24, 0.14, dark); box(0, 1.0, 2.165, 1.0, 0.2, 0.05, dark); for (let i = 0; i < 7; i++) box(-0.42 + i * 0.14, 1.0, 2.19, 0.035, 0.17, 0.03, chrome); box(0, 0.58, 0, 1.5, 0.12, 4.0, dark); plate(0.68, 2.29);
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.2, 26), dark), hb = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.21, 8), chrome); for (const m of [sp, hb]) { m.rotation.x = Math.PI / 2; m.position.set(0, 1.18, -2.30); put(m); }
+  } else if (kind === 'sport') {
+    const low = [[-2.06, 0.34], ...arch(-1.24, 0.40, 0.33), ...arch(1.28, 0.40, 0.33), [2.08, 0.30]]; for (const s of [-1, 1]) ex([...low, [2.10, 0.44], [1.75, 0.60], [1.0, 0.72], [0.5, 0.75], [-0.6, 0.74], [-1.2, 0.80], [-1.98, 0.78], [-2.10, 0.62]], 0.34, paint, 0.045, s * 0.755); // боки
+    ex([[0.42, 0.34], [2.08, 0.30], [2.10, 0.42], [1.72, 0.56], [1.0, 0.68], [0.42, 0.74]], 1.24, paint, 0.03); ex([[-2.06, 0.36], [-0.78, 0.34], [-0.74, 0.74], [-1.2, 0.79], [-1.98, 0.76], [-2.08, 0.6]], 1.24, paint, 0.03); box(0, 0.30, -0.2, 1.24, 0.08, 1.4, dark); box(0, 0.72, 0.36, 1.2, 0.1, 0.24, dark); for (const s of [-1, 1]) { box(s * 0.36, 0.60, -0.68, 0.46, 0.62, 0.12, seat, -0.26); box(s * 0.36, 0.38, -0.38, 0.46, 0.1, 0.5, seat); } sw = wheelAt(0.15);
+    pane([-0.72, 0.76, 0.52], [0.72, 0.76, 0.52], [0.62, 1.10, 0.16], [-0.62, 1.10, 0.16]); rod([-0.72, 0.76, 0.52], [-0.62, 1.10, 0.16], 0.02, dark); rod([0.72, 0.76, 0.52], [0.62, 1.10, 0.16], 0.02, dark); rod([-0.62, 1.10, 0.16], [0.62, 1.10, 0.16], 0.02, dark);
+    for (const s of [-1, 1]) { for (const q of [0.18, 0.54]) rod([s * q, 0.74, -0.88], [s * q, 1.04, -0.86], 0.024, chrome); rod([s * 0.18, 1.04, -0.86], [s * 0.54, 1.04, -0.86], 0.024, chrome); box(s * 0.68, 0.53, 1.93, 0.34, 0.07, 0.24, hl, 0.32); box(s * 0.60, 0.66, -2.115, 0.42, 0.06, 0.05, tl); box(s * 0.95, 0.84, 0.44, 0.2, 0.09, 0.07, paint); box(s * 0.935, 0.50, -0.62, 0.02, 0.16, 0.34, dark); box(s * 0.62, 0.90, -1.92, 0.05, 0.24, 0.12, dark); rod([s * 0.42, 0.38, -2.02], [s * 0.42, 0.38, -2.18], 0.045, chrome); }
+    box(0, 1.03, -1.96, 1.66, 0.035, 0.30, paint, 0.12); box(0, 0.36, 2.12, 1.1, 0.12, 0.05, dark); box(0, 0.25, 1.98, 1.8, 0.04, 0.3, dark); box(0, 0.40, -2.09, 1.4, 0.14, 0.05, dark); plate(0.42, 2.155);
+  } else {
+    ex([[-0.86, 0.60], [-0.36, 0.42], [-0.22, 0.30], [0.36, 0.28], [0.40, 0.33], [-0.10, 0.36], [-0.14, 0.72], [-0.80, 0.76]], 0.27, paint, 0.03); ex([[-0.80, 0.76], [-0.14, 0.72], [-0.12, 0.79], [-0.42, 0.82], [-0.82, 0.84]], 0.27, seat, 0.02); ex([[0.36, 0.32], [0.42, 0.30], [0.40, 0.98], [0.32, 1.02], [0.33, 0.6]], 0.36, paint, 0.02); box(0, 0.345, 0.12, 0.26, 0.02, 0.36, dark);
+    rod([0, 0.30, -0.60], [0, 0.50, -0.45], 0.05, dark); rod([-0.14, 0.33, -0.36], [-0.14, 0.40, -0.86], 0.035, chrome); box(0, 0.70, -0.88, 0.16, 0.08, 0.04, tl); twist = new THREE.Group(); twist.position.set(0, 0.62, 0.42); const T = (x) => { x.castShadow = true; twist.add(x); return x; };
+    const add_ = (g, m, x, y, z, rx = 0, rz = 0) => { const q = T(new THREE.Mesh(g, m)); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); return q; }; add_(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 10), chrome, 0, 0.38, -0.15, 0, Math.PI / 2); add_(new THREE.CapsuleGeometry(0.10, 0.10, 6, 14), paint, 0, 0.36, -0.09, 0, Math.PI / 2); add_(new THREE.SphereGeometry(0.075, 18, 12), hl, 0, 0.36, -0.01); for (const s of [-1, 1]) { add_(new THREE.CylinderGeometry(0.026, 0.026, 0.12, 10), dark, s * 0.27, 0.38, -0.15, 0, Math.PI / 2); add_(new THREE.CylinderGeometry(0.007, 0.007, 0.2, 6), dark, s * 0.2, 0.47, -0.13); const m = add_(new THREE.CylinderGeometry(0.055, 0.055, 0.015, 18), chrome, s * 0.2, 0.58, -0.13, Math.PI / 2); void m; add_(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 8), chrome, s * 0.075, -0.16, 0.10, -0.42); }
+    { const g = new THREE.CylinderGeometry(0.275, 0.275, 0.13, 22, 1, true, -0.6, 2.1); g.rotateZ(Math.PI / 2); const f = T(new THREE.Mesh(g, paint)); f.material = paint.clone(); f.material.side = THREE.DoubleSide; f.position.set(0, -0.36, 0.20); f.rotation.x = -0.9; } B.add(twist);
+  }
+  const W = c.ride ? 0.10 : 0.25, tire = c.ride ? new THREE.TorusGeometry(c.r - 0.05, 0.05, 12, 28) : new THREE.CylinderGeometry(c.r, c.r, W, 28), hub = new THREE.CylinderGeometry(c.r * 0.6, c.r * 0.6, W * (c.ride ? 0.5 : 1.05), kind === 'sport' ? 5 : 8); if (c.ride) tire.rotateY(Math.PI / 2); else tire.rotateZ(Math.PI / 2); hub.rotateZ(Math.PI / 2);
+  const wheels = veh.wh.map(s => { const p = new THREE.Group(), w = new THREE.Group(), a = new THREE.Mesh(tire, dark), h = new THREE.Mesh(hub, chrome); a.castShadow = true; w.add(a, h); p.add(w); B.add(p); return { p, w, s }; }); scene.add(G);
+  return { veh, G, update(a) { lerpBody(veh.b, a, G.position, G.quaternion); for (const { p, w, s } of wheels) { p.position.set(s.x, c.r + s.e, s.z); p.rotation.y = s.steer ? veh.steer : 0; w.rotation.x = s.spin; } if (sw) sw.rotation.z = veh.steer * 3.2; if (twist) twist.rotation.y = veh.steer; tl.emissiveIntensity = veh.braking ? 3 : 0.35; } };
 }
 
 // ============================================================================
@@ -1878,12 +2122,12 @@ function start(saved) {
   const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); let PR = Math.min(devicePixelRatio || 1, 1.75);
   renderer.setPixelRatio(PR); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.08, 400), world = new World(); buildLevel(world);
-  const S = buildScene(scene, renderer), kit = buildBody(), truck = new Truck(world), tm = truckMesh(scene);
+  const S = buildScene(scene, renderer), kit = buildBody(), veh = {}; for (const k in VEH) veh[k] = new Vehicle(world, k); const cars = Object.values(veh), carM = cars.map(v => carMesh(scene, v));
   const SP = [[0, -1.5, 0.35], [0.4, 4.2, -2.6], [-3.6, 1.6, 2.2], [-6.5, -5.8, 0.6], [6.6, -3.4, -1.2]], humans = SP.map(([x, z, y], i) => new Human(world, x, z, y, { lazy: 0.5 + i * 0.25 })); world.humans.push(...humans);
   const me = humans[0], npcs = humans.slice(1).map(h => new Walker(h)), puppets = humans.map((h, i) => new Puppet(scene, h, kit, LOOKS[i])); npcs.forEach((n, i) => n.t = 1.5 + i);
-  if (saved && saved.tune) Object.assign(TUNE, saved.tune); if (saved && saved.p) me.teleport(...saved.p);
+  TUNE.mortal = 1; if (saved && saved.tune) Object.assign(TUNE, saved.tune); if (saved && saved.p) me.teleport(...saved.p);
   window.claude?.hot?.snapshot?.(() => ({ tune: { ...TUNE }, p: [me.com[0], me.gy, me.com[2], me.yaw] }));
-  Object.assign(window, { game: { world, me, humans, truck, TUNE, scene, cam, renderer, attachSkin: (root, map) => { const k = attachSkin(me, root, map); scene.add(root); puppets[0].use(k); return k; } } }); // для консолі
+  Object.assign(window, { game: { world, me, humans, veh, TUNE, scene, cam, renderer, attachSkin: (root, map) => { const k = attachSkin(me, root, map); scene.add(root); puppets[0].use(k); return k; } } }); // для консолі
 
   // ---- звук: усе синтезовано, файлів немає
   let ac = null, mute = false, out, nb; const audio = () => { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0.05; s.connect(f).connect(g).connect(out); s.start(); const o = ac.createOscillator(), of = ac.createBiquadFilter(); eng = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 45; of.type = 'lowpass'; of.frequency.value = 180; eng.gain.value = 0; o.connect(of).connect(eng).connect(out); o.start(); eng.o = o; } catch (e) { ac = null; } }; let eng = null;
@@ -1891,20 +2135,21 @@ function start(saved) {
   const near = p => clamp(1.25 - cam.position.distanceTo(_v1.set(p[0], p[1], p[2])) / 22, 0, 1);
   const noise = (f, q, t, v, type = 'bandpass') => { if (!ac || mute || v < 0.004) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), n = ac.currentTime; s.buffer = nb; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + t); s.connect(b).connect(g).connect(out); s.start(n, Math.random() * 0.8, t + 0.02); };
   const thud = (v, f = 85) => { if (!ac || mute || v < 0.01) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.frequency.setValueAtTime(f * 1.7, n); o.frequency.exponentialRampToValueAtTime(f * 0.5, n + 0.13); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0008, n + 0.2); o.connect(g).connect(out); o.start(n); o.stop(n + 0.22); };
-  for (const h of humans) { h.onStep = (f, s) => { const v = near(f.plant) * clamp(0.05 + s * 0.035, 0, 0.3); noise(650 + Math.random() * 300, 1.1, 0.07, v); thud(v * 0.7, 70); }; h.onHit = p => { thud(0.5, 95); noise(900, 0.7, 0.09, 0.3); }; }
-  const lastHit = new WeakMap(), impacts = () => { for (const c of world.hits) { const v = -c.vn0; if (v < 1.6) continue; const b = c.A.im ? c.A : c.B, k = b.human || b; if (b.human && (c.sa.foot || c.sb.foot) && b.human.state === 'stand') continue; const t = lastHit.get(k) || -9; if (world.time - t < 0.09) continue; lastHit.set(k, world.time); const a = near(b.p) * clamp((v - 1.2) * 0.09, 0, 0.7), tr = c.A.tag === 'truck' || c.B.tag === 'truck'; thud(a, b.tag === 'crate' ? 130 : tr ? 60 : 88); noise(tr ? 1500 : b.tag === 'crate' ? 1100 : 480, tr ? 2.5 : 0.8, tr ? 0.22 : 0.1, a * 0.7); } };
+  for (const h of humans) { h.onStep = (f, s) => { const v = near(f.plant) * clamp(0.05 + s * 0.035, 0, 0.3); noise(650 + Math.random() * 300, 1.1, 0.07, v); thud(v * 0.7, 70); }; h.onBreak = () => { const v = near(h.com); noise(2600, 1.4, 0.05, v * 0.6); noise(900, 2, 0.09, v * 0.4); }; h.onHit = p => { thud(0.5, 95); noise(900, 0.7, 0.09, 0.3); }; }
+  const lastHit = new WeakMap(), impacts = () => { for (const c of world.hits) { const v = -c.vn0; if (v < 1.6) continue; const b = c.A.im ? c.A : c.B, k = b.human || b; if (b.human && (c.sa.foot || c.sb.foot) && b.human.state === 'stand') continue; const t = lastHit.get(k) || -9; if (world.time - t < 0.09) continue; lastHit.set(k, world.time); const a = near(b.p) * clamp((v - 1.2) * 0.09, 0, 0.7), tr = !!(c.A.veh || c.B.veh); if (tr && v > 3.5 && (!c.A.human && !c.B.human)) { const q = add(c.A.p, c.ra); for (let i = 0; i < Math.min(16, v * 2); i++) fx.emit(q, [(Math.random() - 0.5) * v * 0.7, Math.random() * v * 0.5, (Math.random() - 0.5) * v * 0.7], 0.25 + Math.random() * 0.4, 0.05 + Math.random() * 0.05, 0); } thud(a, b.tag === 'crate' ? 130 : tr ? 60 : 88); noise(tr ? 1500 : b.tag === 'crate' ? 1100 : 480, tr ? 2.5 : 0.8, tr ? 0.22 : 0.1, a * 0.7); } };
 
+  const dir = new Director(world, me, cars); { const l = Math.hypot(SUN.x, SUN.z) || 1; dir.sun = [SUN.x / l, SUN.z / l]; } let cine = false, cine_ = false, back = 1, backF = 55, carT = null, injT = '', dead_ = false; const backP = new THREE.Vector3(), backQ = new THREE.Quaternion();
   // ---- камера
   let cy = saved?.cy ?? 0.35, cp = 0.17, cd = 4.4, cdNow = 4.4, idle = 9; const foc = new THREE.Vector3(me.com[0], 1.2, me.com[2]);
   // ---- введення
   const key = {}, stick = { x: 0, y: 0, id: -1 }, tb = { run: false, grab: false }; let tool = 'hand', slow = false, ts = 1, debug = false, drag = null, orbit = null;
   const typing = e => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
-  addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (e.repeat) return; audio(); key[e.code] = true; const a = { Space: () => me.jump = true, KeyF: () => me.shove(), KeyQ: () => trip(), KeyT: () => setSlow(!slow), KeyV: () => ram(), KeyG: () => setDebug(!debug), KeyR: () => reset(), KeyB: () => ballAt(me), KeyX: () => pushMe(), Digit1: () => setTool('hand'), Digit2: () => setTool('ball'), Digit3: () => setTool('shot'), Digit4: () => setTool('shotgun'), Digit5: () => setTool('taser'), Digit6: () => setTool('boom'), KeyK: () => me.nm.send('shotFallToKnees') }[e.code]; if (a) a(); });
+  addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey) return; if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (e.repeat) return; audio(); key[e.code] = true; const a = { Space: () => me.jump = true, KeyF: () => me.shove(), KeyQ: () => trip(), KeyT: () => setSlow(!slow), KeyV: () => ram(), KeyG: () => setDebug(!debug), KeyR: () => reset(), KeyB: () => ballAt(me), KeyX: () => pushMe(), Digit1: () => setTool('hand'), Digit2: () => setTool('ball'), Digit3: () => setTool('shot'), Digit4: () => setTool('shotgun'), Digit5: () => setTool('taser'), Digit6: () => setTool('boom'), KeyK: () => me.nm.send('shotFallToKnees'), KeyC: () => useCar(), KeyY: () => setCine(!dir.on) }[e.code]; if (a) a(); });
   addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; });
   const rayFrom = e => { const r = canvas.getBoundingClientRect(), v = _v1.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1, 0.5).unproject(cam).sub(cam.position).normalize(); return { o: cam.position.toArray(), d: v.toArray() }; };
   const pointers = new Map(); let pinch = 0;
   canvas.addEventListener('pointerdown', e => {
-    audio(); try { canvas.setPointerCapture(e.pointerId); } catch (_) { } const r = canvas.getBoundingClientRect(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    audio(); if (cine) dir.cancel(); try { canvas.setPointerCapture(e.pointerId); } catch (_) { } const r = canvas.getBoundingClientRect(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     if (e.pointerType === 'touch' && e.clientX - r.left < r.width * 0.42 && e.clientY - r.top > r.height * 0.42 && stick.id < 0) { stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; const s = $('stick'); s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; s.classList.add('on'); return; }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = hyp(a.x - b.x, a.y - b.y); orbit = fire = null; dropDrag(); return; }
     const R = rayFrom(e), h = world.ray(R.o, R.d, 60);
@@ -1931,28 +2176,28 @@ function start(saved) {
   const balls = [], bg = new THREE.SphereGeometry(1, 28, 20), bm = new THREE.MeshPhysicalMaterial({ roughness: 0.6, map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#c8412d'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2f0ea'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 + 22, 0, 20, h); c.fillStyle = '#1b2a30'; c.fillRect(0, 58, w, 12); }) });
   function addBall(p, v) { const b = makeBall(world, p, v), m = new THREE.Mesh(bg, bm); m.scale.setScalar(b.r); m.castShadow = m.receiveShadow = true; scene.add(m); balls.push({ b, m }); noise(420, 0.6, 0.16, 0.2); }
   const ballAt = h => { const a = Math.random() * 6.28, d = 6, o = [h.com[0] + Math.sin(a) * d, h.gy + 1.5, h.com[2] + Math.cos(a) * d], T = 0.42, t = add(h.b[CHEST].p, V(h.vel[0] * T, 0, h.vel[2] * T)); addBall(o, [(t[0] - o[0]) / T, (t[1] - o[1]) / T + 4.9 * T, (t[2] - o[2]) / T]); };
-  const pushMe = () => { const a = Math.random() * 6.28, J = 150 + Math.random() * 110, d = V(Math.sin(a) * J, 0, Math.cos(a) * J); for (const [i, k] of [[PELVIS, 0.35], [ABD, 0.15], [CHEST, 0.5]]) me.b[i].impulse(mul(d, k)); thud(0.4, 90); }, trip = () => { me.knock(); const v = mul(me.fwd, 60); me.b[CHEST].impulse(v); }, ram = () => { truck.ram(me); }, setSlow = v => { slow = v; $('slow').setAttribute('aria-pressed', v); }, setDebug = v => { debug = v; $('dbg').setAttribute('aria-pressed', v); for (const p of puppets) { p.mat.transparent = v; p.mat.opacity = v ? 0.32 : 1; p.mat.depthWrite = !v; p.mat.needsUpdate = true; } L3.visible = v; }, reset = () => { stopTest(); resetLevel(); humans.forEach((h, i) => { h.nm.drunk = 0; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); }); syncLab(); dropDrag(); }, setTool = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-pressed', b.dataset.t === t); canvas.dataset.tool = t; };
-  const on = (id, f) => $(id).addEventListener('click', e => { audio(); f(e); if (e.detail) e.currentTarget.blur(); }); on('push', pushMe); on('ram', ram); on('ball', () => ballAt(me)); on('slow', () => setSlow(!slow)); on('dbg', () => setDebug(!debug)); on('reset', reset); on('snd', () => { mute = !mute; $('snd').setAttribute('aria-pressed', !mute); if (out) out.gain.value = mute ? 0 : 0.5; });
+  const pushMe = () => { const a = Math.random() * 6.28, J = 150 + Math.random() * 110, d = V(Math.sin(a) * J, 0, Math.cos(a) * J); for (const [i, k] of [[PELVIS, 0.35], [ABD, 0.15], [CHEST, 0.5]]) me.b[i].impulse(mul(d, k)); thud(0.4, 90); }, trip = () => { me.knock(); const v = mul(me.fwd, 60); me.b[CHEST].impulse(v); }, ram = () => { veh.pickup.ram(me); }, nearCar = () => { let b = null, d = 1.7; if (!me.ride && me.state === 'stand') for (const v of cars) { const q = v.dist(me.com); if (q < d && !v.driver) { d = q; b = v; } } return b; }, useCar = () => { if (me.ride) { stopTest(); me.dismount(); return; } const v = nearCar(); if (!v) return; if (test) { stopTest(); say('Випробування перервано: керуєш ти.'); } me.mount(v); noise(700, 0.8, 0.12, 0.3); thud(0.3, 110); }, setCine = v => { dir.on = v; if (!v) dir.cancel(); $('cine').setAttribute('aria-pressed', v); }, setSlow = v => { slow = v; $('slow').setAttribute('aria-pressed', v); }, setDebug = v => { debug = v; $('dbg').setAttribute('aria-pressed', v); for (const p of puppets) { p.mat.transparent = v; p.mat.opacity = v ? 0.32 : 1; p.mat.depthWrite = !v; p.mat.needsUpdate = true; } L3.visible = v; }, reset = () => { stopTest(); resetLevel(); dir.cancel(); for (const v of cars) v.put(...v.home); humans.forEach((h, i) => { h.nm.drunk = 0; h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); }); syncLab(); dropDrag(); }, setTool = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-pressed', b.dataset.t === t); canvas.dataset.tool = t; };
+  const on = (id, f) => $(id).addEventListener('click', e => { audio(); f(e); if (e.detail) e.currentTarget.blur(); }); on('push', pushMe); on('ram', ram); on('ball', () => ballAt(me)); on('slow', () => setSlow(!slow)); on('cine', () => setCine(!dir.on)); on('car', () => useCar()); on('dbg', () => setDebug(!debug)); on('reset', reset); on('snd', () => { mute = !mute; $('snd').setAttribute('aria-pressed', !mute); if (out) out.gain.value = mute ? 0 : 0.5; });
   for (const b of document.querySelectorAll('#tools button')) b.addEventListener('click', e => { audio(); setTool(b.dataset.t); if (e.detail) b.blur(); });
   on('more', () => { const p = $('panel'), o = p.hidden; p.hidden = !o; $('more').setAttribute('aria-expanded', o); }); if (innerWidth < 900) { $('panel').hidden = true; $('more').setAttribute('aria-expanded', false); }
   for (const k of ['muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k), o = $('o-' + k), f = () => { TUNE[k] = i.value / 100; o.textContent = i.value + '%'; }; i.value = TUNE[k] * 100; f(); i.addEventListener('input', f); }
   on('defs', () => { for (const k of ['muscle', 'assist', 'reflex', 'recover']) { const i = $('t-' + k); i.value = 100; i.dispatchEvent(new Event('input')); } });
-  const hold = (id, d, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); b.classList.add('on'); d(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { b.classList.remove('on'); u && u(); }); }; hold('b-jump', () => me.jump = true); hold('b-shove', () => me.shove()); hold('b-grab', () => tb.grab = true, () => tb.grab = false); on('b-run', () => { tb.run = !tb.run; $('b-run').setAttribute('aria-pressed', tb.run); });
+  const hold = (id, d, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); b.classList.add('on'); d(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { b.classList.remove('on'); u && u(); }); }; hold('b-jump', () => { me.jump = true; tb.hb = true; }, () => tb.hb = false); hold('b-car', () => useCar()); hold('b-shove', () => me.shove()); hold('b-grab', () => tb.grab = true, () => tb.grab = false); on('b-run', () => { tb.run = !tb.run; $('b-run').setAttribute('aria-pressed', tb.run); });
   $('glb').addEventListener('change', async e => { const f = e.target.files[0], m = $('glbmsg'); if (!f) return; m.textContent = 'Читаю модель…'; try { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'), g = await new GLTFLoader().parseAsync(await f.arrayBuffer(), ''), k = window.game.attachSkin(g.scene); m.textContent = `Підключено, кісток знайдено: ${k.found.length} з 12`; } catch (x) { m.textContent = 'Не вдалося підключити: ' + (x.message || x); } e.target.value = ''; });
 
   // ---- випробування: кнопки, прогін, підсумок
-  let test = null, queue = [], score = null; const say = t => $('res').textContent = t, TB = {}, ctx = { w: world, truck, ball: addBall, boom: blast };
+  let test = null, queue = [], score = null; const say = t => $('res').textContent = t, TB = {}, ctx = { w: world, veh, ball: addBall, boom: blast };
   const lab = $('lab'), sect = t => { const h = document.createElement('h2'), g = document.createElement('div'); h.textContent = t; g.className = 'grid'; lab.append(h, g); return g; }, btn = (g, t, f, tip) => { const b = document.createElement('button'); b.textContent = t; if (tip) b.title = tip; b.addEventListener('click', e => { audio(); f(b); if (e.detail) b.blur(); }); g.append(b); return b; };
   for (const g of [...new Set(TESTS.map(t => t.g))]) { const G = sect(g); for (const T of TESTS) if (T.g === g) TB[T.id] = btn(G, T.t, () => { queue = []; score = null; startTest(T); }); }
   const all = document.createElement('button'); all.id = 'all'; all.textContent = 'Усі поспіль'; all.addEventListener('click', () => { audio(); if (queue.length) { stopTest(); say('Прогін зупинено.'); return; } queue = TESTS.slice(); score = { n: 0, stood: 0, up: 0, bad: [] }; nextTest(); all.blur(); }); $('res').after(all);
-  { const G = sect('Стан персонажа'); TB.drunk_ = btn(G, "П'яний", () => { me.nm.send('leanRandom', { amount: me.nm.drunk ? 0 : 1 }); syncLab(); }); TB.mortal = btn(G, 'Смертність', () => { TUNE.mortal = TUNE.mortal ? 0 : 1; if (!TUNE.mortal) for (const h of humans) h.nm.send('setCharacterHealth', { health: 1 }); syncLab(); }, 'Влучання й удари віднімають здоров’я'); btn(G, 'Знепритомніти', () => me.nm.send('bodyRelax')); btn(G, 'Вилікувати', () => me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours') && syncLab()); }
-  const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); $('hpw').hidden = !TUNE.mortal; $('left').style.marginTop = TUNE.mortal ? '34px' : ''; }; syncLab();
-  function startTest(T) { stopTest(1); resetLevel(); dropDrag(); me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); syncLab(); let [x, y, z, a] = T.at; if (T.ride) { const b = LEVEL[T.ride]; x = b.p[0]; z = b.p[2]; } me.want = [0, 0]; me.teleport(x, y, z, a); cy = a + 0.55; cp = 0.2; idle = 0; cd = cdNow = 5; foc.set(x, y + 1.2, z); test = { T, t: 0, i: 0, fell: 0, up: 0, s0: me.steps, best: 0 }; TB[T.id].classList.add('run'); say(T.t + ': триває…'); }
-  function stopTest(keep) { if (test) { TB[test.T.id].classList.remove('run'); test.T.end?.(me); test = null; me.want = [0, 0]; } if (!keep) { queue = []; score = null; all.textContent = 'Усі поспіль'; } }
-  function nextTest() { const T = queue.shift(); if (T) { startTest(T); all.textContent = 'Зупинити прогін, ще ' + queue.length; } else if (score) { say(`Прогін: ${score.n} станцій. Встояв на ${score.stood}, впав і встав на ${score.up}` + (score.bad.length ? ', не встиг підвестися: ' + score.bad.join(', ') : '') + '.'); score = null; all.textContent = 'Усі поспіль'; } }
+  { const G = sect('Стан персонажа'); TB.drunk_ = btn(G, "П'яний", () => { me.nm.send('leanRandom', { amount: me.nm.drunk ? 0 : 1 }); syncLab(); }); TB.mortal = btn(G, 'Смертність', () => { TUNE.mortal = TUNE.mortal ? 0 : 1; if (!TUNE.mortal) for (const h of humans) h.nm.send('setCharacterHealth', { health: 1 }); syncLab(); }, 'Удари, падіння й постріли ламають кістки та можуть убити'); btn(G, 'Знепритомніти', () => me.nm.send('bodyRelax')); btn(G, 'Вилікувати', () => me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours') && syncLab()); }
+  const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); $('hpw').hidden = !TUNE.mortal; $('left').style.marginTop = TUNE.mortal ? '52px' : ''; }; syncLab();
+  function startTest(T) { stopTest(1); resetLevel(); dropDrag(); me.nm.send('setCharacterHealth', { health: 1 }).send('stopAllBehaviours'); syncLab(); dir.cancel(); dir.cd = 0; for (const v of cars) v.put(...v.home); let [x, y, z, a] = T.at; if (T.ride) { const b = LEVEL[T.ride]; x = b.p[0]; z = b.p[2]; } me.want = [0, 0]; me.teleport(x, y, z, a); cy = a + 0.55; cp = 0.2; idle = 0; cd = cdNow = 5; foc.set(x, y + 1.2, z); test = { T, t: 0, i: 0, fell: 0, up: 0, s0: me.steps, best: 0 }; TB[T.id].classList.add('run'); say(T.t + ': триває…'); }
+  function stopTest(keep) { if (test) { TB[test.T.id].classList.remove('run'); test.T.end?.(me); test = null; for (const v of cars) v.in.th = v.in.st = 0; me.want = [0, 0]; } if (!keep) { queue = []; score = null; all.textContent = 'Усі поспіль'; } }
+  function nextTest() { const T = queue.shift(); if (T) { startTest(T); all.textContent = 'Зупинити прогін, ще ' + queue.length; } else if (score) { say(`Прогін: ${score.n} станцій. Встояв на ${score.stood}, впав і встав на ${score.up}` + (score.bad.length ? ', не підвівся: ' + score.bad.join(', ') : '') + '.'); score = null; all.textContent = 'Усі поспіль'; } }
   function tickTest() {
     const q = test; q.T.f(me, q.t, q.i++, ctx); q.t += DT; const down = me.state !== 'stand'; if (down && !q.fell) { q.fell = q.t; } if (q.fell && !down && !q.up) q.up = q.t; if (down) q.up = 0;
-    if (q.t < q.T.T) return; const n = me.steps - q.s0, r = !q.fell ? `встояв, кроків: ${n}` : q.up ? `впав, знову на ногах через ${(q.up - q.fell).toFixed(1)} с` : 'впав і ще не підвівся'; if (score) { score.n++; if (!q.fell) score.stood++; else if (q.up) score.up++; else score.bad.push(q.T.t); } stopTest(1); say(q.T.t + ': ' + r + '.'); if (score) nextTest();
+    if (q.t < q.T.T) return; const n = me.steps - q.s0, r = me.nm.dead ? 'загинув (' + (me.nm.cause || 'рани') + ')' : !q.fell ? `встояв, кроків: ${n}` : q.up ? `впав, знову на ногах через ${(q.up - q.fell).toFixed(1)} с` : 'впав і ще не підвівся'; if (score) { score.n++; if (!q.fell) score.stood++; else if (q.up) score.up++; else score.bad.push(q.T.t); if (me.nm.dead) score.dead = (score.dead || 0) + 1; } stopTest(1); say(q.T.t + ': ' + r + '.'); if (score) nextTest();
   }
   on('labt', () => { const o = lab.hidden; lab.hidden = !o; $('labt').setAttribute('aria-expanded', o); }); if (innerWidth < 900) { lab.hidden = true; $('labt').setAttribute('aria-expanded', false); }
 
@@ -1982,31 +2227,37 @@ function start(saved) {
   function tick() {
     const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) - stick.y, s = (key.KeyA || key.ArrowLeft ? 1 : 0) - (key.KeyD || key.ArrowRight ? 1 : 0) - stick.x; let m = hyp(f, s); const run = key.ShiftLeft || key.ShiftRight || tb.run, sp = m > 0.08 ? (run ? 6.4 : 1.6) * Math.min(1, m) : 0, sn = Math.sin(cy), cs = Math.cos(cy); if (m < 1e-3) m = 1;
     me.want[0] = (sn * f + cs * s) / m * sp; me.want[1] = (cs * f - sn * s) / m * sp; me.grab = !!key.KeyE || tb.grab; if (test && sp > 0) { stopTest(); say('Випробування перервано: керуєш ти.'); } if (test) tickTest(); updateLevel(world, DT);
-    truck.update(DT); for (const n of npcs) n.update(DT, me, truck);
+    if (me.ride && !test) { const I = me.ride.v.in; I.th = clamp(f, -1, 1); I.st = clamp(s, -1, 1); I.hb = !!key.Space || !!tb.hb; } for (const v of cars) v.update(DT); for (const n of npcs) n.update(DT, me, cars);
     for (const h of humans) { h.update(DT); if (waterForces(h, DT) > 2.4) { h.teleport(h === me ? 0 : -6 + Math.random() * 12, 0, -9 + Math.random() * 3, 0); } } waterProps(world, DT);
     if (drag) { const b = drag.b, hm = b.human, a = add(b.p, qrot(b.q, drag.l)), v = b.velAt(a), t = mad(drag.R.o, drag.R.d, drag.depth); drag.a = a.slice(); drag.t = t.slice(); const M = hm ? 34 : Math.min(b.m, 60), e = sub(t, a); let F = V(e[0] * 70 * M - v[0] * 11 * M, e[1] * 70 * M - v[1] * 11 * M, e[2] * 70 * M - v[2] * 11 * M); const l = len(F), mx = hm ? 1500 : b.m * 70; if (l > mx) F = mul(F, mx / l); b.force(F, a); if (hm && hm.state === 'getup') hm.go('fall'); }
     if (fire && (fire.t -= DT) <= 0) { fire.t = 0.115; let R = fire.R; const h = world.ray(R.o, R.d, 60); if (!(h && h.body.im) && fire.b) { const o = cam.position.toArray(), t = add(fire.b.p, qrot(fire.b.q, fire.l)), k = 0.05; R = { o, d: norm(V(t[0] - o[0] + (Math.random() - 0.5) * k, t[1] - o[1] + (Math.random() - 0.5) * k, t[2] - o[2] + (Math.random() - 0.5) * k)).slice() }; } shoot(R, 30); } // ціль відійшла з-під курсора — черга йде за нею
-    world.step(DT); impacts();
-    if (world.broken) { const b = world.broken; world.broken = null; if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); } } // запобіжник
+    world.step(DT); impacts(); dir.scan(); if (!test) humans.forEach((h, i) => { if (h.nm.dead && h.nm.deadT > (h === me ? 3.6 : 14)) { dir.cancel(); h.teleport(SP[i][0], 0, SP[i][1], SP[i][2]); if (h === me) { foc.set(h.com[0], 1.2, h.com[2]); back = 1; } } }); // відродження
+    for (const v of cars) for (const s of v.wh) if (s.slip && s.on && Math.random() < 0.35) fx.emit(s.p, [v.b.v[0] * 0.15 + Math.random() - 0.5, 0.4 + Math.random() * 0.5, v.b.v[2] * 0.15 + Math.random() - 0.5], 0.5 + Math.random() * 0.5, 0.25 + Math.random() * 0.3, 2);
+    if (world.broken) { const b = world.broken; world.broken = null; if (b.human) b.human.teleport(0, 0, 0, 0); else if (b.veh) b.veh.put(...b.veh.home); else if (b.home) resetProp(b); else { b.v.fill(0); b.w.fill(0); b.place([0, 6, -4], [0, 0, 0, 1]); } } // запобіжник
   }
   // ---- кадр
-  let acc = 0, last = performance.now(), slowF = 0, frames = 0, sub_ = '', subT = 0; const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 55; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { size(); renderer.render(scene, cam); }); size(); // без чорного кадру
+  let acc = 0, last = performance.now(), slowF = 0, frames = 0, sub_ = '', subT = 0; const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; addEventListener('resize', () => { size(); renderer.render(scene, cam); }); size(); // без чорного кадру
   function frame(now, force) {
-    const dt = force || Math.min(0.05, (now - last) / 1000); last = now; ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); acc += dt * ts; let n = 0; while (acc >= DT && n++ < 7) { tick(); acc -= DT; } if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt = dt * ts; S.t.value += sdt;
+    const dt = force || Math.min(0.05, (now - last) / 1000); last = now; cine = dir.frame(dt, cam.aspect, cam.position.toArray(), !(fire || drag || orbit)); ts += ((slow ? 0.2 : 1) - ts) * Math.min(1, dt * 10); const rate = Math.min(ts, dir.ts); acc += dt * rate; let n = 0; while (acc >= DT && n++ < 7) { tick(); acc -= DT; } if (acc > DT) acc = 0; const a = clamp(acc / DT, 0, 1), sdt = dt * rate; S.t.value += sdt;
     for (const p of puppets) p.update(a, sdt); for (const { b, m, u } of S.viz) { lerpBody(b, a, m.position, m.quaternion); if (u) u.value -= b.v[2] * sdt; } fx.update(sdt, humans, renderer.domElement.height * 1.0); for (let i = balls.length - 1; i >= 0; i--) { const { b, m } = balls[i]; if (b.dead) { scene.remove(m); balls.splice(i, 1); } else lerpBody(b, a, m.position, m.quaternion); }
-    { lerpBody(truck.b, a, tm.G.position, tm.G.quaternion); for (const w of tm.wheels) { w.p.position.set(w.x, 0.37, w.z).applyQuaternion(tm.G.quaternion).add(tm.G.position); w.p.quaternion.copy(tm.G.quaternion); if (w.z > 0) w.p.rotateY(truck.steer); w.w.rotation.x = truck.spin; } tm.G.rotateX(-truck.pitch); tm.G.rotateZ(truck.roll); tm.tl.emissiveIntensity = truck.braking ? 3 : 0.35; if (eng) { eng.o.frequency.value = 38 + truck.speed * 6; eng.gain.value += (near(truck.b.p) * (0.10 + truck.speed * 0.012) - eng.gain.value) * 0.1; } }
+    for (const m of carM) m.update(a); if (eng) { let e = me.ride && me.ride.v; if (!e) { let g = 0.02; for (const v of cars) { const q = v.ai ? near(v.b.p) : 0; if (q > g) { g = q; e = v; } } } const sp = e ? Math.abs(e.speed) : 0, gear = sp % 7.5, sc = e && e.c.ride; eng.o.frequency.value = (sc ? 85 : 38) + (sc ? sp * 9 : gear * 7 + sp * 1.5) * (0.35 + 0.65 * rate); eng.gain.value += ((e && !mute ? near(e.b.p) * (0.09 + (e.in.th ? 0.09 : 0) + sp * 0.004) : 0) - eng.gain.value) * 0.1; }
+    const rv = me.ride && me.ride.v;
     // камера: м'яко їде за грудьми, не заходить у стіни
-    const C = me.b[CHEST]; lerpBody(C, a, _v1, _q1); const lying = me.state !== 'stand', ty = lying ? Math.max(_v1.y, me.gy + 0.55) : _v1.y - 0.02, k = 1 - Math.exp(-dt * 9), ky = 1 - Math.exp(-dt * 5); foc.x += (_v1.x - foc.x) * k; foc.z += (_v1.z - foc.z) * k; foc.y += (ty - foc.y) * ky; idle += dt; const mv = hyp(me.want[0], me.want[1]); if (idle > 1.4 && mv > 0.5 && !drag) { const d = wrapPi(me.yaw - cy); if (Math.abs(d) < 2.5) cy += d * Math.min(1, dt * (stick.id >= 0 ? 1.5 : 0.7)); }
-    const cx = Math.cos(cp), dir = V(-Math.sin(cy) * cx, Math.sin(cp), -Math.cos(cy) * cx), side = cam.aspect > 1.1 ? 0.28 : 0, fo = V(foc.x - Math.cos(cy) * side, foc.y + 0.12, foc.z + Math.sin(cy) * side), hit = world.ray(fo, dir, cd + 0.3, { staticOnly: true }); const want = hit ? Math.max(0.7, hit.t - 0.25) : cd; cdNow += (want - cdNow) * (want < cdNow ? 1 - Math.exp(-dt * 25) : 1 - Math.exp(-dt * 4)); cam.position.set(fo[0] + dir[0] * cdNow, Math.max(0.15 + (fo[2] < QUAY ? WATER : 0), fo[1] + dir[1] * cdNow), fo[2] + dir[2] * cdNow); cam.lookAt(fo[0], fo[1], fo[2]);
-    S.sun.position.copy(SUN).multiplyScalar(38).add(foc); S.sun.target.position.copy(foc); { const g = 26 / 2048; S.sun.target.position.x = Math.round(foc.x / g) * g; S.sun.target.position.z = Math.round(foc.z / g) * g; S.sun.target.position.y = 0; S.sun.position.copy(SUN).multiplyScalar(38).add(S.sun.target.position); }
+    const C = me.b[CHEST]; lerpBody(C, a, _v1, _q1); const lying = me.state !== 'stand', ty = lying ? Math.max(_v1.y, me.gy + 0.55) : _v1.y - 0.02, k = 1 - Math.exp(-dt * 9), ky = 1 - Math.exp(-dt * 5); { const kk = rv ? 1 - Math.exp(-dt * 22) : k; foc.x += (_v1.x - foc.x) * kk; foc.z += (_v1.z - foc.z) * kk; } foc.y += (ty - foc.y) * ky; idle += dt; const mv = hyp(me.want[0], me.want[1]); if (rv) { if (idle > 0.9 && Math.abs(rv.speed) > 1.2) cy += wrapPi(Math.atan2(rv.fwd[0], rv.fwd[2]) - cy) * Math.min(1, dt * 2.6); } else if (idle > 1.4 && mv > 0.5 && !drag) { const d = wrapPi(me.yaw - cy); if (Math.abs(d) < 2.5) cy += d * Math.min(1, dt * (stick.id >= 0 ? 1.5 : 0.7)); }
+    const cdW = rv ? cd / 4.4 * rv.c.cam : cd, cx = Math.cos(cp), dv_ = V(-Math.sin(cy) * cx, Math.sin(cp), -Math.cos(cy) * cx), side = cam.aspect > 1.1 ? 0.28 : 0, fo = V(foc.x - Math.cos(cy) * side, foc.y + 0.12, foc.z + Math.sin(cy) * side), hit = world.ray(fo, dv_, cdW + 0.3, { staticOnly: true, veh: true, skipB: rv ? rv.b : me.ghostV && me.ghostV.b }); const want = hit ? Math.max(0.7, hit.t - 0.25) : cdW; cdNow += (want - cdNow) * (want < cdNow ? 1 - Math.exp(-dt * 25) : 1 - Math.exp(-dt * 4)); cam.position.set(fo[0] + dv_[0] * cdNow, Math.max(0.15 + (fo[2] < QUAY ? WATER : 0), fo[1] + dv_[1] * cdNow), fo[2] + dv_[2] * cdNow); cam.lookAt(fo[0], fo[1], fo[2]);
+    // кіно: ракурс дає режисер, після кадру камера плавно вертається до гри
+    let fov = cam.aspect < 1 ? 66 : 55; if (rv) fov += clamp(Math.abs(rv.speed) * 0.45, 0, 11); if (cine) { cam.position.set(...dir.pos); cam.lookAt(...dir.at); fov = dir.fov; back = 0; backP.copy(cam.position); backQ.copy(cam.quaternion); backF = fov; } else if ((back += dt / 0.7) < 1) { const e = smooth(0, 1, back), g = V(cam.position.x - backP.x, cam.position.y - backP.y, cam.position.z - backP.z), L = len(g); if (L > 16 || (L > 0.1 && back < 0.1 && world.ray(backP.toArray(), mul(g, 1 / L), L, { staticOnly: true }))) back = 1; else { cam.position.lerpVectors(backP, _v2.copy(cam.position), e); _q2.copy(cam.quaternion); cam.quaternion.copy(backQ).slerp(_q2, e); fov = lerp(backF, fov, e); } }
+    if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); } if (cine !== cine_) { cine_ = cine; document.body.classList.toggle('cine', cine); }
+    if (frames % 6 === 0) { const v = nearCar(), t = me.ride ? 'Вийти' : v ? (v.up[1] < 0.6 ? 'Підняти: ' : 'Сісти: ') + v.c.name.toLowerCase() : ''; if (t !== carT) { carT = t; $('car').hidden = $('b-car').hidden = !t; if (t) { $('car').textContent = t + ' (C)'; $('b-car').textContent = me.ride ? 'Вийти' : 'Сісти'; } $('b-jump').textContent = me.ride ? 'Гальмо' : 'Стрибок'; } }
+    { const g = 26 / 2048, sx = cine ? dir.at[0] : foc.x, sz = cine ? dir.at[2] : foc.z; S.sun.target.position.x = Math.round(sx / g) * g; S.sun.target.position.z = Math.round(sz / g) * g; S.sun.target.position.y = 0; S.sun.position.copy(SUN).multiplyScalar(38).add(S.sun.target.position); }
     for (let i = sp.length - 1; i >= 0; i--) { const q = sp[i]; q.t += dt; q.m.scale.setScalar(1 + q.t * 9); q.m.material.opacity = 1 - q.t / 0.28; if (q.t > 0.28) { scene.remove(q.m); sp.splice(i, 1); } }
     rope.visible = dotM.visible = !!(drag && drag.a); if (rope.visible) { ropeG.attributes.position.array.set([...drag.a, ...drag.t]); ropeG.attributes.position.needsUpdate = true; dotM.position.set(...drag.a); }
     if (debug) drawDebug(); if (!$('panel').hidden && frames % 2 === 0) plot();
-    if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; $('calm').style.transform = `scaleX(${me.calm.toFixed(3)})`; $('calm').style.background = me.calm < 0.35 ? '#c8412d' : me.calm < 0.75 ? '#e0a126' : '#1f6f78';
+    if (me.sub !== sub_ && (subT > 0.16 || me.sub === '')) { sub_ = me.sub; subT = 0; $('state').textContent = sub_.charAt(0).toUpperCase() + sub_.slice(1); } subT += dt; { const n = TUNE.mortal ? me.nm.dead ? 'Причина: ' + (me.nm.cause || 'рани') : BONES.filter((b, i) => me.fract[i]).map(b => b[0]).join(', ') : ''; if (n !== injT) { injT = n; $('inj').textContent = n && !me.nm.dead ? 'Перелом: ' + n : n; } if (me.nm.dead !== dead_) { dead_ = me.nm.dead; $('dead').classList.toggle('on', dead_); } } if (TUNE.mortal) $('hp').style.transform = `scaleX(${clamp(me.nm.health, 0, 1).toFixed(3)})`; $('calm').style.transform = `scaleX(${me.calm.toFixed(3)})`; $('calm').style.background = me.calm < 0.35 ? '#c8412d' : me.calm < 0.75 ? '#e0a126' : '#1f6f78';
     renderer.render(scene, cam); frames++;
     if (!force) { slowF = slowF * 0.96 + (now - (frame.p || now)) * 0.04; frame.p = now; if (frames === 150 && slowF > 26 && PR > 1) { PR = 1; renderer.setPixelRatio(1); S.sun.shadow.mapSize.set(1024, 1024); S.sun.shadow.map?.dispose(); S.sun.shadow.map = null; size(); } }
   }
-  Object.assign(window.game, { TESTS, startTest, blast, frame, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
+  Object.assign(window.game, { TESTS, startTest, blast, frame, dir, useCar, setDebug, setTool, ballAt, ram, view: (y, p, d) => { cy = y; cp = p; cd = cdNow = d; foc.set(me.com[0], me.com[1] + 0.2, me.com[2]); }, key });
   setTool('hand'); $('load').remove(); document.body.classList.add('ready');
   if (!/[#&]test/.test(location.hash)) renderer.setAnimationLoop(t => frame(t));
 }
