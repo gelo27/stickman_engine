@@ -3,7 +3,7 @@
 //  Усе, з чим стикаються тіла, — орієнтовані бокси; рендер малює ті самі розміри.
 //  Клітинка 0.5 м (на дрібних деталях 0.25 м), тож відстані й висоти видно на око.
 // ============================================================================
-const QUAY = -17, WATER = -1.5; // край майданчика (z) і рівень води в басейні
+const LANDX = 74, QUAY = -17, WATER = -1.5; // край майданчика (z) і рівень води в басейні
 const LEVEL = { solids: [], crates: [], viz: [], balls: [], labels: [], waypoints: [[-14, -12], [15, -12], [17, 8.5], [-15, 8.5]], spawn: [0, 0, 0], t: 0 };
 const COL = { gray: 0xd8dcdc, dark: 0x6b7a80, rust: 0xd0563f, teal: 0x3d939c, sand: 0xe0b25a, blue: 0x5b86b5, green: 0x8aa35a, ice: 0xbfe6f2 };
 
@@ -12,7 +12,8 @@ function buildLevel(w) {
   const box = (x, y, z, hx, hy, hz, o = {}) => { const q = qmul(qY(o.yaw || 0), qmul(qX(o.pitch || 0), qZ(o.roll || 0))).slice(), a = { walk: o.walk }; if (o.mu) a.mu = o.mu; w.addStatic([x, y, z], [hx, hy, hz], q, a); S.push({ p: [x, y, z], h: [hx, hy, hz], q, col: COL.gray, ...o }); };
   const top = (x, y, z, hx, hz, o) => box(x, y / 2, z, hx, y / 2, hz, o), label = (t, x, z, s = 0.55) => LEVEL.labels.push({ t, x, z, s });
   const prop = (b, col, grp) => { b.col = col; b.calm = !!grp; if (grp) b.grp = grp; b.home = [b.p.slice(), b.q.slice()]; w.addProp(b); LEVEL.viz.push(b); return b; };
-  box(0, -1.5, 40 + QUAY, 60, 1.5, 40, { ground: true });
+  box(0, -1.5, 40 + QUAY, LANDX, 1.5, 40, { ground: true });
+  for (const k of [-1, 1]) box(k * (LANDX - 0.3), 1.6, 40 + QUAY, 0.3, 1.6, 40, { walk: false }); box(0, 1.6, 80 + QUAY - 0.3, LANDX - 0.6, 1.6, 0.3, { walk: false }); // огорожа: за край світу не вийти
 
   // --- майданчик: сходи з поручнями, рампа, бар'єри, бордюри
   box(8.2, 1.295, 2.6, 3.03, 1.295, 1.22, { col: COL.teal });
@@ -44,6 +45,9 @@ function buildLevel(w) {
   { const x = 10, y = 1.6, n = 12, z0 = 25.3, st = 0.45; top(x, y, z0 - st / 2 - 1, 1.1, 1, { col: COL.blue }); top(x, y, z0 + (n - 0.5) * st + 1, 1.1, 1, { col: COL.blue }); let prev = w.ground, G = 'bridge'; for (let i = 0; i <= n; i++) { let b = null; if (i < n) { b = new Body(16, [0.5, 1.8, 1.35]); b.tag = 'plank'; b.gdrag = b.drag = 0.9; b.angDamp = 2.5; b.add(BOX, { h: [0.95, 0.045, 0.205], mu: 0.95 }); b.place([x, y - 0.05, z0 + i * st]); prop(b, i & 1 ? COL.sand : COL.gray, G); } for (const s of [-0.85, 0.85]) { const zc = z0 + (i - 0.5) * st; w.addJoint(new Joint(prev, b || w.ground, { type: 'point', la: prev === w.ground ? [x + s, y - 0.05, zc] : [s, 0, st / 2], lb: b ? [s, 0, -st / 2] : [x + s, y - 0.05, zc] })); } prev = b; } for (let i = 0; i < 8; i++) top(x + 1.5, 0.2 * (i + 1), 21.0 + 0.32 * i + 0.16, 0.38, 0.16, { col: i & 1 ? COL.gray : COL.dark }); label('МІСТ', x, 22.4, 0.7); }
   // --- груші на підвісах
   for (let i = 0; i < 3; i++) { const x = 16.6 + (i & 1 ? 0.5 : -0.5), z = 25 + i * 1.7, b = new Body(48, [6, 6, 1.6]); b.tag = 'bag'; b.angDamp = 0.12; b.rad = 0.4; b.add(CAP, { a: [0, 0.38, 0], b: [0, -0.38, 0], r: 0.22, mu: 0.5 }); b.place([x, 1.25, z]); prop(b, COL.rust); b.rope = 1.9; w.addJoint(new Joint(w.ground, b, { type: 'point', la: [x, 3.15, z], lb: [0, 1.9, 0] })); } for (const z of [23.8, 29.6]) for (const s of [-1, 1]) top(16.6 + s * 1.3, 3.2, z, 0.07, 0.07, { col: COL.dark }); for (const z of [23.8, 29.6]) box(16.6, 3.2, z, 1.4, 0.07, 0.07, { col: COL.dark }); for (const s of [-0.5, 0.5]) box(16.6 + s, 3.2, 26.7, 0.05, 0.05, 2.9, { col: COL.dark }); label('ГРУШІ', 16.6, 22.4, 0.7);
+  // --- стінки для перелізання: товсті блоки (вилізти нагору) і тонкі бар'єри (перелізти)
+  [0.45, 0.8, 1.2, 1.5, 1.8, 2.2].forEach((h, i) => { const x = 23 + i * 2.6; top(x, h, 17, 1.0, 1.4, { col: [COL.green, COL.sand, COL.teal, COL.blue, COL.rust, COL.dark][i] }); label(h.toFixed(1) + ' М', x, 14.3, 0.6); });
+  [0.5, 0.8, 1.05, 1.4, 1.8].forEach((h, i) => { const x = 23 + i * 2.6; box(x, h / 2, 26, 1.0, h / 2, 0.12, { col: [COL.green, COL.sand, COL.teal, COL.blue, COL.rust][i] }); label(h.toFixed(1) + ' М', x, 24.2, 0.6); });
   // --- вода внизу за краєм, стінка позаду
   box(-1, 1.6, 36, 27, 1.6, 0.3, { col: COL.dark });
 
@@ -51,10 +55,11 @@ function buildLevel(w) {
   const crate = (x, y, z, s, yaw = 0, col = COL.sand) => { const m = 260 * s * s * s * 0.55 + 6, I = m * s * s / 6, b = new Body(m, [I, I, I]); b.tag = 'crate'; b.size = s; b.rad = s * 0.75; b.angDamp = 0.6; b.add(BOX, { h: [s / 2, s / 2, s / 2], mu: 0.6 }); b.place([x, y + s / 2 + 0.005, z], qY(yaw)); prop(b, col); LEVEL.crates.push(b); return b; };
   crate(3.6, 0, 6.6, 0.8, 0.1); crate(4.5, 0, 6.5, 0.8, -0.05); crate(4.05, 0.8, 6.55, 0.7, 0.2); crate(-13.4, 0, -4.6, 0.75, 0.5); crate(6.4, 2.59, 3.0, 0.55, 0.3); crate(-10.6, 1.0, 1.7, 0.6, 0.15); crate(0.4, 0, -11.2, 0.7, 0.35);
   for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - j; i++) crate(-4.6 + (i + j * 0.5) * 0.52, j * 0.505, 29, 0.5, 0, [COL.sand, COL.teal, COL.rust][j]); label('СТІНА', -3.8, 25.6, 0.7);
+  buildYard(w, { box, top, prop, label, crate });
 }
 // рух платформи, млина; викликати щотіку перед world.step
 function updateLevel(w, dt) {
-  const t = LEVEL.t += dt, P = LEVEL.platform, M = LEVEL.mill; if (!P) return; const k = LEVEL.shake ?? 1;
+  const t = LEVEL.t += dt, P = LEVEL.platform, M = LEVEL.mill; if (!P) return; const k = LEVEL.shake ?? 1; updateYard(w, dt);
   const px = 5.6 + Math.sin(t * 1.5) * 0.85 * k, pz = 16 + Math.sin(t * 1.07 + 1) * 0.5 * k; P.v[0] = clamp((px - P.p[0]) / dt, -2, 2); P.v[1] = 0; P.v[2] = clamp((pz - P.p[2]) / dt, -2, 2);
   const wy = 1.5; M.w[0] = M.w[2] = 0; M.w[1] = wy; M.v.fill(0);
   for (const b of LEVEL.viz) if (b.im && b.p[1] < -3) resetProp(b);
@@ -84,6 +89,9 @@ const TESTS = [
   { id: 'stairsUp', g: 'Місцевість', t: 'Сходи вгору', at: [-10.2, 0, 13, 0], T: 13, f(h) { goTo(h, -10.2, 20.6, 1.5); } },
   { id: 'stairsFall', g: 'Місцевість', t: 'Падіння зі сходів', at: [-10.2, 3.6, 19.9, Math.PI], T: 12, f(h, t, i) { if (i === 40) kickBody(h, 0, -380); } },
   { id: 'bridge', g: 'Місцевість', t: 'Підвісний міст', at: [10, 1.6, 24.2, 0], T: 11, f(h) { goTo(h, 10, 31.6, 1.2); } },
+  ...[0.45, 0.8, 1.2, 1.5, 1.8, 2.2].map((H, i) => ({ id: 'wall' + Math.round(H * 100), g: 'Перелізання', t: 'Стінка ' + H + ' м', at: [23 + i * 2.6, 0, 14.6, 0], T: 7, f(h, t) { const x = 23 + i * 2.6; if (h.com[1] > H + 0.7 && h.com[2] > 16) goTo(h, x, 17, 1.2); else h.want = [clamp((x - h.com[0]) * 1.5, -0.4, 0.4), t < 0.3 ? 0 : 1.5]; if (H > 1.85 && h.state === 'stand' && h.com[2] > 15.0 && h.com[1] < 1.3) h.jump = true; } })),
+  ...[0.5, 0.8, 1.05, 1.4, 1.8].map((H, i) => ({ id: 'bar' + Math.round(H * 100), g: 'Перелізання', t: "Бар'єр " + H + ' м', at: [23 + i * 2.6, 0, 24.4, 0], T: 7, f(h, t) { const x = 23 + i * 2.6; if (h.com[2] > 26.6) goTo(h, x, 28.2, 1.4); else h.want = [clamp((x - h.com[0]) * 1.5, -0.4, 0.4), t < 0.3 ? 0 : 1.5]; } })),
+  { id: 'vaultRun', g: 'Перелізання', t: "Бар'єр на бігу", at: [25.6, 0, 20.4, 0], T: 6, f(h, t) { if (h.com[2] > 29.5) h.done = 1; h.want = t < 0.2 || h.done ? [0, 0] : [clamp((25.6 - h.com[0]) * 1.5, -0.6, 0.6), 4.6]; }, end(h) { h.done = 0; } },
   { id: 'mill', g: 'Удари', t: 'Млин', at: [18.2, 0, 17, -1.57], T: 10, f() { } },
   { id: 'bags', g: 'Удари', t: 'Груші', at: [16.6, 0, 23.0, 0], T: 11, f(h, t, i) { if (i === 0) for (const b of LEVEL.viz) if (b.tag === 'bag') { b.wake(); b.v[0] = b.p[0] > 16.6 ? 4 : -4; b.w[2] = b.v[0] / 1.9; } goTo(h, 16.6, 31, 1.7); } },
   { id: 'crates', g: 'Удари', t: 'Крізь ящики', at: [-3.8, 0, 25.0, 0], T: 9, f(h, t) { h.want = t < 1.6 ? [0, 5.2] : [0, 0]; } },

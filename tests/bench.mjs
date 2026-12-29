@@ -28,11 +28,11 @@ export const SC = {
   head: { f: shot(3) }, chest: { f: shot(2) }, gut: { f: shot(1) }, arm: { f: shot(4) }, thigh: { f: shot(8) }, shin: { f: shot(9) }, burst: { f: shot(2, 30, 10) }, burstBig: { f: shot(2, 60, 14) },
   stairs: { at: [4.6, 2.59, 2.6], T: 12, f(h, t, w, r, M, i) { if (i === 0) h.teleport(5.5, 2.6, 2.6, -1.57); if (i === 60) for (const b of [0, 1, 2]) h.b[b].impulse([-110, 0, 0]); } },
   drop: { T: 12, f(h, t, w, r, M, i) { if (i === 0) h.teleport(0, 7, 2, 0); } },
-  truck: { T: 14, f(h, t, w, r, M, i) { if (i === 0) { r.tr = new M.Vehicle(w, 'pickup'); r.tr.put(-14, -12, 0.95, 5); r.tr.ram(h); } r.tr.update(DT); } },
+  truck: { T: 14, f(h, t, w, r, M, i) { if (i === 0) { r.tr = M.pickup(w); r.tr.put(-9, 0, 1.57, 10); r.tr.ram(h); } r.tr.update(DT); } },
   ball: { f(h, t, w, r, M, i) { if (i === 0) M.makeBall(w, [h.com[0] + 5, 1.5, h.com[2]], [-13, 1, 0], .2, 6.5); } },
 };
 const extra = await import('./scenes.mjs').catch(() => null); if (extra) Object.assign(SC, extra.default({ push, shot, DT }));
-for (const T of M.TESTS || []) SC['T:' + T.id] = { lvl: 1, T: T.T, f(h, t, w, r, _, i) { if (i === 0) { h.teleport(...T.at); if (T.ride) { const b = M.LEVEL[T.ride]; h.teleport(b.p[0], T.at[1], b.p[2], 0); } r.c = { w }; r.c.veh = {}; for (const k in M.VEH) r.c.veh[k] = new M.Vehicle(w, k); r.t0 = [h.com[0], h.com[1], h.com[2]]; } for (const k in r.c.veh) r.c.veh[k].update(DT); T.f(h, t, i, r.c); } };
+for (const T of M.TESTS || []) SC['T:' + T.id] = { lvl: 1, T: T.T, f(h, t, w, r, _, i) { if (i === 0) { h.teleport(...T.at); if (T.ride) { const b = M.LEVEL[T.ride]; h.teleport(b.p[0], T.at[1], b.p[2], 0); } r.c = { w }; r.c.truck = M.pickup(w); r.t0 = [h.com[0], h.com[1], h.com[2]]; } r.c.truck.update(DT); T.f(h, t, i, r.c); } };
 if (process.argv[1]?.endsWith('bench.mjs')) {
   console.log('сценарій     впав%  встав%  час   кроків  зсув  розрив(мм) vmax  тремт   кінець');
   for (const [k, sc] of Object.entries(SC)) { if (only && !new RegExp(only).test(k)) continue; if (sc.need && !M[sc.need]) continue;
