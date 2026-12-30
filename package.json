@@ -1,0 +1,18 @@
+{
+  "name": "stickman-engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8123",
+    "map": "grep -r --include=*.js '^// @' js | sort",
+    "check": "eslint js && node tests/arch.mjs",
+    "unchanged": "node tests/unchanged.mjs",
+    "test": "npm run check && node tests/clock.mjs && node tests/motor.mjs && node tests/shapes.mjs"
+  },
+  "devDependencies": {
+    "acorn": "^8.0.0",
+    "eslint": "^10.0.0",
+    "globals": "^17.0.0",
+    "three": "0.180.0"
+  }
+}

@@ -1,10 +1,10 @@
 // THREE=<папка npm-пакета three> node tests/ui.mjs [папка для знімків] — кнопки, клавіші, усі випробування поспіль у справжньому браузері
-import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path';
+import { page } from './source.mjs'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire('/')('playwright'), TH = process.env.THREE, dir = process.argv[2], only = process.argv[3] || '';
 for (const [name, o] of [['desk', { viewport: { width: 1280, height: 720 } }], ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }], ['land', { viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true }]]) {
   if (!name.includes(only)) continue; const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext(o)).newPage(); let err = 0; p.on('pageerror', e => { err++; console.log(name, 'ПОМИЛКА', e.message); }); p.on('console', m => m.type() === 'error' && !/ERR_FAILED/.test(m.text()) && console.log(name, 'консоль:', m.text().slice(0, 200)));
-  await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://x/')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync('index.html') }); if (u.includes('three@')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(TH, u.split(/three@[\d.]+\//)[1])) }); return r.abort(); });
+  await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://x/')) return r.fulfill(page(u)); if (u.includes('three@')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(TH, u.split(/three@[\d.]+\//)[1])) }); return r.abort(); });
   await p.goto('http://x/#test'); await p.waitForFunction(() => window.game && window.game.frame, null, { timeout: 170000, polling: 500 });
   const run = s => p.evaluate(s => { let n = performance.now(); for (let i = 0; i < s * 20; i++) game.frame(n += 50, 0.05); }, s);
   if (name === 'desk') for (const k of ['KeyF', 'Space', 'Digit2', 'KeyR', 'Digit1']) { await p.keyboard.press(k); await run(0.4); }

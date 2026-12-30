@@ -1,4 +1,5 @@
 import fs from 'node:fs'; import * as A from './apply1.mjs'; let s = A.s;
+if (!process.env.OLD) { console.log('Це історія: збирало старий єдиний index.html із патчів і затерло б нинішню гру. Код тепер у js/, див. CLAUDE.md'); process.exit(1); }
 const cut = (a, b, n) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('немає: ' + a); s = s.slice(0, i) + n + s.slice(j); };
 cut("// ============================================================================\n//  4. ПОЛІГОН", "function makeBall(", A.R('level.js') + '\n' + A.R('yard.js') + '\n');
 const rep = (a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(n + ' збігів: ' + a.slice(0, 90)); s = s.replace(a, () => b); };
