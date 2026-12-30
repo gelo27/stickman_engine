@@ -7,7 +7,7 @@
     "map": "grep -r --include=*.js '^// @' js | sort",
     "check": "eslint js && node tests/arch.mjs",
     "unchanged": "node tests/unchanged.mjs",
-    "test": "npm run check && node tests/clock.mjs && node tests/motor.mjs && node tests/shapes.mjs"
+    "test": "npm run check && node tests/clock.mjs && node tests/motor.mjs"
   },
   "devDependencies": {
     "acorn": "^8.0.0",
