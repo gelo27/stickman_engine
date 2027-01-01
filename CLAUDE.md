@@ -45,6 +45,7 @@ game/ ──► view/, audio/ ──► рушій: sim/ ► npc/ ► combat/, v
 | Новий удар | `combat/moves.js` (`MV`) → `combat/actions/strikes.js` |
 | Новий транспорт | `vehicles/config.js` (`VEH`, `VKIND`, `SEATS`) → `vehicles/garage.js` → `view/vehicleArt.js` → `audio/Motor.js` |
 | Поведінка перехожих | `npc/config.js` → `npc/Walker.js`, `npc/walker/` |
+| Репліки й діалоги | правило: без приводу мовчать, як у GTA. Коли, хто й про що: `npc/topics.js` (`TALK`, `CHAT`, `TOPICS`, `NEWS`) і `sim/simTalk.js` (`HEARD`, `meet` — гравець поруч); що люди пам'ятають і як ставляться одне до одного: `npc/Memory.js`, `sim/simMind.js`; з чого починають розмову: `npc/converse.js`; слова в `game/talk/`: репліки на події — `uk.js`, розмови деревами, де кожен рядок відповідає на попередній, — `ukTales.js`, імена й події — `ukWords.js` (так само `ru…`, `en…`; усі три мови мають однакову кількість реплік і однакові дерева); складає речення `Script.js`, читає дерева `Tales.js`, відмінює `Grammar.js`, стежить за повторами `Heard.js`; гучність: `SAY` у `game/talk.js`; вимова нового слова: `audio/voice/phonetics/gameWords.js`, англійські слова з двома вимовами (read, close): `TWO_WAYS` у `phonetics/en.js`; перевірка: `tests/talk.mjs` (частини `words`, `mind`, `life`, `scene`, `crowd`, `gta`; приклади розмов — `SHOW=5 node tests/talk.mjs words uk`), `tests/voice.mjs` |
 | Нове випробування | `level/tests.js` (`TESTS`) |
 | Кнопка чи напис | `index.html` → `game/input.js` або `game/hud.js` |
 

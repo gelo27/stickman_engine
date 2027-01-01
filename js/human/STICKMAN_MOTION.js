@@ -32,12 +32,12 @@ export class STICKMAN_MOTION {
   constructor(h) { this.h = h; this.drunk = 0; this.cfg = {}; for (const k in MOTION_BEHAVIORS) this.cfg[k] = { ...MOTION_BEHAVIORS[k].p }; this.reset(); }
   reset() {
     this.pit = this.roll = this.tw = this.dip = 0; this.legs = 1; this.loose = 0; this.looseT = 0; this.bul = []; this.pulses = []; this.tuck = 0; this.power = 0; this.want = null; this.noTurn = false; this.noHands = false; this.look = null; this.lookT = 0;
-    this.stag = null; this.K = null; this.kp = null; this.writhe = 0; this.crawl = null; this.zap = null; this.fire = null; this.health = 1; this.dead = false; this.deadT = 0; this.fv = this.flu = 0; this.cv = null; this.sl = null; this.slT = 0; this.slY = null; this.lx = this.ly = this.tx = this.ty = 0; this.lt = 0; this.kneeCd = 0; this.busy = false;
+    this.stag = null; this.K = null; this.kp = null; this.writhe = 0; this.crawl = null; this.zap = null; this.fire = null; this.cush = 0; this.soft = 1; this.health = 1; this.dead = false; this.deadT = 0; this.fv = this.flu = 0; this.cv = null; this.sl = null; this.slT = 0; this.slY = null; this.lx = this.ly = this.tx = this.ty = 0; this.lt = 0; this.kneeCd = 0; this.busy = false;
   }
-  crash(dt) { if (this.flu > 0) this.flu -= dt; // падіння з висоти й удар об стіну: важить, скільки швидкості тіло втратило за мить
-    const h = this.h, v = h.vel, d = -v[1], L = this.cv || (this.cv = Z2()), st = h.state; if (h.held || h.wet || st === 'hang' || st === 'climb' || st === 'swim' || h.towing) { this.fv = 0; L[0] = v[0]; L[1] = v[2]; return; }
-    if (d > this.fv) this.fv = d; else if (this.fv > 0) { if (d < this.fv * 0.4) { if (this.fv > HP.fall - 0.7) h.landed((this.fv - HP.fall + 0.7) * (this.flu > 0 ? 0.6 : 1)); if (this.fv > HP.fall) h.harm((this.fv - HP.fall) * HP.fallK * (this.flu > 0 ? 0.5 : 1), 'груди', 1.4); this.fv = 0; } }
-    const a = hyp(L[0], L[1]), e = hyp(v[0] - L[0], v[2] - L[1]); if (e > HP.wall && hyp(v[0], v[2]) < a * 0.6) { h.harm((e - HP.wall + 1) * HP.wallK * (this.flu > 0 ? 0.6 : 1), 'груди', 1.4); L[0] = v[0]; L[1] = v[2]; } else { const k = damp(9, dt); L[0] += (v[0] - L[0]) * k; L[1] += (v[2] - L[1]) * k; }
+  crash(dt) { if (this.flu > 0) this.flu -= dt; if (this.cush > 0) this.cush -= dt; // падіння з висоти й удар об стіну: важить, скільки швидкості тіло втратило за мить
+    const h = this.h, v = h.vel, d = -v[1], L = this.cv || (this.cv = Z2()), st = h.state; if (h.held || h.wet || st === 'hang' || st === 'climb' || st === 'swim' || st === 'web' || h.towing) { this.fv = 0; L[0] = v[0]; L[1] = v[2]; return; }
+    if (st === 'fly') this.fv = 0; else if (d > this.fv) this.fv = d; else if (this.fv > 0) { if (d < this.fv * 0.4) { if (this.fv > HP.fall - 0.7) h.landed((this.fv - HP.fall + 0.7) * (this.flu > 0 ? 0.6 : 1)); if (this.fv > HP.fall) h.harm((this.fv - HP.fall) * HP.fallK * (this.cush > 0 ? this.soft : this.flu > 0 ? 0.5 : 1), 'груди', 1.4); this.fv = 0; } }
+    const a = hyp(L[0], L[1]), e = hyp(v[0] - L[0], v[2] - L[1]); if (e > HP.wall && hyp(v[0], v[2]) < a * 0.6) { h.harm((e - HP.wall + 1) * HP.wallK * (this.cush > 0 ? this.soft : this.flu > 0 ? 0.6 : 1), 'груди', 1.4); L[0] = v[0]; L[1] = v[2]; } else { const k = damp(9, dt); L[0] += (v[0] - L[0]) * k; L[1] += (v[2] - L[1]) * k; }
   }
   configure(name, p) { Object.assign(this.cfg[name], p); return this; }
   send(name, p) {

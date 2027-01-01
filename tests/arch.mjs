@@ -12,7 +12,7 @@ for (const [f, t] of src) for (const m of t.matchAll(/^import (?:\{([^}]*)\} fro
 }
 // рушій іде в окремий потік, де немає ні three.js, ні сторінки
 for (const f of modules('js/engine.js')) if (/from 'three|\b(?:document|window)\./.test(src.get(f).replace(/\/\/.*$/gm, ''))) no('three.js або DOM у рушії:', rel(f));
-const live = new Set(['engine.js', 'worker.js', 'main.js', 'game/index.js', 'audio/motorsWorklet.js'].flatMap(f => modules('js/' + f))); for (const f of all) if (!live.has(f)) no('файл ніхто не імпортує (додай у engine.js чи game/index.js):', rel(f));
+const live = new Set(['engine.js', 'worker.js', 'main.js', 'game/index.js', 'audio/motorsWorklet.js', 'audio/voice/voiceWorker.js', 'game/talk/uk.js', 'game/talk/ru.js', 'game/talk/en.js'].flatMap(f => modules('js/' + f))); for (const f of all) if (!live.has(f)) no('файл ніхто не імпортує (додай у engine.js чи game/index.js):', rel(f));
 // методи дописують різними файлами: однакове ім'я мовчки замінило б попередній метод
 const own = new Map(); for (const [f, B] of ast) for (const n of B) {
   const d = n.declaration || n, c = n.expression; let cls = '', M = []; if (d.type === 'ClassDeclaration') { cls = d.id.name; M = d.body.body.filter(m => !m.static); }

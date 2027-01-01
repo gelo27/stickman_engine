@@ -15,3 +15,7 @@ export function kinPose(k, x, z, yaw, ph, O) { // поза всіх 12 тіл у
   const s = Math.sin(yaw), c = Math.cos(yaw), qs = Math.sin(yaw / 2), qc = Math.cos(yaw / 2); // qY(yaw) * R
   for (let o = 0; o < 84; o += 7) { const a = R[o], b = R[o + 2], X = R[o + 3], Y = R[o + 4], Z = R[o + 5], w = R[o + 6]; O[o] = x + a * c + b * s; O[o + 1] = k.gy + R[o + 1]; O[o + 2] = z + b * c - a * s; O[o + 3] = qc * X + qs * Z; O[o + 4] = qc * Y + qs * w; O[o + 5] = qc * Z - qs * X; O[o + 6] = qc * w - qs * Y; }
 }
+export function kinFrom(k, x, z, yaw, O) { // готову позу O плавно виводить із тієї, в якій людину застав перехід на запис
+  const e = smooth(0, 1, k.e), F = k.from, s = Math.sin(yaw), c = Math.cos(yaw), qs = Math.sin(yaw / 2), qc = Math.cos(yaw / 2);
+  for (let o = 0; o < 84; o += 7) { const a = F[o], b = F[o + 2], X = F[o + 3], Y = F[o + 4], Z = F[o + 5], w = F[o + 6], x0 = x + a * c + b * s, y0 = k.gy + F[o + 1], z0 = z + b * c - a * s; O[o] = x0 + (O[o] - x0) * e; O[o + 1] = y0 + (O[o + 1] - y0) * e; O[o + 2] = z0 + (O[o + 2] - z0) * e; _rq[0] = qc * X + qs * Z; _rq[1] = qc * Y + qs * w; _rq[2] = qc * Z - qs * X; _rq[3] = qc * w - qs * Y; nl4(_rq, 0, O, o + 3, e, O, o + 3); }
+}

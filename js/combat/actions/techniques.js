@@ -7,7 +7,7 @@ import { MV } from '../moves.js';
 import { CMB } from '../config.js';
 
 Object.assign(Human.prototype, {
-  able() { const N = this.nm; return this.state === 'stand' && this.stun <= 0 && !(this.ko > 0) && !N.dead && !N.zap && !N.fire; },
+  able() { const N = this.nm; return this.state === 'stand' && !(this.wbn !== null && this.wbn.arms[0] && this.wbn.arms[1]) && this.stun <= 0 && !(this.ko > 0) && !N.dead && !N.zap && !N.fire; },
   // ---- ухил: короткий поштовх убік, назад чи під руку; удар летить туди, де голова була
   evade(dx, dz) {
     const l = hyp(dx, dz), q = this.pu; if (l < 1e-3 || this.ev || this.evCd > 0 || !this.able() || this.kin || this.calm < 0.4 || this.gr || this.grBy || this.rsh || this.lug || this.lugP || this.carry || this.airT > 0.05 || this.noSup > 0.2 || this.jumpT > 0 || Math.max(this.limp[0], this.limp[1]) > 0.6) return false;

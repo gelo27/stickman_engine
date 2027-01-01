@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hyp, clamp, smooth } from '../core/math.js';
 import { _v1 } from '../view/looks.js';
 import { SR, SND } from '../audio/sounds.js';
-import { Mix } from '../audio/Mix.js';
+import { Mix, CAR } from '../audio/Mix.js';
 import { phone, cam, sim, world } from './stage.js';
 import { gs } from './state.js';
 
@@ -14,7 +14,11 @@ let nb;
 export let ear = null;
 export let vol = null;
 export const loud = () => gs.mute ? 0 : gs.volN * gs.volN;
-/* вухо чує не рівно: половина повзунка — це вдвічі тихіше на слух */ const SB = {}, bake = [];
+/* вухо чує не рівно: половина повзунка — це вдвічі тихіше на слух */
+// гучність транспорту: своя чи чужа машина, повзунок і відступ під пострілами
+let hitT = -9; const duck = () => { hitT = ac.currentTime; };
+export const carVol = (own, ev) => { const u = ac ? clamp((ac.currentTime - hitT) / CAR.back, 0, 1) : 1; return (ev ? CAR.ev : own ? CAR.own : CAR.other) * gs.carN * gs.carN * (CAR.duck + (1 - CAR.duck) * u * u); };
+const SB = {}, bake = [];
 export { SB };
 for (const n in SND) { SB[n] = []; for (let i = 0; i < SND[n][0]; i++) bake.push([n, i]); }
 bake.sort((a, b) => a[1] - b[1]); // спершу по одному варіанту кожного звуку
@@ -63,12 +67,12 @@ export const rt = new THREE.Vector3(), SP = {
 
 // зіграти: гучність, місце, дальність, висота, затримка
 export const play = (n, v, p, far = 0, r = 1, wait = 0) => {
-  const L = SB[n]; if (!ac || gs.mute || !L || !L.length) return; let g = v; if (p) { const d = SP.dist(p); g *= SP.law(d, far); if (far) wait += d / 340; } if (g < 0.012 || !voice(g)) return;
+  const L = SB[n]; if (!ac || gs.mute || !L || !L.length) return; let g = v; if (p) { const d = SP.dist(p); g *= SP.law(d, far); if (far) wait += d / 340; } if (g < 0.012 || !voice(g)) return; if (g > 0.3 && CAR.loud.has(n)) duck();
   const b = L[Math.random() * L.length | 0], k = r * (0.94 + Math.random() * 0.12) * (0.5 + 0.5 * gs.ts), lv = v * (0.9 + Math.random() * 0.2), V = p ? SP.spot(p, v, far, wait + b.duration / k + 0.05, lv) : null; if (p && !V) return; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = k; if (V) { V.src = s; s.connect(V.i); } else { const o = ac.createGain(); o.gain.value = lv; s.connect(o).connect(out); } s.onended = () => { s.disconnect(); if (V && V.src === s) V.src = null; }; s.start(ac.currentTime + wait);
 };
 
 // звук, що триває: щокадру кажемо бажану гучність, а вмикається, гасне й зупиняється він сам; «#номер» — звук машини, усі вони ділять один голос
-export const LP = {}, loop = (n, v, p, r = 1) => { if (!ac) return; if (gs.mute) v = 0; let L = LP[n]; const t = ac.currentTime; if (!L) { if (v < 0.01) return; const h = n.indexOf('#'), N = h < 0 ? n : n.slice(0, h); if (!SB[N] || !SB[N].length) return; const q = ac.createBufferSource(), g = ac.createGain(), T = h < 0 ? null : sim.vehs[+n.slice(h + 1)].T; q.buffer = SB[N][0]; q.loop = true; g.gain.value = 0; q.connect(g); q.start(0, Math.random() * 0.8); L = LP[n] = { q, g, k: h < 0 ? n : n.slice(h), far: !T ? 10 : T.fly ? 30 : 14, max: !T ? 50 : T.fly ? 80 : 45, e: undefined, v: 0, t, G: 0, R: 1 }; } if (v >= 0.01) { L.t = t; SP.route(L, p); } L.v = v;
+export const LP = {}, loop = (n, v, p, r = 1) => { if (!ac) return; if (gs.mute) v = 0; if (n === 'miniL' && v > 0.1) duck(); if (n.includes('#')) v *= carVol(p === SP.own, n.startsWith('motL') || n.startsWith('tickL')); let L = LP[n]; const t = ac.currentTime; if (!L) { if (v < 0.01) return; const h = n.indexOf('#'), N = h < 0 ? n : n.slice(0, h); if (!SB[N] || !SB[N].length) return; const q = ac.createBufferSource(), g = ac.createGain(), T = h < 0 ? null : sim.vehs[+n.slice(h + 1)].T; q.buffer = SB[N][0]; q.loop = true; g.gain.value = 0; q.connect(g); q.start(0, Math.random() * 0.8); L = LP[n] = { q, g, k: h < 0 ? n : n.slice(h), far: !T ? 10 : T.fly ? 30 : 14, max: !T ? 50 : T.fly ? 80 : 45, e: undefined, v: 0, t, G: 0, R: 1 }; } if (v >= 0.01) { L.t = t; SP.route(L, p); } L.v = v;
   if (Math.abs(v - L.G) > 0.004 + L.G * 0.02 || (v < 0.01 && L.G)) L.g.gain.setTargetAtTime(L.G = v < 0.01 ? 0 : v, t, v > 0.01 ? 0.04 : 0.09); r *= (0.5 + 0.5 * gs.ts) * (L.e ? L.e.dop : 1); if (Math.abs(r - L.R) > 0.003) L.q.playbackRate.setTargetAtTime(L.R = r, t, 0.05); };
 
 // двигуни: один вузол в аудіопотоці змішує всі голоси; де потік заборонено, рахує головний, але лише свою машину; не вийшло й це — грають прості петлі

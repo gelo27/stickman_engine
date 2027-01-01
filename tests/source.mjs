@@ -1,6 +1,6 @@
 // Доступ тестів до коду гри. Гра — це index.html + модулі js/; старі знімки (baseline.html, before_gait.html) — один файл.
 import fs from 'node:fs'; import path from 'node:path';
-const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), IMP = /^import (?:[^'"]*? from )?'([^']+)';\n/gm;
+const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'), IMP = /^(?:import (?:[^'"]*? from )?|export \* from )'([^']+)';\n/gm;
 export const split = file => /<script type="module" src=/.test(read(file)); // гра з модулів чи старий єдиний файл
 
 // усі модулі від вхідного файлу в тому порядку, в якому їх виконує браузер
@@ -19,7 +19,7 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 // відповідь на запит сторінки http://…/: сама сторінка file або файл поряд із нею. edit(текст) підміняє рядки в кожному файлі
 export const page = (url, file = 'index.html', edit = x => x) => {
   const p = decodeURIComponent(new URL(url).pathname), root = path.resolve(path.dirname(file)), f = p === '/' ? path.resolve(file) : path.join(root, p);
-  if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return { status: 404, body: '' }; return { contentType: TYPE[path.extname(f)] || 'application/octet-stream', body: edit(read(f)) };
+  if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return { status: 404, body: '' }; const t = TYPE[path.extname(f)]; return t ? { contentType: t, body: edit(read(f)) } : { contentType: 'application/octet-stream', body: fs.readFileSync(f) }; // модель .glb — двійковий файл
 };
 // підміни [було, стало]: кожна мусить трапитись у коді гри рівно раз
 export const edits = (file, L) => {

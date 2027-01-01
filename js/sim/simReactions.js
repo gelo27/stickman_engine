@@ -7,6 +7,7 @@ import { LIFE } from '../npc/config.js';
 Object.assign(Sim.prototype, {
   // постріл чи вибух: хто почув — тікає від справжнього місця, а не від гравця
   noise(p, R, by, boom) {
+    this.loudAt(p, boom ? null : by);
     if (this.stage || !TUNE.life) return; for (const n of this.npcs) { const h = n.h; if (h.off || h === by || (h.agent && h.agent !== n.br) || h.nm.dead || h.ko > 0) continue; const d = hyp(h.com[0] - p[0], h.com[2] - p[2]); n.calmT = 0; if (d > R) continue; if (by && !boom && by.npc && by.npc.crew === n.crew) continue; if (n.mode === 'hands' || n.mode === 'hold' || n.mode === 'kick') continue; if (h.state !== 'stand') { n.scare(p, boom ? 6 : 4); continue; }
       if (n.mode === 'fight' && !boom && n.foe === by && n.nerve(by) > LIFE.warn) { n.wantGun(by); continue; } if (!boom && d < 3 && n.T.nerve < 0.2 && Math.random() < 0.3) { n.set('cower', 2 + Math.random()); n.from = p; continue; } n.scare(by && !boom ? by.com : p, (boom ? 5 : 3.5) + 1.5 * Math.random()); }
   },

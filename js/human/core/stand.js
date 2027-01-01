@@ -2,7 +2,7 @@
 import { Z2, Z3, V, set3, add, sub, mul, dot, hyp, len, norm, clamp, lerp, smooth, wrapPi, damp, qmul, qconj, qrot, qirot, qX, qY, qZ, qnlerp, qlog } from '../../core/math.js';
 import { TUNE, PELVIS, CHEST, THIGH, NB, HIP_Y, HIP_X, TIP, LEG, GAIN, RUN, FLOW, leadCap, SW, tab, REF, FELL, PATCH, ASSIST, J_SP1, J_SP2, J_SHO, J_ELB, J_HIP, GRD, Q_stand } from '../rig.js';
 import { Human, mulIn } from '../Human.js';
-import { ARCK, ARCB, STEPK, HEFT } from '../config.js';
+import { ARCK, ARCB, STEPK, HEFT, HOP } from '../config.js';
 import { FT } from '../../combat/moves.js';
 import { ARW } from '../../combat/bowConfig.js';
 
@@ -200,8 +200,10 @@ Object.assign(Human.prototype, {
     let hd = this.arc - this.nm.dip - (this.xd || 0) - 0.05 * urg - 0.10 * (1 - S), h = P.p[1] - this.gy;
     hd -= (this.rx ? this.rx.dip * smooth(0, 0.12, this.rx.t) * smooth(1, 0.5, this.rx.t / this.rx.d) : 0) + 0.09 * (F[0].on && !F[1].on ? this.limp[0] : F[1].on && !F[0].on ? this.limp[1] : 0);
     for (const f of F) if (f.swing && !air && f.need) hd = lerp(hd, Math.min(hd, f.need), smooth(lerp(0.5, 0.05, Math.max(run, steep, urg)), lerp(0.95, 0.6, Math.max(run, steep, urg)), f.t) * (1 - 0.7 * run));
-    if (this.jumpT > 0) { this.jumpT -= dt; hd -= 0.17; if (this.jumpT <= 0 && sup) this.leap(); }
-    if (this.jump && sup && this.jumpT <= 0 && this.calm > 0.5) this.jumpT = 0.10; this.jump = false;
+    // стрибок: на бігу нога стоїть якусь десяту секунди, тож натискання чекає найближчої опори, присід коротший, а щойно відірвався — ще встигає відштовхнутись
+    const late = sp > 2 && !sup && this.noSup < HOP.late; if (this.jumpT > 0) { this.jumpT -= dt; hd -= lerp(0.17, 0.08, run); if (late || this.jumpT <= 0 && sup) { this.jumpT = 0; this.leap(); } }
+    if (this.jump && this.jumpT <= 0) this.jumpQ = HOP.wait; this.jump = false;
+    if (this.jumpQ > 0) { this.jumpQ -= dt; if (this.jumpT <= 0 && this.calm > 0.5) { if (sup) { this.jumpT = lerp(HOP.T[0], HOP.T[1], run); this.jumpQ = 0; } else if (late && this.vel[1] < 1.5) { this.jumpQ = 0; this.leap(); } } }
     hd -= this.crouch = (this.crouch || 0) * Math.exp(-3.5 * dt);
     if (this.rise != null) { this.rise = Math.max(this.rise, Math.min(h, hd)) + dt * 0.8 * (1 + 1.6 * E) * smooth(0, 0.5, this.calm) * smooth(-0.2, 0.55, this.upC[1]); if (this.rise >= hd) this.rise = null; else hd = Math.max(0.45, this.rise + 0.03); }
     const wk = REF.on * (1 - run) * ctrl * (1 - urg) * (1 - steep) * smooth(0.35, 0.8, sp) * smooth(0.35, 0.8, vtl) * (this.rise == null && this.jumpT <= 0 && !air ? 1 : 0); let hT = 0, vT = 0, aT = 0;
@@ -287,7 +289,7 @@ Object.assign(Human.prototype, {
     if (air && this.airT > 0.16 && v[1] < -1.2 && this.jumpT <= 0) { const g = w.groundAt(P.p[0] + v[0] * 0.2, P.p[2] + v[2] * 0.2, P.p[1], GRD).y; if (P.p[1] - g > 2.0 + 1.6 * E) { this.why = 'edge'; this.go('fall', 'падіння'); return true; } } // летить з висоти: не «стоїть у повітрі»
     // --- чи ще можна втриматись? ----------------------------------------------------------
     const tp = Math.acos(clamp(this.upP[1], -1, 1)), low = h < (this.rise != null ? 0.33 : this.lugP || this.lug ? 0.34 : 0.42) - 0.1 * E * smooth(0.2, 0.5, this.calm) && this.jumpT <= 0, fight = this.stagD ? 1 - smooth(0.6, 1, this.stagT / this.stagD) : 0;
-    const rz = 0.35 * E * smooth(0.2, 0.5, this.calm) + (this.rt < 0.8 ? 0.9 * smooth(0.8, 0.3, this.rt) : 0) + (this.lugP || this.lug ? 0.4 : 0) + (this.spT > 0 ? 0.8 * Math.abs(this.xr || 0) : 0); const back = smooth(0.1, -0.5, (this.upC[0] * fw[0] + this.upC[2] * fw[2]) / Math.max(0.2, Math.sin(tilt))), tl = lerp(GAIN.tl, 1.15, back); this.bad = (tilt > tl + rz + 0.22 * fight || tp > tl - 0.07 + rz + 0.25 * fight + 0.45 * smooth(0.8, 0.95, this.calm) * smooth(0.8, 0.5, tilt) || low || (FELL.on && this.rt >= 0.75 && !this.lug && !this.lugP && this.dev > (this.xT || 9))) ? (this.bad || 0) + dt : 0;
+    const rz = 0.35 * E * smooth(0.2, 0.5, this.calm) + (this.rt < 0.8 ? 0.9 * smooth(0.8, 0.3, this.rt) : 0) + (this.lugP || this.lug ? 0.4 : 0) + (this.spT > 0 ? 0.8 * Math.abs(this.xr || 0) : 0); const back = smooth(0.1, -0.5, (this.upC[0] * fw[0] + this.upC[2] * fw[2]) / Math.max(0.2, Math.sin(tilt))), tl = lerp(GAIN.tl, 1.15, back) + (this.act && this.act.k === 'pick' ? 0.3 : 0); this.bad = (tilt > tl + rz + 0.22 * fight || tp > tl - 0.07 + rz + 0.25 * fight + 0.45 * smooth(0.8, 0.95, this.calm) * smooth(0.8, 0.5, tilt) || low || (FELL.on && this.rt >= 0.75 && !this.lug && !this.lugP && this.dev > (this.xT || 9))) ? (this.bad || 0) + dt : 0;
     if (this.bad > 0.07 + 0.08 * fight + 0.16 * E * smooth(0.2, 0.5, this.calm) || this.calm < 0.05 || this.stun > 0 || (air && (v[1] < -6.2 - 1.6 * E || this.airT > (this.held ? 0.25 : 1.1)))) { if (this.calm < 0.05 && !(this.stun > 0) && !this.bad && !air && !this.nm.dead && !this.nm.zap && this.nm.kneeCd <= 0 && hyp(v[0], v[2]) < 1.3 && Math.random() < 0.6 && this.nm.kneel({ hold: 0 })) return true; this.why = this.stun > 0 ? 'stun' : this.calm < 0.05 ? 'calm' : air ? 'air' : low ? 'low' : tilt > 1 ? 'tilt' : 'tiltP'; this.go('fall', 'падіння'); }
   },
   rides() { // пікап, на якому тіло лежить чи висить, навіть якщо під центром ваги вже дорога

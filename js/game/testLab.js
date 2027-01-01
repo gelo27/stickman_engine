@@ -8,6 +8,7 @@ import { audio } from './sound.js';
 import { foc } from './controls.js';
 import { on } from './ui.js';
 import { film } from './director.js';
+import { webC } from './webFx.js';
 import { gs } from './state.js';
 
 // ---- випробування: кнопки, прогін, підсумок
@@ -23,7 +24,7 @@ all.textContent = 'Усі поспіль';
 all.addEventListener('click', () => { audio(); if (queue.length) { stopTest(); say('Прогін зупинено.'); return; } queue = TESTS.slice(); score = { n: 0, stood: 0, up: 0, bad: [] }; nextTest(); all.blur(); });
 $('res').after(all);
 { const G = sect('Стан персонажа'); TB.drunk_ = btn(G, "П'яний", () => send('nm', 'leanRandom', { amount: me.nm.drunk ? 0 : 1 })); TB.mortal = btn(G, 'HP і смерть', () => { tune({ mortal: TUNE.mortal ? 0 : 1 }); syncLab(); }, 'Удари, кулі, вибухи, вогонь і падіння віднімають HP; на нулі людина гине й за кілька секунд з’являється знову'); TB.life = btn(G, 'Живі перехожі', () => { tune({ life: TUNE.life ? 0 : 1 }); syncLab(); }, 'Дають здачі, заступаються, допомагають лежачим, ловлять або відкопують гранату. Вимкнено — лише гуляють і тікають'); btn(G, 'Знепритомніти', () => send('nm', 'bodyRelax')); btn(G, 'Вилікувати', () => { send('nm', 'setCharacterHealth', { health: 1 }); send('nm', 'stopAllBehaviours'); }); }
-export const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); TB.life.setAttribute('aria-pressed', !!TUNE.life); $('hpw').hidden = !TUNE.mortal; $('left').style.marginTop = TUNE.mortal ? '50px' : ''; };
+export const syncLab = () => { TB.drunk_.setAttribute('aria-pressed', !!me.nm.drunk); TB.mortal.setAttribute('aria-pressed', !!TUNE.mortal); TB.life.setAttribute('aria-pressed', !!TUNE.life); $('hpw').hidden = !TUNE.mortal; { const j = me.jet > 0; $('jtw').hidden = !j; document.body.classList.toggle('jpack', j); for (const id of ['b-jet', 'jetB']) $(id).setAttribute('aria-pressed', j); for (const id of ['b-web', 'webB']) $(id).setAttribute('aria-pressed', webC.on); $('left').style.marginTop = (TUNE.mortal ? 50 : 0) + (j ? 37 : 0) + 'px'; } };
 syncLab();
 
 export function startTest(T) { stopTest(1); film.cancel(); film.lastT = -99; gs.drag = null; canvas.classList.remove('grab'); const [x, y, z, a] = T.at; send('test', T.id); gs.cy = a + 0.55; gs.cp = 0.2; gs.idle = 0; gs.cd = gs.cdNow = 5; foc.set(x, y + 1.2, z); gs.test = { T }; TB[T.id].classList.add('run'); say(T.t + ': триває…'); }

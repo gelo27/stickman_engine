@@ -1,12 +1,12 @@
 // @ звук, дим і сліди транспорту
 import * as THREE from 'three';
-import { V, hyp, clamp, smooth } from '../core/math.js';
+import { V, hyp, clamp, smooth, qrot } from '../core/math.js';
 import { waterAt, WAVE } from '../level/water.js';
 import { _v1 } from '../view/looks.js';
 import { PAL } from '../view/Effects.js';
 import { KIND } from '../audio/Motor.js';
 import { phone, scene, cam, sim, world, S } from './stage.js';
-import { SP, play, LP, loop, MOT } from './sound.js';
+import { SP, play, LP, loop, MOT, carVol } from './sound.js';
 import { fx, jolt, buzz } from './feel.js';
 import { GH_ } from './effects.js';
 import { vk } from './driving.js';
@@ -53,7 +53,7 @@ export const vehFx = (sdt, dt) => { // звук і дим: лише найбли
   const V_ = sim.vehs, L = vk.L; L.length = 0; SP.own = vk.v && !gs.cine ? vk.v.b.p : null; for (const v of V_) { const p = v.b.p; v.cd_ = v === vk.v ? -1 : cam.position.distanceTo(_v1.set(p[0], p[1], p[2])); if (v.cd_ < (v.T.fly ? 80 : 45) && (v.rider !== null || v.ap !== null || v.rpm > 0.05 || v.skid > 0.1 || v.horn > 0 || Math.abs(v.v) > 1)) L.push(v); } L.sort((a, b) => a.cd_ - b.cd_); if (L.length > (phone ? 2 : 4)) L.length = phone ? 2 : 4;
   { const n = gs.lite ? Math.min(1, MOT.max) : MOT.max, S = MOT.set, now = performance.now(), go = MOT.send && now - MOT.at > 30, B = MOT.buf; S.clear(); if (n) for (const v of L) { if (S.size >= n) break; if (KIND.includes(v.kind)) S.add(v); } // справжній двигун — своїй машині й найближчим, далі прості петлі
     if (go) { MOT.at = now; B.length = 1; B[0] = 0.5 + 0.5 * gs.ts; for (const s of MOT.S) if (s.v && !S.has(s.v)) s.v = null; for (const v of S) { let o = MOT.S.findIndex(s => s.v === v); if (o < 0) o = MOT.S.findIndex(s => !s.v); if (o < 0) continue; const s = MOT.S[o]; s.v = v; s.k = '#' + V_.indexOf(v); SP.route(s, v.b.p); const p = v.b.p, own = v === vk.v, d = SP.dist(p), run = v.rider !== null || v.ap !== null || (v.kind !== 'kick' && !v.T.ev && v.rpm > 0.08); let ls = 0; for (const w of v.wh) if (w.sf) ls += w.sf === 2 ? 1.4 : 0.6; ls = Math.min(1, ls / v.wh.length);
-      B.push(V_.indexOf(v), KIND.indexOf(v.kind), gs.mute ? 0 : own ? 1 : 0.85, s.e ? s.e.dop : 1, v.rpm, run && Math.abs(v.th) > 0.05 ? v.brk ? 0.1 : v.bst ? 1 : 0.72 : 0, v.v * 3.6, v.brk ? 1 : 0, v.fallen || v.air > 0.05 ? 0 : v.skid, ls, v.horn > 0 && v.T.car ? 1 : 0, (run ? own ? 1 : 2 : 0) + (d < 14 || own ? 4 : 0), v.sh > 0 ? 1 : 0, o); } if (B.length > 1 || MOT.n) MOT.send(Float32Array.from(B)); MOT.n = B.length > 1; } }
+      B.push(V_.indexOf(v), KIND.indexOf(v.kind), gs.mute ? 0 : carVol(own, v.T.ev || v.kind === 'kick'), s.e ? s.e.dop : 1, v.rpm, run && v.gas > 0.05 ? v.brk ? 0.1 : v.gas * (v.bst ? 1 : 0.72) : 0, v.v * 3.6, v.brk ? 1 : 0, v.fallen || v.air > 0.05 ? 0 : v.skid, ls, v.horn > 0 && v.T.car ? 1 : 0, (run ? own ? 1 : 2 : 0) + (d < 14 || own ? 4 : 0), v.sh > 0 ? 1 : 0, o, v.vw * 3.6, qrot(v.b.q, V(0, 0, 1))[1]); } if (B.length > 1 || MOT.n) MOT.send(Float32Array.from(B)); MOT.n = B.length > 1; } }
   for (let i = 0; i < V_.length; i++) { const v = V_[i], p = v.b.p, T = v.T, k = T.car ? 0 : T.moto ? 1.5 : v.ki /* 0 — авто, 1 — велосипед, 1.5 — скутер, 2 — самокат, 3 — гідроцикл, 4 — вертоліт */, sp = Math.abs(v.v), u = Math.min(1, sp / T.top), own = v === vk.v, thr = v.rider !== null && Math.abs(v.th) > 0.05, hn = v.horn > 0, on = L.includes(v), real = MOT.set.has(v), air = v.air > 0.05;
     if (k === 0) for (let j = 0; j < 2; j++) { const o = v.door[j] > 0.04; v.dr_ = v.dr_ || [false, false]; if (o !== v.dr_[j]) { v.dr_[j] = o; if (v.cd_ < 25) play(o ? 'doorO' : 'doorC', o ? 0.6 : 0.8, p); } }
     if (hn && !v.hn_ && k && v.cd_ < 34) play(k === 1 ? 'bell' : 'beepk', 0.8, p, 12); v.hn_ = hn; v.at_ = air ? (v.at_ || 0) + sdt : 0; if (!air && v.wa_ > 0.22 && v.cd_ < 24 && k !== 3) { const f = Math.min(1, v.wa_ * 1.6) * (k ? 0.5 : 1); play('body', 0.6 * f, p, 0, 0.75); fx.puff([p[0], p[1] - T.y + 0.05, p[2]], 6 * f, 1.4, 0.3); if (own) { jolt(0.1 * f, 0.5 * f, 0, 0.15 * f); buzz(Math.round(20 * f)); } } v.wa_ = v.at_;

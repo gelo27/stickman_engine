@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "python3 -m http.server 8123",
+    "start": "python3 tests/serve.py 8123",
     "map": "grep -r --include=*.js '^// @' js | sort",
     "check": "eslint js && node tests/arch.mjs",
     "unchanged": "node tests/unchanged.mjs",

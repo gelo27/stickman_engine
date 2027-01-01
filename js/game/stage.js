@@ -19,6 +19,6 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
 export const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.08, 400), sim = new Sim({ auto: true }), world = sim.w, truck = sim.truck, humans = sim.humans, me = sim.me;
-const S = buildScene(scene, renderer), kit = buildBody(phone ? 0.026 : 0.0165), low = buildBody(phone ? 0.042 : 0.036), va = vehArt(scene, sim.vehs, phone);
+const S = buildScene(scene, renderer), kit = buildBody(phone ? 0.026 : 0.0165), low = buildBody(phone ? 0.042 : 0.036), va = vehArt(scene, sim.vehs, phone, o => renderer.compileAsync(o, cam, scene));
 export { S, va };
 export const crowd = new Crowd(scene, [kit, low], phone), puppets = [];

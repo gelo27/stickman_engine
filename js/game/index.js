@@ -19,4 +19,8 @@ import './debugDraw.js';
 import './driving.js';
 import './vehicleFx.js';
 import './director.js';
+import './jetFx.js';
+import './webFx.js';
+import './phoneFx.js';
+import './talk.js';
 import './loop.js';

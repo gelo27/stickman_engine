@@ -10,5 +10,5 @@ import { Z3 } from '../core/math.js';
 export const RACE = { w: 5.5, gx: -4, z0: 117, x: 164, z1: 356, P: [[-140, 138, 26], [142, 138, 30], [142, 235, 12], [88, 190, 12], [100, 335, 22], [-140, 335, 30], [-140, 250, 14], [30, 262, 13], [20, 205, 16], [-138, 192, 14]], hill: [-20, 335, 5, 24, 1.7], sx: 40, px: -50, N: 0, L: 0 };
 
 export const LANDX = 74, QUAY = -17, WATER = -1.5; // край майданчика (z) і рівень води в басейні
-export const LEVEL = { solids: [], crates: [], viz: [], balls: [], labels: [], paved: [], sand: [], spawn: Z3(), t: 0 };
+export const LEVEL = { solids: [], crates: [], viz: [], balls: [], labels: [], paved: [], sand: [], tall: [], perch: [], spawn: Z3(), t: 0 };
 export const COL = { gray: 0xd8dcdc, dark: 0x6b7a80, rust: 0xd0563f, teal: 0x3d939c, sand: 0xe0b25a, blue: 0x5b86b5, green: 0x8aa35a, ice: 0xbfe6f2 };

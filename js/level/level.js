@@ -8,6 +8,7 @@ import { RACE, LANDX, QUAY, LEVEL, COL } from './config.js';
 import { buildTrack } from './track.js';
 import { buildYard, updateYard, resetYard } from './yard.js';
 import { buildRoad } from '../vehicles/road.js';
+import { buildCity } from './city.js';
 
 export function buildLevel(w) {
   const S = LEVEL.solids; S.length = LEVEL.crates.length = LEVEL.viz.length = LEVEL.balls.length = LEVEL.labels.length = LEVEL.paved.length = LEVEL.sand.length = 0; LEVEL.t = 0;
@@ -58,7 +59,7 @@ export function buildLevel(w) {
   crate(3.6, 0, 6.6, 0.8, 0.1); crate(4.5, 0, 6.5, 0.8, -0.05); crate(4.05, 0.8, 6.55, 0.7, 0.2); crate(-13.4, 0, -4.6, 0.75, 0.5); crate(6.4, 2.59, 3.0, 0.55, 0.3); crate(-10.6, 1.0, 1.7, 0.6, 0.15); crate(0.4, 0, -11.2, 0.7, 0.35);
   for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - j; i++) crate(-4.6 + (i + j * 0.5) * 0.52, j * 0.505, 29, 0.5, 0, [COL.sand, COL.teal, COL.rust][j]); label('СТІНА', -3.8, 25.6, 0.7);
   { const X = -5.2, Z = 9.6; top(X, 0.62, Z, 1.5, 0.32, { col: COL.dark }); [[-1.2, 0.24, 3], [-0.72, 0.28, 4.5], [-0.2, 0.24, 3], [0.32, 0.30, 6], [0.84, 0.26, 3.5], [1.26, 0.24, 3]].forEach(([dx, s, m], i) => { const b = crate(X + dx, 0.62, Z, s, 0, [COL.sand, COL.teal, COL.rust, COL.blue, COL.green, COL.sand][i]), k = m / b.m; b.m *= k; b.im /= k; for (let j = 0; j < 3; j++) b.ii[j] /= k; }); label('КИДКИ', X, Z - 1.1, 0.6); }
-  buildYard(w, { box, top, prop, label, crate }); buildRoad(w, { box, top, prop, label, crate }); buildSea(w, { box, top, prop, label, crate }); buildTrack(w, { box, top, label });
+  buildYard(w, { box, top, prop, label, crate }); buildRoad(w, { box, top, prop, label, crate }); buildSea(w, { box, top, prop, label, crate }); buildTrack(w, { box, top, label }); buildCity(w, { box });
 }
 
 // рух платформи, млина; викликати щотіку перед world.step
